@@ -208,7 +208,12 @@ export class WorldSet {
     for (const v of this.vehicles) v.pushOut(pos, radius, height);
     for (const o of this.bodies) o.pushOut?.(pos, radius, height);
     const s = this.supportAt(pos.x, pos.z, pos.y);
-    if (s >= pos.y) { pos.y = Math.min(s, pos.y + Math.max(0.02, s - pos.y) * Math.min(1, dt * 18) + 1e-4); if (s - pos.y < 0.003) pos.y = s; state.vy = 0; }
-    else { state.vy = (state.vy || 0) + 9.8 * dt; pos.y = Math.max(s, pos.y - state.vy * dt); if (pos.y === s) state.vy = 0; }
+    // web-2.9 stairs: the body steps straight onto a step (up) and sticks to the ground going down a step (no
+    // airborne hop per stair); the CAMERA eases over it (player.js eye smoothing), so there is no snap or jitter.
+    // A real drop (more than stick_down_m, or already falling) still falls with gravity.
+    const stick = state.stickDown ?? 0;
+    if (s >= pos.y) { const land = state.vy || 0; pos.y = s; state.vy = 0; state.grounded = true; if (land > 0) state.landed = land; }
+    else if (state.grounded && pos.y - s <= stick && !(state.vy > 0.5)) { pos.y = s; state.vy = 0; }
+    else { state.vy = (state.vy || 0) + 9.8 * dt; state.grounded = false; pos.y = Math.max(s, pos.y - state.vy * dt); if (pos.y === s) { state.landed = state.vy; state.vy = 0; state.grounded = true; } }
   }
 }

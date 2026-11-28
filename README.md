@@ -6,6 +6,44 @@ A super simple HTML / Three.js first-person test for checking **movement and gun
 
 ## What's in it
 
+**New in web-2.9**
+- **Truck redesign + cab.** Shorter nose, crew cab moved forward, more exterior detail (`tools/truck29.py` → `data/specs.json`). Press **Camera** in the truck for the first-person cab: dash, steering wheel (turns with the wheels), speedometer + rev gauges with live needles, and pillars and mirrors you can see out past. The prompt shows the speed in **mph** (m/s × 2.237).
+- **Driving camera invert** (Menu > Look & camera > "Driving camera: invert up / down"). **Default: OFF** (stick up = look up). 2.8 behaved as if it were ON.
+- **Settings page regrouped** into six tabs: **Controls · Look & camera · Loadout · World · Audio · Advanced**.
+  - Controller: LB / RB switch tabs, D-pad / left stick moves, ◀ ▶ adjust, A select, B back.
+  - Keyboard: arrows / W S, Enter, Backspace, Esc.
+  - Touch: tap a tab, a row or a chip.
+  - Nothing was removed: every 2.8 setting is on a tab (ui29 checks this). Old saves keep their values (the 2.8 "time of day" slider migrates to a locked hour).
+- **Health.** A heart in the bottom-left drains from the top as you lose health and pulses when low.
+  - `health.damage(source, amount)` is the one hook.
+  - **Fall damage** starts above 9 m/s landing speed (about a 4 m drop).
+  - Advanced > **Take 10 damage** is a debug button.
+  - At 0 HP you restart at the spawn point after 1.5 s with full health. Zombies still never attack.
+- **Noise and zombie hearing** (`data/noise.json`, `js/noise.js`). Shots (rifle 70 m, pistol 50, sniper 95, shotgun 75; suppressed 16–30 m), sprinting, walking, the engine and the horn make noise. Zombies inside the radius walk to the source, look around, then wander again. Advanced > "Show noise rings" draws the radii.
+- **22 zombies.** Beyond 25 m they share one InstancedMesh (one draw call). They respawn at least 60 m away and out of view.
+- **Day / night.** Menu > World has a **0–24 h time slider** and a **cycle on / off** toggle. A full day takes 24 minutes; the menu pauses the clock; new games start at 17:30.
+  - At night, building interiors show their baked ceiling lights (no real lights are added).
+  - The truck headlights use the **shared flashlight spot**, so the shader programs stay the same. Taillights glow and get brighter when you brake; reverse lights come on when reversing.
+- **Flashlight** beam starts at the lens of the fitted light. It no longer lights the gun itself, so the viewmodel doesn't wash out.
+- **No crosshair in ADS** on any gun; the sights are the aim point.
+- **Smooth stairs.** The eye follows step-ups and step-downs on a damped spring (no snapping).
+- **Doorways never stop rounds.** Every building's open single or double doorway (barn, warehouse roll-up, Quick Stop, office…) lets shots through. Closed doors still block. This is fixed in the shared building code, and `tools/verify_props.py` checks it in the data.
+- **Quick Stop OPEN signs** face the street: the window sign plus a new double-sided blade sign over the door.
+- **Realistic ammo** (`data/weapons.json` → `ammo` per gun):
+
+  | Gun | Caliber | Mag | Reserve | Effective range | Zero |
+  |---|---|---|---|---|---|
+  | AR rifle | 5.56 | 30 (drum 50) | 90 | ~300 m | 10 yd |
+  | Pistol | 9mm | 17 (drum 33) | 51 | ~50 m | 10 yd |
+  | Bolt-action | .308 | 5 | 25 | ~800 m | 25 yd (gun + its scope) |
+  | Pump shotgun | 12ga | 6 | 24 | ~35 m | 10 yd |
+
+  - The crate picker reads e.g. **"Mag 30 · Reserve 90 · 5.56 · Effective range ~300 m"**.
+  - The HUD shows `30 / 30 +90 5.56`.
+  - Reloads come out of the reserve, and crates refill it.
+  - Damage is full out to the effective range, then falls off linearly to a floor at the end range.
+- **Zeroing.** Every gun and optic is zeroed at **10 yd (9.144 m)**; the bolt-action and its scope at **25 yd (22.86 m)**. It's data (`zero_m` per gun's ammo and per optic in `data/attachments.json`). The sight line and the trajectory cross at that distance; beyond it, rounds strike a little high (rifle iron sights ~+7 cm at 18 m and ~+21 cm at 37 m; with the 2× scope, which sits higher, ~+12 cm and ~+36 cm).
+
 **New in web-2.8**
 - **A city block.** Main street (z 30) and north street (z 102) run x −108…108, with three side streets (x −90, 30 and 90) joined by T junctions. Seven enterable, breakable buildings stand on the grid:
   - the range house and the gas station (kept);

@@ -4,14 +4,17 @@ const $ = id => document.getElementById(id);
 export class Hud {
   constructor() {
     this.el = {
-      cross: $('crosshair'), hit: $('hitmarker'), ammo: $('ammo'), mag: $('mag'), reload: $('reloadTag'),
+      cross: $('crosshair'), hit: $('hitmarker'), ammo: $('ammo'), mag: $('mag'), res: $('reserve'), reload: $('reloadTag'),
       scope: $('attScope'), sil: $('attSil'), stance: $('stance'), lean: $('lean'), scopeOverlay: $('scopeOverlay'),
       toast: $('toast'), pad: $('padStatus'), atts: $('atts'), wname: $('wname'), fps: $('fps'), view: $('viewTag'), prompt: $('usePrompt'),
     };
     this.hitT = 0; this.toastT = 0; this.frames = 0; this.fpsT = 0; this.worst = 0; this.lastCross = -1;
   }
-  setAmmo(n, max) {
+  /** web-2.9: rounds in the magazine / magazine size, then the reserve you carry and the caliber ("25 / 30  +90 5.56"). */
+  setAmmo(n, max, reserve = null, cal = '') {
     this.el.ammo.textContent = n; this.el.mag.textContent = `/ ${max}`;
+    if (this.el.res) this.el.res.textContent = reserve == null || reserve === Infinity ? '' : `+${reserve}${cal ? ' ' + cal : ''}`;
+    this.el.res?.classList.toggle('empty', reserve === 0);
     this.el.ammo.classList.toggle('low', n <= Math.ceil(max * 0.2));
   }
   setReloading(on) { this.el.reload.classList.toggle('show', on); if (!on) this.el.ammo.classList.remove('low'); }
@@ -48,7 +51,8 @@ export class Hud {
     const gap = Math.max(3, Math.tan(spreadDeg * Math.PI / 180) / Math.tan(fovDeg * Math.PI / 360) * h / 2);
     const g = Math.round(gap);
     if (g !== this.lastCross) { this.el.cross.style.setProperty('--gap', `${g}px`); this.lastCross = g; }
-    this.el.cross.style.opacity = aim > 0.6 ? 0.35 : 1;
+    this.el.cross.style.opacity = aim > 0.5 ? 0 : 1; // web-2.9: no crosshair in ADS on any gun (the sights are the aim point)
+    this.crossHidden = aim > 0.5;
   }
   hitMarker(head, killed) {
     const c = this.el.hit;
@@ -63,6 +67,17 @@ export class Hud {
     if (text) { const [k, ...rest] = text.split('  '); el.innerHTML = `<b>${k}</b> ${rest.join(' ')}`; }
     el.classList.toggle('show', !!text);
   }
+  /** web-2.9: heart = health fraction (fill drains from the top), flashes when hit, pulses below low_frac. */
+  setHealth(frac, hit = false) {
+    const f = Math.max(0, Math.min(1, frac)), fill = document.getElementById('heartFill'), el = document.getElementById('heart');
+    if (!fill) return;
+    fill.setAttribute('y', String(29 * (1 - f))); fill.setAttribute('height', String(29 * f));
+    document.getElementById('hpNum').textContent = Math.round(f * 100);
+    el.classList.toggle('low', f > 0 && f <= (this.lowFrac ?? 0.3));
+    if (hit) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+    this.health = f;
+  }
+  setDead(on) { document.getElementById('deathFade')?.classList.toggle('show', on); }
   toast(msg, s = 1.4) { this.el.toast.textContent = msg; this.el.toast.classList.add('show'); this.toastT = s; }
   setPad(text, ok) { this.el.pad.textContent = text; this.el.pad.classList.toggle('ok', !!ok); }
   update(dt) {

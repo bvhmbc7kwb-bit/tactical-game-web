@@ -396,7 +396,7 @@
     1.45,
     3.7
    ],
-   "yaw_deg": 180
+   "yaw_deg": 0
   },
   {
    "id": "counter",
@@ -447,9 +447,62 @@
     2.6
    ],
    "yaw_deg": 90
+  },
+  {
+   "id": "ceil_light_0_0",
+   "prop": "city_ceiling_light",
+   "pos": [
+    -2.0,
+    3.03,
+    0.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_0_1",
+   "prop": "city_ceiling_light",
+   "pos": [
+    2.2,
+    3.03,
+    0.3
+   ],
+   "yaw_deg": 0
   }
  ],
- "lights": [],
+ "lights": [
+  {
+   "id": "light_0_0",
+   "type": "point",
+   "attach": "ceil_light_0_0",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 6.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_0_1",
+   "type": "point",
+   "attach": "ceil_light_0_1",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 6.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  }
+ ],
  "animators": [],
  "lod": {
   "interior_m": 40.0,

@@ -94,7 +94,7 @@ export class Projectiles {
           b.end.copy(hit.point);
           const speed = b.vel.length();
           this._a.copy(b.vel).divideScalar(speed || 1);
-          try { this.onHit(hit, this._a, speed, b.payload); } catch (e) { console.warn(e); }
+          try { this.onHit(hit, this._a, speed, b.payload, b.dist); } catch (e) { console.warn(e); }
         } else { b.dist += len; b.pos.copy(np); }
         b.age += h;
       }

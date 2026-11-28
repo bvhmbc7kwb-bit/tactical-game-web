@@ -70,8 +70,21 @@ export class Player {
     const L = p.map_half_size, B = this.bounds; // web-2.8: city bounds [x0, z0, x1, z1] from data/maps/city.json
     if (B) { this.pos.x = clamp(this.pos.x, B[0], B[2]); this.pos.z = clamp(this.pos.z, B[1], B[3]); }
     else { this.pos.x = clamp(this.pos.x, -L, L); this.pos.z = clamp(this.pos.z, -L, L); }
+    this.fall.stickDown = p.step_down_m ?? 0.36; this.fall.landed = 0;
     if (this.world) this.world.collide(this.pos, p.radius_m ?? 0.25, this.crouched ? (p.height_crouch_m ?? 1.2) : (p.height_stand_m ?? 1.75), dt, this.fall);
     else this.pos.y = 0;
+    if (this.fall.landed > 0) this.onLand?.(this.fall.landed); // web-2.9: landing speed -> fall damage (main.js / health.js)
+    // web-2.9 eye smoothing: while on the ground the camera height eases toward the body (steps up and down stairs,
+    // curbs) with a critically damped spring; falling / teleports follow exactly.
+    const dy = this.pos.y - (this.camY ?? this.pos.y);
+    // never reset (a reset is a snap): the spring always runs; the lag is clamped to eye_smooth_max_m, so falls / jumps /
+    // teleports move the eye with the body once the lag is used up (continuous, no jump). camY = null = hard reset (spawn).
+    // stiffness grows with the lag (soft limit eye_smooth_soft_m) so a long, steep flight keeps a small steady lag instead
+    // of hitting the hard clamp.
+    const M = p.eye_smooth_max_m ?? 0.6, S = p.eye_smooth_soft_m ?? 0.2;
+    if (this.camY == null || Math.abs(dy) > 3) { this.camY = this.pos.y; this.camV = 0; }
+    else { const w = (p.eye_smooth_hz ?? 11) * Math.max(1, Math.abs(dy) / S), k = Math.exp(-w * dt); const x = -dy, v = this.camV || 0; let x1 = (x + (v + w * x) * dt) * k; this.camV = (v - w * (v + w * x) * dt) * k;
+      if (Math.abs(x1) > M) { x1 = Math.sign(x1) * M; this.camV = 0; } this.camY = this.pos.y + x1; }
     const hs = Math.hypot(this.vel.x, this.vel.z);
     this.moveFactor = clamp(hs / p.walk_speed, 0, 1);
     this.bob += hs * dt * 2.2;
@@ -83,7 +96,7 @@ export class Player {
 
     // Eye camera: position + lean (offset sideways and slightly down, roll toward the lean)
     const leanOff = this.lean * p.lean_offset_m;
-    this.eye.position.set(this.pos.x, this.pos.y + eyeH - Math.abs(this.lean) * 0.05 + Math.abs(Math.cos(this.bob)) * 0.015 * this.moveFactor * (1 - aim), this.pos.z)
+    this.eye.position.set(this.pos.x, (this.camY ?? this.pos.y) + eyeH - Math.abs(this.lean) * 0.05 + Math.abs(Math.cos(this.bob)) * 0.015 * this.moveFactor * (1 - aim), this.pos.z)
       .addScaledVector(right, leanOff);
     this.eye.rotation.set(this.pitch, this.yaw, -this.lean * p.lean_angle_deg * D2R);
 

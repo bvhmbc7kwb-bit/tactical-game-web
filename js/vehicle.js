@@ -26,12 +26,42 @@ export class Vehicle {
     this.spawn = { x: pl.pos[0], y: pl.pos[1], z: pl.pos[2], yaw: (pl.yaw_deg || 0) * Math.PI / 180 };
     const boxes = spec.parts.map(partBox), all = bbox(boxes);
     this.hw = Math.max(-all[0], all[3]); this.hl = Math.max(-all[2], all[5]); this.h = all[4];  // half width incl. mirrors
-    // meshes: body (merged), glow (unlit), front wheels (steer pivots)
+    // meshes (web-2.9): body, glass (hidden in the cab view), cab interior (only in the cab view), steering wheel +
+    // gauge needles (pivots), lamp groups (head / tail / brake / reverse / marker / dash: unlit, brightness per frame),
+    // front wheels (steer pivots). All on the shared voxel / glow programs: no new shader.
     this.root = new THREE.Group(); this.root.name = `vehicle:${pl.id}`;
     const front = p => /_(FR|FL)(\d|$)/.test(p.name) || /_(FR|FL)_/.test(p.name);
-    const body = spec.parts.filter(p => !p.glow && !front(p)), glow = spec.parts.filter(p => p.glow);
+    const piv = /^(steer|needle_)/;
+    const body = spec.parts.filter(p => !p.glow && !front(p) && p.role !== 'glass' && p.role !== 'cab' && !piv.test(p.role || ''));
     this.body = new THREE.Mesh(mergeBoxes(body), voxelMaterial()); this.body.name = 'truck_body'; this.root.add(this.body);
-    if (glow.length) { this.glow = new THREE.Mesh(mergeBoxes(glow), new THREE.MeshBasicMaterial({ vertexColors: true })); this.glow.name = 'truck_glow'; this.root.add(this.glow); }
+    const glass = spec.parts.filter(p => p.role === 'glass');
+    this.glass = new THREE.Mesh(mergeBoxes(glass.length ? glass : [{ pos: [0, 1.5, 0], size: [0.01, 0.01, 0.01], color: [0, 0, 0] }]), voxelMaterial()); this.glass.name = 'truck_glass'; this.root.add(this.glass);
+    const cabParts = spec.parts.filter(p => p.role === 'cab' && !p.glow);
+    this.cab = new THREE.Group(); this.cab.name = 'truck_cab'; this.root.add(this.cab); this.cab.visible = false;
+    if (cabParts.length) this.cab.add(new THREE.Mesh(mergeBoxes(cabParts), voxelMaterial()));
+    this.lamps = {};
+    const glowMat = () => new THREE.MeshBasicMaterial({ vertexColors: true }); // per group: its colour multiplier = brightness
+    for (const p of spec.parts.filter(p => p.glow && !piv.test(p.role || ''))) (this.lamps[p.light || 'marker'] ||= []).push(p);
+    for (const [k, parts] of Object.entries(this.lamps)) {
+      const m = new THREE.Mesh(mergeBoxes(parts), glowMat()); m.name = `truck_lamp_${k}`;
+      (k === 'dash' ? this.cab : this.root).add(m); this.lamps[k] = m;
+    }
+    this.glow = this.lamps.head || null; // (2.7 name kept for tools)
+    // pivots: the steering wheel turns about the column (local z), needles about their gauge centre
+    const pivot = (parts, c, mat, parent) => {
+      const g = mergeBoxes(parts.map(p => ({ ...p, pos: [p.pos[0] - c[0], p.pos[1] - c[1], p.pos[2] - c[2]] })));
+      const m = new THREE.Mesh(g, mat); m.position.set(c[0], c[1], c[2]); parent.add(m); return m;
+    };
+    const sw = spec.parts.filter(p => p.role === 'steer');
+    this.steerWheel = sw.length ? pivot(sw, spec.steer_center || [0.42, 1.17, 0.92], voxelMaterial(), this.cab) : null;
+    this.needles = {};
+    for (const [k, G] of Object.entries(spec.gauges || {})) {
+      const parts = spec.parts.filter(p => p.role === `needle_${k}`); if (!parts.length) continue;
+      const z = parts[0].pos[2]; const m = pivot(parts, [G.center[0], G.center[1], z], glowMat(), this.cab);
+      m.userData = { ...G }; this.needles[k] = m;
+    }
+    this.lightsOn = false; this.braking = 0; this.reversing = false; this.night = 0; this.invert = { x: false, y: false };
+    this.beams = this.makeBeams(spec.lamps?.head || []);
     this.wheels = [];
     for (const side of ['FR', 'FL']) {
       const parts = spec.parts.filter(p => p.name.includes(`_${side}`)); if (!parts.length) continue;
@@ -43,8 +73,7 @@ export class Vehicle {
     this.wheelPts = ['FR', 'FL', 'RR', 'RL'].map(k => { const b = tire(k); return [(b[0] + b[3]) / 2, (b[2] + b[5]) / 2]; });
     this.wheelbase = Math.abs(this.wheelPts[0][1] - this.wheelPts[2][1]) || 3.6;
     this.track = Math.abs(this.wheelPts[0][0] - this.wheelPts[1][0]) || 1.7;
-    const gh = spec.parts.find(p => p.name === 'greenhouse'), g0 = gh ? partBox(gh) : [-0.9, 1.25, -0.7, 0.9, 1.9, 1.0];
-    this.seat = [g0[3] - 0.45, g0[1] + 0.36, (g0[2] + g0[5]) / 2 - 0.05];          // driver eye (left-hand drive: +x side)
+    this.seat = spec.seat_eye ? [...spec.seat_eye] : [0.45, 1.6, 0.1];             // driver eye (left-hand drive: +x side)
     this.door = [this.hw + 0.55, 0, this.seat[2]];                                     // where you step out (driver side)
     this.bullets = (spec.bullets || [{ box: all, mat: 'metal' }]).map(x => x.box);
     scene.add(this.root);
@@ -56,12 +85,13 @@ export class Vehicle {
 
   get forward() { return _v.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
   get kmh() { return Math.abs(this.speed) * 3.6; }
+  get mph() { return Math.abs(this.speed) * 2.236936; } // web-2.9: the HUD + dash speedometer read mph
   /** Local (truck) point -> world, yaw only. */
   toWorld(x, y, z, out = new THREE.Vector3()) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return out.set(this.pos.x + x * c + z * s, this.pos.y + y, this.pos.z - x * s + z * c); }
 
   reset(keepDriver = true) {
     this.pos = new THREE.Vector3(this.spawn.x, this.spawn.y, this.spawn.z); this.yaw = this.spawn.yaw;
-    this.speed = 0; this.steer = 0; this.pitch = 0; this.roll = 0; this.vy = 0; this.acc = 0; this.stuckT = 0;
+    this.speed = 0; this.steer = 0; this.rpm = 0; this.throttle = 0; this.braking = 0; this.reversing = false; this.pitch = 0; this.roll = 0; this.vy = 0; this.acc = 0; this.stuckT = 0;
     if (!keepDriver) this.driver = null;
     this.pose();
   }
@@ -76,6 +106,8 @@ export class Vehicle {
   }
   step(h, ctl, world) {
     const T = this.T, c = ctl || { throttle: 0, brake: 0, steer: 0, handbrake: true };
+    this.throttle = c.throttle || 0; this.braking = ctl ? Math.max(this.speed > 0.3 ? c.brake || 0 : 0, this.speed < -0.3 ? c.throttle || 0 : 0, c.handbrake ? 1 : 0) : 0;
+    this.reversing = !!ctl && this.speed < -0.2;
     // steering: lock shrinks with speed, rate-limited
     const lock = T.max_steer_deg * Math.PI / 180 / (1 + Math.abs(this.speed) / T.steer_falloff_ms);
     const want = c.steer * lock;
@@ -142,6 +174,11 @@ export class Vehicle {
     this.root.position.copy(this.pos);
     this.root.rotation.set(0, 0, 0); this.root.rotateY(this.yaw); this.root.rotateX(this.pitch); this.root.rotateZ(this.roll);
     for (const w of this.wheels) w.rotation.y = -this.steer;
+    if (this.steerWheel) this.steerWheel.rotation.z = this.steer * 7; // ~13:1, exaggerated so you see it; + rotation.z = clockwise for the driver (seen from -z) = steering right
+    const N = this.needles;
+    if (N.speed) N.speed.rotation.z = -(N.speed.userData.sweep_deg / 2 - Math.min(1, this.mph / N.speed.userData.max_mph) * N.speed.userData.sweep_deg) * Math.PI / 180;
+    if (N.tach) { this.rpm += ((this.driver ? 0.12 + 0.7 * Math.min(1, Math.abs(this.speed) / this.T.max_speed) + 0.18 * (this.throttle || 0) : 0) - (this.rpm || 0)) * 0.15; N.tach.rotation.z = -(N.tach.userData.sweep_deg / 2 - Math.min(1, this.rpm) * N.tach.userData.sweep_deg) * Math.PI / 180; }
+    this.updateLamps();
     this.root.updateMatrixWorld(true);
   }
 
@@ -203,8 +240,14 @@ export class Vehicle {
   /** Chase camera (smoothed, orbit with look input, returns behind after a moment) or first-person from the seat. */
   updateCamera(dt, st, eye) {
     const lx = (st?.lookX || 0) + (st?.gpLookX || 0), ly = (st?.lookY || 0) + (st?.gpLookY || 0);
-    if (Math.abs(lx) + Math.abs(ly) > 1e-4) { this.lookYaw -= lx; this.lookPitch = Math.max(-0.5, Math.min(0.7, this.lookPitch - ly)); this.lookIdle = 0; }
+    // web-2.9: the chase camera's orbit follows the menu setting (Look & camera > Driving camera). Default = not
+    // inverted: stick / mouse down = the view looks down (the camera rises behind the truck), the same as on foot.
+    // 2.8 did the opposite (= the "inverted" option). Horizontal can be inverted on its own. The cab view is unaffected.
+    const chase = this.camMode === 'chase', ix = chase && this.invert.x ? -1 : 1, iy = chase ? (this.invert.y ? 1 : -1) : 1;
+    if (Math.abs(lx) + Math.abs(ly) > 1e-4) { this.lookYaw -= lx * ix; this.lookPitch = Math.max(-0.5, Math.min(0.7, this.lookPitch - ly * iy)); this.lookIdle = 0; }
     else if ((this.lookIdle += dt) > 1.5 && this.camMode === 'chase') { this.lookYaw *= Math.exp(-3 * dt); this.lookPitch *= Math.exp(-3 * dt); }
+    const inCab = this.camMode !== 'chase' && !!this.driver;
+    this.glass.visible = !inCab; this.cab.visible = inCab;
     if (this.camMode === 'chase') {
       const C = this.T.chase, yaw = this.yaw + this.lookYaw;
       const want = _o.set(this.pos.x - Math.sin(yaw) * C.dist * Math.cos(this.lookPitch), this.pos.y + C.height + Math.sin(this.lookPitch) * C.dist, this.pos.z - Math.cos(yaw) * C.dist * Math.cos(this.lookPitch));
@@ -212,12 +255,57 @@ export class Vehicle {
       if (!this.camInit) { cam.position.copy(want); this.camInit = true; } else cam.position.lerp(want, 1 - Math.exp(-C.lerp * dt));
       cam.position.y = Math.max(cam.position.y, this.pos.y + 0.6);
       cam.lookAt(this.pos.x, this.pos.y + C.look_h, this.pos.z);
+      this.updateBeams(cam);
       return cam;
     }
     const p = this.toWorld(this.seat[0], this.seat[1], this.seat[2], _o);
     eye.position.copy(p);
     eye.rotation.set(this.lookPitch * 0.8 - this.pitch, this.yaw + Math.PI + this.lookYaw, -this.roll, 'YXZ');
     eye.fov = this.T.cockpit_fov; eye.updateProjectionMatrix();
+    this.updateBeams(eye);
     return eye;
   }
+
+  // ------------------------------------------------------------------ lamps (web-2.9)
+  /** Lamp brightness (colour multiplier on each unlit group): head = on / off, tail = parking glow, brighter when
+   * braking, brake (3rd light) = braking only, reverse = reversing, dash = with the engine. Night (0..1) makes lit
+   * lamps punch a bit harder (they are unlit, so this only scales the multiplier). */
+  updateLamps() {
+    const L = this.lamps, T = this.T.lamps || {}, on = this.lightsOn && !!this.driver, k = 1 + (this.night || 0) * (T.night_boost ?? 0.6);
+    const set = (m, v) => { if (m) m.material.color.setScalar(v); };
+    set(L.head, on ? (T.head_on ?? 1.6) * k : (T.off ?? 0.3));
+    set(L.tail, this.braking > 0.05 ? (T.tail_brake ?? 2.2) * k : on ? (T.tail_on ?? 0.9) * k : (T.off ?? 0.3));
+    set(L.brake, this.braking > 0.05 ? (T.tail_brake ?? 2.2) * k : (T.off ?? 0.3) * 0.6);
+    set(L.reverse, this.reversing ? (T.reverse_on ?? 1.4) * k : (T.off ?? 0.3) * 0.5);
+    set(L.marker, on ? 1.0 * k : (T.off ?? 0.3) * 1.5);
+    set(L.dash, this.driver ? 1.0 : 0.15);
+    for (const b of this.beams || []) b.visible = on && (this.night || 0) > 0.05;
+    if (this.beams) this.beamMat.opacity = (T.beam_opacity ?? 0.16) * Math.min(1, (this.night || 0) * 1.4);
+  }
+  /** Cheap fake beams: two additive cones in front of the headlamps (the real light is the one shared spot, see
+   * claimSpot). Same additive / basic program as the muzzle flash. */
+  makeBeams(heads) {
+    if (!heads.length) return [];
+    const T = this.T.lamps || {}, len = T.beam_len_m ?? 9, rad = T.beam_radius_m ?? 2.2;
+    const g = new THREE.ConeGeometry(rad, len, 12, 1, true); g.translate(0, -len / 2, 0); g.rotateX(-Math.PI / 2 + 0.06); // apex at the lamp, opening forward (+z), dipped a little
+    this.beamMat = new THREE.MeshBasicMaterial({ color: 0xfff1c8, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    return heads.map((h, i) => { const m = new THREE.Mesh(g, this.beamMat); m.position.set(h[0], h[1], h[2]); m.name = `truck_beam_${i}`; m.visible = false; m.renderOrder = 2; this.root.add(m); return m; });
+  }
+  updateBeams() { /* beams are children of the truck: nothing per camera yet (kept as a hook) */ }
+  /** Headlights = the ONE flashlight SpotLight, moved onto the truck while you drive with the lights on (the light
+   * count never changes, so no shader is rebuilt). release() puts it back on the gun. */
+  claimSpot(spot) {
+    const T = this.T.lamps || {};
+    if (!this._spotSave) this._spotSave = { parent: spot.parent, tparent: spot.target.parent, pos: spot.position.clone(), tpos: spot.target.position.clone(), angle: spot.angle, distance: spot.distance, penumbra: spot.penumbra, decay: spot.decay, color: spot.color.clone() };
+    this.root.add(spot); this.root.add(spot.target);
+    spot.position.set(0, T.spot_y ?? 1.0, T.spot_z ?? 2.6); spot.target.position.set(0, 0, (T.spot_z ?? 2.6) + (T.spot_aim_m ?? 16));
+    spot.angle = (T.spot_angle_deg ?? 34) * Math.PI / 180; spot.distance = T.spot_distance_m ?? 45; spot.penumbra = T.spot_penumbra ?? 0.55; spot.decay = T.spot_decay ?? 1.3;
+    spot.color.setRGB(...(T.spot_color || [1, 0.95, 0.82])); spot.intensity = T.spot_intensity ?? 60;
+  }
+  releaseSpot(spot) {
+    const S = this._spotSave; if (!S) return; this._spotSave = null;
+    S.parent.add(spot); S.tparent.add(spot.target); spot.position.copy(S.pos); spot.target.position.copy(S.tpos);
+    Object.assign(spot, { angle: S.angle, distance: S.distance, penumbra: S.penumbra, decay: S.decay }); spot.color.copy(S.color); spot.intensity = 0;
+  }
+  get spotClaimed() { return !!this._spotSave; }
 }

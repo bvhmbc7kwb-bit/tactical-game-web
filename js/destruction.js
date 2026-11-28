@@ -84,7 +84,7 @@ export function cutWall(w, G) {
   for (const o of ops) {
     if (o.glass) add(o.a0, o.a1, by + o.y0, by + o.y1, o.glass, 0.02);
     const at = along => (w.axis === 'x' ? [along, by + o.y0, w.line] : [w.line, by + o.y0, along]);
-    if (o.frame) out.frames.push({ id: `${o.id}_frame`, prop: o.frame, pos: at(o.center), yaw_deg: w.axis === 'x' ? 0 : 90 });
+    if (o.frame) out.frames.push({ id: `${o.id}_frame`, prop: o.frame, pos: at(o.center), yaw_deg: w.axis === 'x' ? 0 : 90, frame: true });
     if (o.leaf) out.doors.push({ w, o, sign });
   }
   return out;

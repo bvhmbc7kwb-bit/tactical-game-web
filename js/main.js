@@ -12,6 +12,9 @@ import { Vehicle } from './vehicle.js';
 import { loadRoadside, WorldSet } from './roadside.js';
 import { Crates } from './crates.js';
 import { Zombies } from './zombies.js';
+import { DayNight } from './daynight.js';
+import { Noise } from './noise.js';
+import { Health } from './health.js';
 import { Hud } from './hud.js';
 import { Sfx } from './audio.js';
 import { Settings } from './bindings.js';
@@ -37,13 +40,14 @@ function makeGround() {
 
 async function boot() {
   const json = (u, what) => fetch(`${u}?v=${VERSION}`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`${what} ${r.status}`); return r.json(); });
-  const [specs, tuning, buildingData, roadside, weaponData, attachmentData, city, cityProps, zombieData] = await Promise.all([
+  const [specs, tuning, buildingData, roadside, weaponData, attachmentData, city, cityProps, zombieData, noiseData] = await Promise.all([
     loadSpecs(`data/specs.json?v=${VERSION}`),
     fetch(`data/tuning.json?v=${VERSION}`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`tuning ${r.status}`); return r.json(); }),
     loadBuildings('data/maps/buildings.json', VERSION), // web-2.7: every building is data (range house, gas store)
     loadRoadside(VERSION), // web-2.6: road, gas station, pickup, zombie (static, merged)
     json('data/weapons.json', 'weapons'), json('data/attachments.json', 'attachments'), // web-2.8: data-driven guns + attachments
     json('data/maps/city.json', 'city'), json('data/props/city_props.json', 'city props'), json('data/zombies.json', 'zombies'), // web-2.8 city: spawn, crates, zombies
+    json('data/noise.json', 'noise'), // web-2.9 zombie hearing radii
   ]);
   const settings = new Settings();
 
@@ -87,10 +91,6 @@ async function boot() {
   // constant: bake it into an unlit material. Same look, but the biggest on-screen surface no longer evaluates the
   // house point lights per pixel.
   { const lit = ground.material; ground.material = new THREE.MeshBasicMaterial({ map: lit.map }); lit.dispose(); }
-  const bakeGround = () => { // same formula three.js uses for a flat Lambert surface under hemisphere + directional light
-    const k = Math.max(0, sun.position.clone().normalize().y);
-    ground.material.color.copy(hemi.color).multiplyScalar(hemi.intensity).add(sun.color.clone().multiplyScalar(sun.intensity * k)).multiplyScalar(1 / Math.PI);
-  };
 
   for (const d of tuning.targets.display_operators) {
     const op = buildOperator(specs, d.pose);
@@ -111,31 +111,35 @@ async function boot() {
   const vehicles = roadside.vehicleSpawns.map(sp => new Vehicle(scene, sp, tuning.vehicle || {}));
   world.vehicles.push(...vehicles);
   let truck = vehicles[0] || null; // the vehicle being driven (or last driven); vehicles[] can hold more
-  // ---- world lighting (web-2.5): dusk by default, a Time-of-day slider blends toward afternoon. Only colors,
-  // intensities and the sun direction change (uniforms), so no shader is ever rebuilt.
-  const WL = tuning.world;
-  const applyWorld = t => {
-    const A = WL.dusk, B = WL.afternoon, L = k => A[k].map((v, i) => v + (B[k][i] - v) * t), N = k => A[k] + (B[k] - A[k]) * t;
-    scene.background.setRGB(...L('sky')); scene.fog.color.setRGB(...L('fog'));
-    hemi.color.setRGB(...L('hemi_sky')); hemi.groundColor.setRGB(...L('hemi_ground')); hemi.intensity = N('hemi_intensity');
-    sun.color.setRGB(...L('sun_color')); sun.intensity = N('sun_intensity'); sun.position.set(...L('sun_dir')).normalize().multiplyScalar(60);
-    bakeGround(); for (const b of buildings) b.setAmbient(N('interior_lift'));
-  };
-  applyWorld((settings.timeOfDay ?? WL.default_time ?? 0) / 100);
+  // ---- world lighting (web-2.9 day / night): one clock drives sky, fog, hemisphere, sun / moon, the unlit ground and the
+  // buildings' ceiling lift + baked interior lights. Uniforms (+ throttled vertex colours) only: no shader is rebuilt.
+  const dayNight = new DayNight(tuning.world, { scene, hemi, sun, ground, buildings });
+  dayNight.set(settings.timeHour, settings.dayCycle);
+  const applyWorld = h => dayNight.apply(h); // (tools / tests: hour 0-24)
   targets.world = world;
   const player = new Player({ scene, specs, tuning, aspect: innerWidth / innerHeight, settings });
   player.ground = ground;
   player.world = world;
   // web-2.8 city: spawn on the main street sidewalk, stay inside the city bounds
   player.bounds = city.bounds;
-  const spawn = () => { const s = city.spawn; player.pos.set(...s.pos); player.yaw = s.yaw_deg * Math.PI / 180; player.pitch = 0; player.vel.set(0, 0, 0); };
+  const spawn = () => { const s = city.spawn; player.pos.set(...s.pos); player.yaw = s.yaw_deg * Math.PI / 180; player.pitch = 0; player.vel.set(0, 0, 0); player.camY = null; };
   spawn();
   const crates = world.add(new Crates(scene, city, cityProps.props.ammo_crate));
   crates.onLid = (c, open) => sfx.door(open);
-  const zombies = world.add(new Zombies(scene, city, roadside.props[zombieData.model], zombieData, { world, playerPos: player.pos }));
+  const noise = new Noise(scene, noiseData);
+  const zombies = world.add(new Zombies(scene, city, roadside.props[zombieData.model], zombieData, { world, playerPos: player.pos, noise: noiseData }));
+  noise.on(e => zombies.hear(e)); // web-2.9: zombies walk over to what they hear (never attack)
+  const health = new Health(tuning.health);
   const weapon = new Weapon({ specs, tuning, camera: player.eye, scene, sfx, targets, hud, input, settings, weapons: weaponData, attachments: attachmentData });
   weapon.world = world;
-  hud.setAmmo(weapon.ammo, weapon.magSize);
+  weapon.showAmmo();
+  weapon.onShot = (g, supp) => noise.shot(player.pos, g.def, supp);
+  // ---- health (web-2.9): heart HUD, fall damage on landing, restart at the spawn point at 0 ----
+  hud.setHealth(1);
+  health.onDamage = (a, src) => { hud.setHealth(health.frac, a > 0); if (a > 0) input.rumble(Math.min(0.8, a / 40), 120); };
+  health.onDeath = src => { hud.toast(src === 'fall' ? 'You fell to your death - restarting at the spawn point' : 'You died - restarting at the spawn point', 2.5); hud.setDead(true); };
+  health.onRespawn = () => { if (drivingNow()) exitTruck(true); spawn(); hud.setDead(false); hud.setHealth(1); };
+  player.onLand = vy => { if (settings.fallDamage && !drivingNow()) health.fall(vy); };
   const touch = setupTouch(input, $('ui'));
   input.onTouchSync = () => touch.sync();
   const coarse = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -145,13 +149,24 @@ async function boot() {
   applyPaper();
   const applyAudio = () => sfx.setVolumes(settings.volMaster / 100, settings.volGun / 100, settings.volWorld / 100, settings.volUI / 100);
   applyAudio();
-  settings.onChange(() => { weapon.applyAttachments(); applyPaper(); applyAudio(); applyWorld(settings.timeOfDay / 100); });
+  let clockSet = [settings.timeHour, settings.dayCycle];
+  const applyOptions = () => {
+    for (const v of vehicles) v.invert = { x: !!settings.chaseInvertX, y: !!settings.chaseInvertY };
+    noise.debug = !!settings.noiseDebug;
+  };
+  applyOptions();
+  settings.onChange(() => {
+    weapon.applyAttachments(); applyPaper(); applyAudio(); applyOptions();
+    if (settings.timeHour !== clockSet[0] || settings.dayCycle !== clockSet[1]) { clockSet = [settings.timeHour, settings.dayCycle]; dayNight.set(settings.timeHour, settings.dayCycle); }
+  });
   const command = c => {
     if (c === 'clearHoles') { targets.clearHoles(); hud.toast('Paper holes cleared'); }
     else if (c === 'repairHouse') { destruction.repairWalls(); hud.toast('Walls rebuilt'); }
     else if (c === 'resetBuilding') { destruction.resetAll(); hud.toast(`Buildings reset (${buildings.length}): walls, glass, lights, doors closed`); }
     else if (c === 'resetTruck' && truck) { truck.reset(); hud.toast('Truck reset to its parking spot'); }
-    else if (c === 'respawn') { spawn(); hud.toast('Back at the spawn point'); }
+    else if (c === 'respawn') { if (drivingNow()) exitTruck(true); spawn(); hud.toast('Back at the spawn point'); }
+    else if (c === 'takeDamage') { health.damage('debug'); hud.toast(`Took ${tuning.health?.sources?.debug ?? 10} damage (debug) - ${Math.round(health.hp)} / ${health.max}`); }
+    else if (c === 'heal') { health.heal(); hud.toast('Health full'); }
   };
   for (const b of buildings) b.onDoor = (d, open) => sfx.door(open);
   for (const v of vehicles) v.onImpact = speed => { sfx.crash(Math.min(1, speed / 12)); if (v.driver) input.rumble(Math.min(0.6, speed / 15), 120); }; // thud (+ rumble if vibration is on)
@@ -185,14 +200,18 @@ async function boot() {
   const useThing = () => { if (!usable) return false; usable.use(); return true; };
   // ---- ammo crate (web-2.8): the lid opens, the menu shows the picker; the slot rule is data (weapons.json slots.rule) ----
   const WDEF = Object.fromEntries(weaponData.weapons.map(w => [w.id, w]));
+  // web-2.9: what the numbers mean, from weapons.json `ammo` (mag = with the attachments fitted, e.g. the drum mag)
+  const ammoLine = id => { const A = WDEF[id].ammo || {}, m = weapon.magSizeOf(id), drum = m !== A.mag;
+    return `Mag ${m}${drum ? ` (drum; ${A.mag} standard)` : ''} · Reserve ${A.reserve} · ${A.caliber} · Effective range ~${A.effective_m} m`; };
   const openCrate = c => {
     crates.open(c);
     const held = weapon.pending || weapon.active, other = weapon.slots[1 - weapon.slotIdx];
     const items = c.offers.filter(id => WDEF[id]).map(id => ({ id, label: WDEF[id].label,
-      note: id === held ? 'in your hands: refill' : id === other ? 'other slot: switch + refill' : `replaces your ${WDEF[held].label}`, tag: `${weapon.magSizeOf(id)} rds` }));
+      note: id === held ? 'in your hands: refill' : id === other ? 'other slot: switch + refill' : `replaces your ${WDEF[held].label}`,
+      stats: ammoLine(id), tag: id === held ? 'Refill' : id === other ? 'Switch' : 'Take' }));
     menu.openPicker({
       title: 'Ammo crate', items,
-      note: `Slots: <b>${WDEF[weapon.slots[0]].label}</b> · <b>${WDEF[weapon.slots[1]].label}</b> (${settings.label('switchWeapon')} switches). Pick a gun: it goes into your hands with a full magazine.`,
+      note: `Slots: <b>${WDEF[weapon.slots[0]].label}</b> · <b>${WDEF[weapon.slots[1]].label}</b> (${settings.label('switchWeapon')} switches). Pick a gun: it goes into your hands with a full magazine and a full reserve. <i>Mag</i> = rounds per magazine, <i>Reserve</i> = spare rounds you carry, <i>Effective range</i> = full damage up to there.`,
       onPick: id => { const r = weapon.pick(id); hud.toast(r === 'refill' ? `${WDEF[id].label} refilled` : r === 'switch' ? `Switched to ${WDEF[id].label} (refilled)` : `${WDEF[id].label} picked up (replaces the gun in your hands)`); return r; },
       onClose: () => crates.close(c),
     }, input.prev.map(Boolean));
@@ -201,7 +220,7 @@ async function boot() {
   const drivingNow = () => !!(truck && truck.driver === player);
   const vLabel = id => input.lastSource === 'keyboard' ? ({ vExit: 'F', vReset: 'hold F', vCamera: 'V' }[id]) : input.lastSource === 'touch' ? 'EXIT btn' : settings.label(id);
   const enterTruck = (v = truck) => {
-    truck = v; truck.driver = player; truck.camInit = false; truck.lookYaw = 0; truck.lookPitch = 0;
+    truck = v; truck.driver = player; truck.camInit = false; truck.lookYaw = 0; truck.lookPitch = 0; truck.lightsOn = dayNight.isNight; // web-2.9: headlights on at night
     input.setMode('vehicle'); input.mouse.fire = input.mouse.aim = false;
     weapon.view.visible = false; hud.setScoped(false); player.thirdPerson = false;
     $('hud').classList.add('driving');
@@ -214,10 +233,12 @@ async function boot() {
     world.forEachBlocker(x, z, 1, b => { if (!ok || b[4] <= y + 0.35 || b[1] >= y + 1.75) return; const dx = Math.max(b[0] - x, 0, x - b[3]), dz = Math.max(b[2] - z, 0, z - b[5]); if (dx * dx + dz * dz < r * r) ok = false; });
     return ok;
   };
-  const exitTruck = () => {
-    const p = truck.exitSpot(freeSpot);
+  const exitTruck = (force = false) => {
+    let p = truck.exitSpot(freeSpot);
+    if (!p && force) p = truck.toWorld(truck.hw + 0.55, 0, 0);
     if (!p) { hud.toast('No room to get out here'); return false; }
-    truck.driver = null; player.driveCam = null;
+    releaseHeadlights();
+    truck.driver = null; player.driveCam = null; truck.updateLamps(); truck.glass.visible = true; truck.cab.visible = false;
     player.pos.set(p.x, world.supportAt(p.x, p.z, truck.pos.y + 0.3), p.z); player.vel.set(0, 0, 0); player.fall.vy = 0;
     player.yaw = truck.yaw + Math.PI; player.pitch = 0;
     input.setMode('foot'); sfx.engine(false); sfx.horn(false); sfx.door(false);
@@ -225,6 +246,9 @@ async function boot() {
     return true;
   };
 
+  // ---- headlights (web-2.9): the truck borrows the ONE flashlight spot while you drive with the lights on ----
+  const claimHeadlights = () => { if (!truck.spotClaimed) { weapon.spotLocked = true; truck.claimSpot(weapon.spot); } };
+  const releaseHeadlights = () => { if (truck?.spotClaimed) { truck.releaseSpot(weapon.spot); weapon.spotLocked = false; weapon.applyAttachments(); } };
   // World pass, then the viewmodel (layer 1) after a depth clear so the rifle never clips into walls.
   const draw = () => {
     const cam = player.camera;
@@ -236,7 +260,9 @@ async function boot() {
       // Own near/far for the viewmodel (tuning weapon.viewmodel_near_m): clips the stock in iron ADS, and a tight
       // 0.045-2.5 m range at hip keeps depth precision high on the viewmodel (web-2.7 scope z-fight check).
       const n0 = cam.near, f0 = cam.far; cam.near = weapon.vmNear || n0; cam.far = weapon.vmFar || f0; cam.updateProjectionMatrix();
+      const si = weapon.spot.intensity; weapon.spot.intensity = 0; // web-2.9: the flashlight never lights the gun itself (no white wash-out)
       cam.layers.set(1); renderer.render(scene, cam); cam.layers.set(0);
+      weapon.spot.intensity = si;
       cam.near = n0; cam.far = f0; cam.updateProjectionMatrix();
       renderer.autoClear = true; scene.background = bg;
     }
@@ -268,6 +294,7 @@ async function boot() {
       else { lockPointer(); refreshTouch(); }
     },
   });
+  menu.dayMinutes = dayNight.dayMinutes;
   const openMenu = () => menu.open(input.prev.map(Boolean));
   // web-2.8: the keyboard drives the menu like a controller: arrows / W S A D = D-pad, Enter / Space = A, Backspace = B,
   // 1-9 pick a row in the crate picker (Esc / H close it, as before).
@@ -317,12 +344,19 @@ async function boot() {
   // web-2.8: every LOD variant too (building wall shells, far crates, coarse zombies, interiors) so a LOD switch never uploads
   for (const b of buildings) { b.dest.buildShell(); b.dest.shell.visible = true; if (b.interiorMesh) b.interiorMesh.visible = true; }
   for (const c of crates.list) c.far.visible = true;
+  // web-2.9: truck cab + beams + lamps, the far-zombie instances, the noise rings: same programs, uploaded now
+  const pw = { cab: vehicles.map(v => v.cab.visible), beams: vehicles.flatMap(v => v.beams.map(b => b.visible)) };
+  for (const v of vehicles) { v.cab.visible = true; for (const b of v.beams) b.visible = true; }
+  zombies.prewarmFar(player.pos);
+  for (const r of noise.rings) { r.visible = true; r.position.copy(player.pos); }
   const lodTmp = [zombies.geosFar.body].map(g => { const m = new THREE.Mesh(g, zombies.zombies[0].body.material); m.position.copy(player.pos); scene.add(m); return m; });
   const culled = []; scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
   draw(); for (const o of culled) o.frustumCulled = true;
   for (const m of lodTmp) scene.remove(m);
   for (const b of buildings) b.dest.setFar(false);
   for (const c of crates.list) c.far.visible = false;
+  vehicles.forEach((v, i) => { v.cab.visible = pw.cab[i]; v.beams.forEach(b => { b.visible = false; }); });
+  zombies.farMesh.count = 0; for (const r of noise.rings) r.visible = false;
   player.body.visible = false; targets.prewarm(false);
 
   onError((where, e, n) => { if (n === 1) hud.toast('Recovered from an error (see console)', 2); });
@@ -330,6 +364,10 @@ async function boot() {
   // web-2.8: crates (lids), zombies (state machines), interior LOD per building - also while the menu is open (the crate lid)
   const _cam = new THREE.Vector3();
   const cityUpdate = dt => {
+    // web-2.9: clock (paused while the menu is open), noise rings, health (death -> restart)
+    if (!menu.isOpen) { if (dayNight.update(dt)) settings.timeHour = Math.round(dayNight.hour * 100) / 100; health.update(dt); } // silent: saved with the next real change
+    for (const v of vehicles) v.night = dayNight.night;
+    noise.update(dt);
     player.camera.getWorldPosition(_cam);
     crates.update(dt, _cam);
     if (!menu.isOpen) zombies.update(dt, { camera: player.camera, playerPos: player.pos, camPos: _cam, vehicles });
@@ -359,6 +397,7 @@ async function boot() {
       if (drivingNow()) { // vehicle group (input.mode = 'vehicle')
         if (a === 'vExit') exitTruck();
         else if (a === 'vReset') { truck.reset(); hud.toast('Truck reset to its parking spot'); }
+        else if (a === 'vLights') { truck.lightsOn = !truck.lightsOn; hud.toast(truck.lightsOn ? 'Headlights on' : 'Headlights off'); }
         else if (a === 'vCamera') { truck.camMode = truck.camMode === 'chase' ? 'cockpit' : 'chase'; truck.camInit = false; hud.toast(truck.camMode === 'chase' ? 'Chase camera' : 'First person (driver seat)'); }
         continue;
       }
@@ -388,7 +427,9 @@ async function boot() {
       weapon.update(dt, IDLE, player); weapon.view.visible = false; hud.setScoped(false); // in-flight rounds finish; no firing
       const d = st.drive || {};
       sfx.engine(true, Math.min(1, Math.abs(truck.speed) / truck.T.max_speed), d.throttle || 0); sfx.horn(!!d.horn);
-      hud.setPrompt(`${Math.round(truck.kmh)} km/h  ·  ${vLabel('vExit')}  Exit ${truck.label}  ·  ${vLabel('vReset')}  Reset  ·  ${vLabel('vCamera')}  Camera`);
+      noise.emitTruck(dt, truck.pos, Math.abs(truck.speed) / truck.T.max_speed, !!d.horn); // engine + horn (zombies hear it)
+      if (truck.lightsOn) claimHeadlights(); else releaseHeadlights();
+      hud.setPrompt(`${Math.round(truck.mph)} mph  ·  ${vLabel('vExit')}  Exit ${truck.label}  ·  ${vLabel('vReset')}  Reset  ·  ${vLabel('vCamera')}  Camera`);
       targets.update(dt); for (const b of buildings) b.update(dt); destruction.update(dt); cityUpdate(dt);
       hud.setStance(false, 0, false);
       hud.update(dt);
@@ -396,8 +437,11 @@ async function boot() {
       return;
     }
     for (const v of vehicles) if (!v.driver && (v.speed !== 0 || v.vy !== 0)) v.update(dt, null, world); // coasting to a stop after you get out
+    if (health.dead) { player.vel.set(0, 0, 0); weapon.update(dt, IDLE, player); updateUsable(); targets.update(dt); for (const b of buildings) b.update(dt); destruction.update(dt); cityUpdate(dt); hud.update(dt); draw(); return; }
     player.update(dt, st, weapon);
     weapon.update(dt, st, player);
+    weapon.updateBeam(player); // web-2.9: the flashlight beam leaves the lens of the fitted flashlight, along the gun
+    noise.emitMovement(dt, player.pos, { speed: Math.hypot(player.vel.x, player.vel.z), sprinting: player.sprinting, crouched: player.crouched, aiming: weapon.aim > 0.5 });
     { const o = weapon.guns[weapon.slots[1 - weapon.slotIdx]]; touch.setLabel('weapon', (o.def.short || o.label).toUpperCase()); } // the other slot's gun
     updateUsable();
     if (player.thirdPerson) { weapon.view.visible = false; hud.setScoped(false); }
@@ -408,7 +452,7 @@ async function boot() {
   };
   renderer.setAnimationLoop(() => { try { frame(); } catch (e) { reportError('frame', e); } });
 
-  window.__game = { THREE, scene, renderer, player, weapon, targets, house, buildings, destruction, get truck() { return truck; }, vehicles, enterTruck: v => enterTruck(v), exitTruck: () => exitTruck(), roadside, world, crates, zombies, city, spawn, command, draw, input, hud, specs, tuning, settings, menu, start, sfx, hemi, sun, applyWorld, get usable() { return usable; }, get started() { return started; } };
+  window.__game = { THREE, scene, renderer, player, weapon, targets, house, buildings, destruction, get truck() { return truck; }, vehicles, enterTruck: v => enterTruck(v), exitTruck: () => exitTruck(), roadside, world, crates, zombies, city, spawn, command, draw, input, hud, specs, tuning, settings, menu, start, sfx, hemi, sun, applyWorld, dayNight, noise, health, claimHeadlights, releaseHeadlights, get usable() { return usable; }, get started() { return started; } };
 }
 
 boot().catch(err => {

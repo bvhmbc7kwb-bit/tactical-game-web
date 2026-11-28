@@ -155,7 +155,9 @@ export class Building {
           box: this.toWorld(placeBox(fx.box, pl.pos, pl.yaw_deg || 0)), off: new THREE.Color().fromArray(fx.off_color || [0.1, 0.1, 0.1]),
           debris: new THREE.Color().fromArray(fx.debris_color || [1, 0.9, 0.7]) });
       }
-      const boxes = key => { const c = spec[key]; return c === 'none' ? [] : c === 'bbox' ? [partsBox(spec.parts)] : c; };
+      // web-2.9: an opening frame's bbox spans its whole doorway / window, so for frames 'bbox' means each part's own box
+      // (jambs + head): an open doorway never stops a round, on every building (closed leaves are the door's own boxes).
+      const boxes = key => { const c = spec[key]; return c === 'none' ? [] : c === 'bbox' ? (pl.frame ? spec.parts.map(q => partsBox([q])) : [partsBox(spec.parts)]) : c; };
       for (const b of boxes('collide')) this.colliders.push({ b: this.toWorld(placeBox(b, pl.pos, pl.yaw_deg || 0)), panel: null });
       for (const b of boxes('bullets')) this.shoot.push(this.toWorld(placeBox(b, pl.pos, pl.yaw_deg || 0)));
       this.anchors[pl.id] = { pl, spec };
@@ -240,12 +242,17 @@ export class Building {
     }
     this.applyBake();
   }
+  /** web-2.9: the day / night clock scales the baked lights (1 by day, ~3 at night: the light the lamps add stays
+   * visible when the ambient goes dark). Rewrites vertex colours, so the clock only calls this in steps. */
+  setBakeGain(g) { if (this.bakeGain === g) return; this.bakeGain = g; if (this.bakeSets?.length) this.applyBake(); }
   applyBake() {
+    const G = this.bakeGain ?? 1;
     for (const S of this.bakeSets || []) {
       const a = S.C.array; a.set(S.base);
       this.baked.forEach((L, k) => {
         const c = S.contrib[k]; if (!c || !(L.intensity > 0)) return;
-        for (let i = 0; i < c.length; i++) if (c[i] > 0) { a[i * 3] += S.base[i * 3] * c[i] * L.color[0]; a[i * 3 + 1] += S.base[i * 3 + 1] * c[i] * L.color[1]; a[i * 3 + 2] += S.base[i * 3 + 2] * c[i] * L.color[2]; }
+        const r = L.color[0], g = L.color[1], b = L.color[2], cap = this.bakeCap ?? 8; // cap: no blow-out next to a lamp at night
+        for (let i = 0; i < c.length; i++) if (c[i] > 0) { const k = Math.min(cap, c[i] * G); a[i * 3] += S.base[i * 3] * k * r; a[i * 3 + 1] += S.base[i * 3 + 1] * k * g; a[i * 3 + 2] += S.base[i * 3 + 2] * k * b; }
       });
       S.C.needsUpdate = true;
     }

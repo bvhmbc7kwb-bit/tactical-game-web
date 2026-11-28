@@ -1,9 +1,9 @@
 {
   "_note": "web-2.8 attachments. One attachment per slot (optic, muzzle, mag, light); `fits` lists the guns (data/weapons.json ids) it mounts on - the gun's slot socket must exist (checked by tools/verify_models.py, which also runs the coplanar/z-fight check on every gun + attachment combination). effects are read by js/weapon.js: zoom/overlay/axis/eye_relief (optic), volume/flash_scale (muzzle), recoil_mult/bloom_mult (muzzle), mag (per gun) / reload_mult (mag), spot (light).",
   "attachments": [
-    { "id": "scope2x", "label": "2x scope", "model": "Voxel_2xScope", "slot": "optic", "fits": ["rifle"],
+    { "id": "scope2x", "label": "2x scope", "model": "Voxel_2xScope", "slot": "optic", "zero_m": 9.144, "fits": ["rifle"],
       "effects": { "zoom": 2.0, "overlay": true, "axis_above_mount_m": 0.08, "spread_key": "spread_scope_deg", "ads_pose": "viewmodel_ads_scope", "near_key": "ads_scope" } },
-    { "id": "reddot", "label": "Red dot", "model": "Voxel_RedDot", "slot": "optic", "fits": ["rifle", "shotgun"],
+    { "id": "reddot", "label": "Red dot", "model": "Voxel_RedDot", "slot": "optic", "zero_m": 9.144, "fits": ["rifle", "shotgun"],
       "effects": { "zoom": 1.35, "overlay": false, "axis_above_mount_m": 0.024, "eye_relief_m": 0.24, "spread_mult": 0.8 } },
     { "id": "silencer", "label": "Suppressor", "model": "Voxel_Silencer", "slot": "muzzle", "fits": ["rifle", "pistol", "sniper"],
       "effects": { "volume": 0.28, "flash_scale": 0, "suppressed": true } },

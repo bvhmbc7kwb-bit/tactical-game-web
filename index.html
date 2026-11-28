@@ -10,32 +10,35 @@
 <meta name="theme-color" content="#11151a">
 <meta name="format-detection" content="telephone=no">
 <title>Tactical Game - Web Test</title>
-<link rel="manifest" href="manifest.webmanifest?v=web-2.8">
+<link rel="manifest" href="manifest.webmanifest?v=web-2.9">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=web-2.8">
+<link rel="stylesheet" href="style.css?v=web-2.9">
 <script type="importmap">{ "imports": {
-    "three": "./vendor/three.module.min.js?v=web-2.8",
-    "./js/models.js": "./js/models.js?v=web-2.8",
-    "./js/input.js": "./js/input.js?v=web-2.8",
-    "./js/touch.js": "./js/touch.js?v=web-2.8",
-    "./js/player.js": "./js/player.js?v=web-2.8",
-    "./js/weapon.js": "./js/weapon.js?v=web-2.8",
-    "./js/targets.js": "./js/targets.js?v=web-2.8",
-    "./js/hud.js": "./js/hud.js?v=web-2.8",
-    "./js/audio.js": "./js/audio.js?v=web-2.8",
-    "./js/bindings.js": "./js/bindings.js?v=web-2.8",
-    "./js/menu.js": "./js/menu.js?v=web-2.8",
-    "./js/effects.js": "./js/effects.js?v=web-2.8",
-    "./js/version.js": "./js/version.js?v=web-2.8",
-    "./js/report.js": "./js/report.js?v=web-2.8",
-    "./js/ballistics.js": "./js/ballistics.js?v=web-2.8",
-    "./js/building.js": "./js/building.js?v=web-2.8",
-    "./js/destruction.js": "./js/destruction.js?v=web-2.8",
-    "./js/vehicle.js": "./js/vehicle.js?v=web-2.8",
-    "./js/roadside.js": "./js/roadside.js?v=web-2.8",
-    "./js/crates.js": "./js/crates.js?v=web-2.8",
-    "./js/zombies.js": "./js/zombies.js?v=web-2.8"
+    "three": "./vendor/three.module.min.js?v=web-2.9",
+    "./js/models.js": "./js/models.js?v=web-2.9",
+    "./js/input.js": "./js/input.js?v=web-2.9",
+    "./js/touch.js": "./js/touch.js?v=web-2.9",
+    "./js/player.js": "./js/player.js?v=web-2.9",
+    "./js/weapon.js": "./js/weapon.js?v=web-2.9",
+    "./js/targets.js": "./js/targets.js?v=web-2.9",
+    "./js/hud.js": "./js/hud.js?v=web-2.9",
+    "./js/audio.js": "./js/audio.js?v=web-2.9",
+    "./js/bindings.js": "./js/bindings.js?v=web-2.9",
+    "./js/menu.js": "./js/menu.js?v=web-2.9",
+    "./js/effects.js": "./js/effects.js?v=web-2.9",
+    "./js/version.js": "./js/version.js?v=web-2.9",
+    "./js/report.js": "./js/report.js?v=web-2.9",
+    "./js/ballistics.js": "./js/ballistics.js?v=web-2.9",
+    "./js/building.js": "./js/building.js?v=web-2.9",
+    "./js/destruction.js": "./js/destruction.js?v=web-2.9",
+    "./js/vehicle.js": "./js/vehicle.js?v=web-2.9",
+    "./js/roadside.js": "./js/roadside.js?v=web-2.9",
+    "./js/crates.js": "./js/crates.js?v=web-2.9",
+    "./js/zombies.js": "./js/zombies.js?v=web-2.9",
+    "./js/daynight.js": "./js/daynight.js?v=web-2.9",
+    "./js/noise.js": "./js/noise.js?v=web-2.9",
+    "./js/health.js": "./js/health.js?v=web-2.9"
   } }</script>
 </head>
 <body>
@@ -54,7 +57,12 @@
     <div id="topCenter"><span id="viewTag"></span></div>
     <div id="toast"></div>
     <div id="usePrompt"></div>
+    <div id="deathFade"></div>
     <div id="bottomLeft">
+      <div id="heart" title="Health"><svg viewBox="0 0 32 29" aria-hidden="true"><defs><clipPath id="heartClip"><path d="M16 28.5 3.2 16.2C-.6 12.4-.6 6.3 3.2 2.6c3.6-3.4 9.3-3.3 12.8.4 3.5-3.7 9.2-3.8 12.8-.4 3.8 3.7 3.8 9.8 0 13.6z"/></clipPath></defs>
+        <path class="hbg" d="M16 28.5 3.2 16.2C-.6 12.4-.6 6.3 3.2 2.6c3.6-3.4 9.3-3.3 12.8.4 3.5-3.7 9.2-3.8 12.8-.4 3.8 3.7 3.8 9.8 0 13.6z"/>
+        <rect id="heartFill" clip-path="url(#heartClip)" x="0" y="0" width="32" height="29"/>
+        <path class="hline" d="M16 28.5 3.2 16.2C-.6 12.4-.6 6.3 3.2 2.6c3.6-3.4 9.3-3.3 12.8.4 3.5-3.7 9.2-3.8 12.8-.4 3.8 3.7 3.8 9.8 0 13.6z"/></svg><span id="hpNum">100</span></div>
       <div id="stance">STAND</div>
       <div id="lean"></div>
     </div>
@@ -63,7 +71,7 @@
         <div id="attScope" class="att on">2x SCOPE <b>ON</b></div>
         <div id="attSil" class="att">SUPPRESSOR <b>OFF</b></div>
       </div>
-      <div class="ammoRow"><span id="reloadTag">RELOADING</span><span id="ammo">30</span><span id="mag">/ 30</span></div>
+      <div class="ammoRow"><span id="reloadTag">RELOADING</span><span id="ammo">30</span><span id="mag">/ 30</span><span id="reserve" title="reserve rounds you carry + caliber"></span></div>
       <div class="wname" id="wname">AR_Voxel_Rifle</div>
     </div>
   </div>
@@ -87,6 +95,6 @@
   <div id="rotate" class="overlay"><div class="panel"><div class="big">⟳</div>Rotate your iPad to landscape</div></div>
 </div>
 
-<script type="module" src="js/main.js?v=web-2.8"></script>
+<script type="module" src="js/main.js?v=web-2.9"></script>
 </body>
 </html>

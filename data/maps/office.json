@@ -2560,9 +2560,426 @@
     -1.0
    ],
    "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_0_0",
+   "prop": "city_ceiling_light",
+   "pos": [
+    -4.0,
+    2.83,
+    -2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_0_1",
+   "prop": "city_ceiling_light",
+   "pos": [
+    2.0,
+    2.83,
+    -2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_0_2",
+   "prop": "city_ceiling_light",
+   "pos": [
+    -4.0,
+    2.83,
+    2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_0_3",
+   "prop": "city_ceiling_light",
+   "pos": [
+    2.0,
+    2.83,
+    2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_1_0",
+   "prop": "city_ceiling_light",
+   "pos": [
+    -4.0,
+    6.03,
+    -2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_1_1",
+   "prop": "city_ceiling_light",
+   "pos": [
+    2.0,
+    6.03,
+    -2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_1_2",
+   "prop": "city_ceiling_light",
+   "pos": [
+    -4.0,
+    6.03,
+    2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_1_3",
+   "prop": "city_ceiling_light",
+   "pos": [
+    2.0,
+    6.03,
+    2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_2_0",
+   "prop": "city_ceiling_light",
+   "pos": [
+    -4.0,
+    9.23,
+    -2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_2_1",
+   "prop": "city_ceiling_light",
+   "pos": [
+    2.0,
+    9.23,
+    -2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_2_2",
+   "prop": "city_ceiling_light",
+   "pos": [
+    -4.0,
+    9.23,
+    2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_2_3",
+   "prop": "city_ceiling_light",
+   "pos": [
+    2.0,
+    9.23,
+    2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_3_0",
+   "prop": "city_ceiling_light",
+   "pos": [
+    -4.0,
+    12.63,
+    -2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_3_1",
+   "prop": "city_ceiling_light",
+   "pos": [
+    2.0,
+    12.63,
+    -2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_3_2",
+   "prop": "city_ceiling_light",
+   "pos": [
+    -4.0,
+    12.63,
+    2.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "ceil_light_3_3",
+   "prop": "city_ceiling_light",
+   "pos": [
+    2.0,
+    12.63,
+    2.3
+   ],
+   "yaw_deg": 0
   }
  ],
- "lights": [],
+ "lights": [
+  {
+   "id": "light_0_0",
+   "type": "point",
+   "attach": "ceil_light_0_0",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_0_1",
+   "type": "point",
+   "attach": "ceil_light_0_1",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_0_2",
+   "type": "point",
+   "attach": "ceil_light_0_2",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_0_3",
+   "type": "point",
+   "attach": "ceil_light_0_3",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_1_0",
+   "type": "point",
+   "attach": "ceil_light_1_0",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_1_1",
+   "type": "point",
+   "attach": "ceil_light_1_1",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_1_2",
+   "type": "point",
+   "attach": "ceil_light_1_2",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_1_3",
+   "type": "point",
+   "attach": "ceil_light_1_3",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_2_0",
+   "type": "point",
+   "attach": "ceil_light_2_0",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_2_1",
+   "type": "point",
+   "attach": "ceil_light_2_1",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_2_2",
+   "type": "point",
+   "attach": "ceil_light_2_2",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_2_3",
+   "type": "point",
+   "attach": "ceil_light_2_3",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_3_0",
+   "type": "point",
+   "attach": "ceil_light_3_0",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_3_1",
+   "type": "point",
+   "attach": "ceil_light_3_1",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_3_2",
+   "type": "point",
+   "attach": "ceil_light_3_2",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_3_3",
+   "type": "point",
+   "attach": "ceil_light_3_3",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 5.0,
+   "distance": 9.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  }
+ ],
  "animators": [],
  "lod": {
   "interior_m": 45.0,

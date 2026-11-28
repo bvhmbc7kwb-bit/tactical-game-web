@@ -1,5 +1,6 @@
-// Menu (web-2.5): the same look as before, organised in tabs - Controls, Sensitivity, Attachments, Range, World,
-// Audio, Help. Fully usable with the Xbox controller: LB / RB switch tabs anywhere (or D-pad left/right on the tab
+// Menu (web-2.5, streamlined in web-2.9): six tabs - Controls, Look & camera, Loadout, World, Audio, Advanced (tap/hold
+// threshold, range targets, rarely used switches, debug, reference card). Nothing was removed: 2.8's Range and Help
+// tabs live in Advanced, Sensitivity is Look & camera (+ the driving camera), Attachments is Loadout. Fully usable with the Xbox controller: LB / RB switch tabs anywhere (or D-pad left/right on the tab
 // bar), D-pad / left stick move focus, A select, B back, X clear a binding, Y cycle a binding's gesture
 // (press / tap / hold), left/right adjust sliders or flip hold/toggle. Touch: tap tabs, rows and chips.
 // While open, gameplay input is paused (see main.js).
@@ -8,16 +9,16 @@ import { BUILD } from './version.js';
 import { SLOT_LABEL } from './weapon.js';
 
 const LISTEN_SECONDS = 8;
-export const TABS = [
+export const TABS = [ // ids kept from 2.8 where the page survived (tests + muscle memory)
   { id: 'controls', label: 'Controls' },
-  { id: 'sens', label: 'Sensitivity' },
-  { id: 'att', label: 'Attachments' },
-  { id: 'range', label: 'Range / Targets' },
+  { id: 'sens', label: 'Look & camera' },
+  { id: 'att', label: 'Loadout' },
   { id: 'world', label: 'World' },
   { id: 'audio', label: 'Audio' },
-  { id: 'help', label: 'Help' },
+  { id: 'adv', label: 'Advanced' },
 ];
-const UNIT = { '%': v => `${Math.round(v)}%`, ms: v => `${Math.round(v)} ms`, m: v => `${Math.round(v)} m` };
+const hhmm = v => { const m = Math.round(((v % 24) + 24) % 24 * 60); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+const UNIT = { '%': v => `${Math.round(v)}%`, ms: v => `${Math.round(v)} ms`, m: v => `${Math.round(v)} m`, h: hhmm };
 
 export class Menu {
   constructor({ root, settings, input, sfx, onToggle, onCommand, stats, weapon }) {
@@ -65,65 +66,72 @@ export class Menu {
         <p class="navhint pickhint">🎮 D-pad / left stick: move · <b>A</b> pick · <b>B</b> cancel &nbsp;|&nbsp; ⌨ arrows or W/S, <b>Enter</b>, number keys, <b>Esc</b> &nbsp;|&nbsp; touch: tap a row</p>
         ${page('controls', `
           <div class="mcols"><section>
-            <h3>Controller bindings <small>(A / tap row = rebind · Y / tap gesture chip = press → tap → hold · ◀ ▶ = hold vs toggle)</small></h3>
+            <h3>On foot <small>(A / tap a row = rebind · Y / tap the gesture chip = press → tap → hold · ◀ ▶ = hold vs toggle · X = clear)</small></h3>
             ${rows}
             <div class="row fixed"><span class="lbl">Menu</span><span class="alt">H / Esc</span><b class="btn">Menu</b><span class="lock">fixed</span></div>
             <div class="row fixed"><span class="lbl">Move / Look</span><span class="alt">WASD / mouse</span><b class="btn">L / R stick</b><span class="lock">fixed</span></div>
-            <h3 data-vehicle-section>Vehicle <small>(only while driving, so these may reuse on-foot buttons · get in with the context / use button: X tap or F)</small></h3>
+            <h3 data-vehicle-section>Driving <small>(only while driving, so these may reuse on-foot buttons · get in with the use button: X tap or F)</small></h3>
             ${vrows}
             <div class="row fixed"><span class="lbl">Steer / Look around</span><span class="alt">A D / mouse</span><b class="btn">L / R stick</b><span class="lock">fixed</span></div>
           </section><section>
-            <h3>Tap vs hold</h3>
-            ${sl('controls')}
-            <p class="small"><b>PRESS</b> acts the moment the button goes down. <b>TAP</b> = a press shorter than the hold threshold; <b>HOLD</b> = keep it down past the threshold. One button can carry a TAP and a HOLD action (default: <b>X tap = open/close a door you face, otherwise reload · X hold = reload</b>). A tap that shares its button with a hold acts when you let go; otherwise it acts on press.</p>
             <h3>Context button <small>(one button, two jobs: depends on whether you are aiming)</small></h3>
             <div class="row ctx" data-nav data-ctx="on" tabindex="-1"><span class="lbl">Context button</span><b class="btn" data-cval></b></div>
             <div class="row ctx" data-nav data-ctx="button" tabindex="-1"><span class="lbl">Button <small>(A / tap = press a new one)</small></span><b class="btn" data-cval></b></div>
             <div class="row ctx" data-nav data-ctx="hip" tabindex="-1"><span class="lbl">When not aiming</span><span class="cyc">◀</span><b class="btn" data-cval></b><span class="cyc">▶</span></div>
             <div class="row ctx" data-nav data-ctx="ads" tabindex="-1"><span class="lbl">When aiming (ADS)</span><span class="cyc">◀</span><b class="btn" data-cval></b><span class="cyc">▶</span></div>
-            <p class="small">The context action is picked when you press and lasts until you release. Its Hold/Toggle setting still applies. Entering ADS always stops sprint.</p>
+            <p class="small"><b>PRESS</b> acts the moment the button goes down, <b>TAP</b> = a short press, <b>HOLD</b> = keep it down (threshold: Advanced). One button can carry a TAP and a HOLD action (default: <b>X tap = use (door, crate, truck) or reload · X hold = reload</b>). The context action is picked on the press and lasts until you let go; entering ADS always stops sprint. Keyboard + touch layout: Advanced › Reference.</p>
           </section></div>`)}
         ${page('sens', `
-          <h3>Look &amp; aim</h3>
+          <h3>Look speed</h3>
           ${sl('look')}
           ${TOGGLES.filter(t => t.section === 'opt').map(toggleRow).join('')}
-          <p class="small">ADS speed = ADS multiplier ÷ zoom, so the 2x scope automatically turns slower than the iron sights. Saved on this device.</p>`)}
+          <h3>Driving camera <small>(third-person chase view)</small></h3>
+          ${TOGGLES.filter(t => t.section === 'cam').map(toggleRow).join('')}
+          <p class="small">Aiming speed = ADS speed ÷ zoom, so the 2x scope turns slower than the iron sights. Driving camera OFF (default) = the chase view moves like on foot: push down and it looks down at the truck. ON = the 2.8 behaviour. The first-person cab view always follows the on-foot setting.</p>`)}
         ${page('att', `
-          <h3>Attachments <small data-attgun></small></h3>
+          <h3>Loadout <small data-attgun></small></h3>
           <div data-attrows></div>
-          <p class="small">Only what fits the gun in your hands is listed (◀ ▶ or A / tap cycles; each gun keeps its own set). <b>2x scope</b> = 2x zoom + scope overlay · <b>Red dot</b> = 1.35x, its own dot in the window · <b>Suppressor</b> = quiet, no flash · <b>Compensator</b> = 40% less recoil and bloom · <b>Drum</b> = bigger magazine (50 rifle / 33 pistol), slower reload · <b>Flashlight</b> = a beam where you look (<span data-lightkey></span> or the switch here). The sniper's 4x scope is built in.</p>`)}
+          <p class="small">Only what fits the gun in your hands is listed (◀ ▶ or A / tap cycles; each gun keeps its own set). <b>2x scope</b> = 2x zoom + scope overlay · <b>Red dot</b> = 1.35x · <b>Suppressor</b> = quieter (zombies hear it from much closer), no flash · <b>Compensator</b> = 40% less recoil and bloom · <b>Drum</b> = bigger magazine, slower reload · <b>Flashlight</b> = a beam where you look (<span data-lightkey></span> or the switch here). The sniper's 4x scope is built in.</p>`)}
         ${page('pick', `
           <h3 data-picktitle>Ammo crate</h3>
           <div data-pickrows></div>
           <p class="small" data-picknote></p>`)}
-        ${page('range', `
-          <h3>Paper targets <small>(◀ ▶ = 1 m · saved on this device)</small></h3>
-          ${sl('paper')}
-          ${cmdRow('clearHoles', 'Clear paper holes')}
-          ${cmdRow('resetPaper', 'Reset paper distances (10 / 25 / 50 m)')}
-          <p class="small"><b>Ballistics:</b> every round is a real projectile (880 m/s, gravity, light drag). Irons and scope are zeroed at <b>50 m</b>: up close the round lands below the dot by the sight height (irons ~6 cm, scope ~10 cm at 7 m), dead on at 50 m, ~4 cm high at 100 m. White lines + signs mark the distances; the Texas star (20 m) spins as plates fall. <b>Pistol:</b> 375 m/s, semi-auto, 17 rounds, irons zeroed at <b>25 m</b>. Paper targets keep every hole (<span data-holekey></span> clears them); moving a target keeps its holes.</p>`)}
         ${page('world', `
-          <h3>Building</h3>
-          ${cmdRow('resetBuilding', 'Reset building damage <small>(every building: walls, glass, lights, doors closed)</small>')}
-          ${cmdRow('resetTruck', 'Reset truck <small>(back to its parking spot: stuck / flipped)</small>')}
-          <p class="small" data-wstats></p>
-          <h3>Light</h3>
+          <h3>Time of day</h3>
           ${sl('world')}
-          <p class="small">The range starts at <b>dusk</b> so the house lamps matter. Every wall panel and window breaks; the lamp, the sconce and the fan light break with one round and their light goes out (the fan keeps turning). Door frames and the front door don't break; the door stops rounds. Walk up to the door and tap <b>X</b> (or F) to open / close it. The gas station store has the same door, an interior (counter, shelves, cooler, a ceiling light) and breakable block walls and windows - blow a truck-sized hole and you can drive through it. Walk up to the black pickup and tap <b>X</b> (or F) to drive it.</p>`)}
+          ${TOGGLES.filter(t => t.section === 'world').map(toggleRow).join('')}
+          <p class="small" data-clock></p>
+          <h3>Reset</h3>
+          ${cmdRow('respawn', 'Back to the spawn point')}
+          ${cmdRow('resetBuilding', 'Repair every building <small>(walls, glass, lights, doors closed)</small>')}
+          ${cmdRow('resetTruck', 'Reset truck <small>(back to its parking spot: stuck / flipped)</small>')}
+          <p class="small" data-wstats></p>`)}
         ${page('audio', `
           <h3>Volume <small>(0 = mute · saved on this device)</small></h3>
           ${sl('audio')}
           ${cmdRow('resetAudio', 'Reset volumes')}
-          <p class="small">Master scales everything. Gunfire + weapon = shots, reload, dry fire. Impacts + world = hit ticks, steel, glass, light bulbs, doors. Menu / UI = these clicks.</p>`)}
-        ${page('help', `
-          <h3>Controller (defaults)</h3>
-          <p class="small">RT fire · LT aim · <b>LS click = sprint, or lean left while aiming</b> · RS click lean right · LB sprint · B crouch · <b>X tap = open/close a door you face, otherwise reload · X hold = reload</b> · View inspect · <b>Y switch rifle / pistol</b> · D-pad ↓ clear paper holes · Menu = this menu. Letting go of aim cancels a lean (Sensitivity tab).</p>
-          <h3>Keyboard &amp; mouse</h3>
-          <p class="small">WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · F open/close door · C crouch · Q/E lean · V inspect · <b>1 rifle · 2 pistol · mouse wheel switch</b> · K clear paper holes · H/Esc menu. Hold/Toggle applies to keys, mouse and controller.</p>
-          <h3>Touch</h3>
-          <p class="small">Drag left side = move, right side = look; FIRE (hold; drag to look), RELOAD (turns into OPEN / CLOSE next to a door), 3RD, PISTOL / RIFLE (switch weapon); AIM, SPRINT, CROUCH, LEAN L/R are on-screen toggles; ☰ MENU.</p>
-          <h3>The range</h3>
-          <p class="small">Steel plates, dummies, a Texas star, paper grid targets (5–100 m) and a breakable house on the far left at dusk. Shoot walls, windows and lights; walk in through the front door.</p>`)}
+          <p class="small">Master scales everything. Gunfire + weapon = shots, reload, dry fire. Impacts + world = hit ticks, steel, glass, light bulbs, doors, the truck. Menu / UI = these clicks.</p>`)}
+        ${page('adv', `
+          <div class="mcols"><section>
+            <h3>Input</h3>
+            ${sl('adv')}
+            ${TOGGLES.filter(t => t.section === 'adv').map(toggleRow).join('')}
+            <h3>Range targets <small>(◀ ▶ = 1 m)</small></h3>
+            ${sl('paper')}
+            ${cmdRow('clearHoles', 'Clear paper holes')}
+            ${cmdRow('resetPaper', 'Reset paper distances (10 / 25 / 50 m)')}
+            <h3>Debug / testing</h3>
+            ${cmdRow('takeDamage', 'Take 10 damage <small>(tests the heart)</small>')}
+            ${cmdRow('heal', 'Heal to full')}
+            ${TOGGLES.filter(t => t.section === 'debug').map(toggleRow).join('')}
+          </section><section>
+            <h3>Reference</h3>
+            <p class="small"><b>Controller (defaults):</b> RT fire · LT aim · LS click = sprint, or lean left while aiming · RS click lean right · LB sprint · B crouch · X tap = use (door / crate / truck) or reload · X hold = reload · View inspect · Y switch weapon · D-pad ↑ flashlight · D-pad ↓ clear paper holes · Menu = this menu.</p>
+            <p class="small"><b>Driving:</b> RT gas · LT brake / reverse · A handbrake · B horn · D-pad ↑ headlights · View = chase / cab view · X tap exit · X hold reset truck.</p>
+            <p class="small"><b>Keyboard &amp; mouse:</b> WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · F use · C crouch · Q/E lean · V inspect · 1 / 2 / wheel weapons · L flashlight (headlights in the truck) · G horn · K clear paper holes · H/Esc menu. In menus: arrows / WASD, Enter, Backspace.</p>
+            <p class="small"><b>Touch:</b> drag left = move, right = look; FIRE, RELOAD (turns into OPEN / CRATE / ENTER / EXIT next to things), 3RD, weapon switch; AIM, SPRINT, CROUCH, LEAN are toggles; ☰ MENU. Tap tabs, rows and chips in here.</p>
+            <p class="small"><b>Ballistics:</b> every round is a real projectile (gravity, light drag); rifle irons and scope zeroed at 50 m, pistol at 25 m. <b>Health:</b> the heart drains with damage (falls, debug); at zero you restart at the spawn point. <b>Zombies</b> never attack: they hear gunshots (suppressors help), footsteps (sprint &gt; walk &gt; crouch), aiming, the truck engine and horn, walk over to look, then wander off.</p>
+          </section></div>`)}
         <div id="mStatus" class="status"></div>
         <div class="mbtns">
           <button class="mbtn danger" data-nav id="mReset" tabindex="-1">Reset to defaults</button>
@@ -219,6 +227,8 @@ export class Menu {
       const on = !!S[row.dataset.key], b = row.querySelector('[data-tval]');
       b.textContent = on ? 'ON' : 'OFF'; b.classList.toggle('unbound', !on);
     }
+    const ck = this.root.querySelector('[data-clock]');
+    if (ck) ck.textContent = S.dayCycle ? `The clock runs (a full day = ${this.dayMinutes || 24} min; the menu pauses it). Move the slider to jump to a time; switch the cycle off to lock it.` : `Locked at ${hhmm(S.timeHour)}. Switch the cycle on to let the clock run from here.`;
     const ws = this.root.querySelector('[data-wstats]');
     if (ws && this.stats) ws.textContent = this.stats();
     const W = this.weapon, gun = W && (W.pending || W.active);
@@ -265,7 +275,7 @@ export class Menu {
     this.picker = opts;
     this.root.querySelector('[data-picktitle]').textContent = opts.title;
     this.root.querySelector('[data-picknote]').innerHTML = opts.note || '';
-    this.root.querySelector('[data-pickrows]').innerHTML = opts.items.map((it, i) => `<div class="row pick" data-nav data-pick="${it.id}" tabindex="-1"><span class="lbl"><b class="num">${i + 1}</b> ${it.label}${it.note ? ` <small>${it.note}</small>` : ''}</span><b class="btn">${it.tag || 'A / tap'}</b></div>`).join('');
+    this.root.querySelector('[data-pickrows]').innerHTML = opts.items.map((it, i) => `<div class="row pick" data-nav data-pick="${it.id}" tabindex="-1"><span class="lbl"><b class="num">${i + 1}</b> ${it.label}${it.note ? ` <small>${it.note}</small>` : ''}${it.stats ? `<small class="stats">${it.stats}</small>` : ''}</span><b class="btn">${it.tag || 'A / tap'}</b></div>`).join('');
     this.root.querySelector('#mResume').textContent = 'Cancel';
     this.root.classList.add('picker');
     this.allNavs = [...this.root.querySelectorAll('[data-nav]')];
@@ -405,7 +415,7 @@ export class Menu {
       else if (c === 'resetAudio') { this.settings.resetAudio(); this.say('Volumes back to defaults.'); }
       else {
         this.onCommand?.(c);
-        this.say({ clearHoles: 'All paper holes cleared.', resetBuilding: 'Buildings reset: every wall panel and window rebuilt, lights back on, doors closed.', resetTruck: 'Truck back at its parking spot.', repairHouse: 'Every broken house panel is rebuilt.' }[c] || '');
+        this.say({ clearHoles: 'All paper holes cleared.', resetBuilding: 'Buildings reset: every wall panel and window rebuilt, lights back on, doors closed.', resetTruck: 'Truck back at its parking spot.', repairHouse: 'Every broken house panel is rebuilt.', respawn: 'Back at the spawn point.', takeDamage: 'Took 10 damage (debug).', heal: 'Health full.' }[c] || '');
         this.refresh();
       }
       this.sfx.ui();

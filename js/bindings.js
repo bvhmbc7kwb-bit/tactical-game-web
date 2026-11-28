@@ -40,6 +40,7 @@ export const ACTIONS = [
   { id: 'vReset',     group: 'vehicle', label: 'Reset truck (stuck / flipped)', mode: 'tap', def: { b: 2, g: 'hold' }, key: 'F (hold)' },
   { id: 'vCamera',    group: 'vehicle', label: 'Camera: chase / first person', mode: 'tap', def: { b: 8, g: 'press' }, key: 'V' },
   { id: 'vHorn',      group: 'vehicle', label: 'Horn',                   mode: 'hold', def: { b: 1, g: 'press' }, key: 'G' },
+  { id: 'vLights',    group: 'vehicle', label: 'Headlights on / off',    mode: 'tap',  def: { b: 12, g: 'press' }, key: 'L' }, // web-2.9
 ];
 export const GROUPS = { foot: 'On foot', vehicle: 'Vehicle (while driving)' };
 export const groupOf = a => a.group || 'foot';
@@ -57,30 +58,38 @@ export function normBinding(v) {
 
 export const MODEABLE = ['aim', 'sprint', 'crouch', 'leanL', 'leanR'];
 export const DEFAULT_MODES = { aim: 'hold', sprint: 'hold', crouch: 'toggle', leanL: 'toggle', leanR: 'toggle' };
-export const TOGGLES = [ // on/off switches shown in the menu (not controller-bound)
+export const TOGGLES = [ // on/off switches shown in the menu (not controller-bound). section = where the menu shows it
   { key: 'scopeOn',   label: '2x scope',          section: 'att', def: true },
   { key: 'silencerOn', label: 'Suppressor',       section: 'att', def: false },
   { key: 'lightOn',   label: 'Flashlight on',     section: 'att', def: false }, // web-2.8 (only with a flashlight fitted)
-  { key: 'vibration', label: 'Controller vibration', section: 'opt', def: false },
-  { key: 'invertY',   label: 'Invert look Y',     section: 'opt', def: false },
-  { key: 'unaimCancelsLean', label: 'Un-aiming cancels lean', section: 'opt', def: true },
+  { key: 'invertY',   label: 'Invert look up / down (on foot)', section: 'opt', def: false },
+  { key: 'chaseInvertY', label: 'Driving camera: invert up / down', section: 'cam', def: false },   // web-2.9 (2.8 behaved as ON)
+  { key: 'chaseInvertX', label: 'Driving camera: invert left / right', section: 'cam', def: false }, // web-2.9
+  { key: 'dayCycle',  label: 'Day / night cycle running', section: 'world', def: true },             // web-2.9 (off = time locked)
+  { key: 'vibration', label: 'Controller vibration', section: 'adv', def: false },
+  { key: 'unaimCancelsLean', label: 'Letting go of aim cancels a lean', section: 'adv', def: true },
+  { key: 'fallDamage', label: 'Fall damage', section: 'adv', def: true },                            // web-2.9
+  { key: 'noiseDebug', label: 'Show noise rings (zombie hearing)', section: 'debug', def: false },    // web-2.9
 ];
 
+// Menu sliders. section: look (Look & camera), world, audio, adv (Advanced: tap/hold), paper (Advanced: range targets)
 export const SLIDERS = [
-  { key: 'sensX',   label: 'Look sensitivity X (turn)', min: 0.25, max: 3, step: 0.05, def: 1 },
-  { key: 'sensY',   label: 'Look sensitivity Y (up/down)', min: 0.25, max: 3, step: 0.05, def: 1 },
-  { key: 'adsMult', label: 'ADS sensitivity multiplier', min: 0.3, max: 1.5, step: 0.05, def: 1 },
-  // paper target distances (web-2.4): 5-100 m each, saved; defaults match data/tuning.json targets.paper.default_m
+  { key: 'sensX',   label: 'Turn speed (left / right)', min: 0.25, max: 3, step: 0.05, def: 1 },
+  { key: 'sensY',   label: 'Look speed (up / down)', min: 0.25, max: 3, step: 0.05, def: 1 },
+  { key: 'adsMult', label: 'Aiming (ADS) speed', min: 0.3, max: 1.5, step: 0.05, def: 1 },
+  // paper target distances (web-2.3): the three paper grid targets slide along their lanes
   { key: 'paperD1', label: 'Paper 1 distance (x 12 m lane)', min: 5, max: 100, step: 1, def: 10, section: 'paper', unit: 'm' },
   { key: 'paperD2', label: 'Paper 2 distance (x 14.5 m lane)', min: 5, max: 100, step: 1, def: 25, section: 'paper', unit: 'm' },
   { key: 'paperD3', label: 'Paper 3 distance (x 17 m lane)', min: 5, max: 100, step: 1, def: 50, section: 'paper', unit: 'm' },
-  // web-2.5
-  { key: 'holdMs', label: 'Hold threshold (tap vs hold)', min: 150, max: 600, step: 10, def: 260, section: 'controls', unit: 'ms' },
+  // tap vs hold (web-2.5): a press shorter than this is a TAP, longer is a HOLD
+  { key: 'holdMs', label: 'Tap / hold threshold', min: 150, max: 600, step: 10, def: 260, section: 'adv', unit: 'ms' },
   { key: 'volMaster', label: 'Master volume', min: 0, max: 100, step: 5, def: 80, section: 'audio', unit: '%' },
   { key: 'volGun', label: 'Gunfire + weapon', min: 0, max: 100, step: 5, def: 100, section: 'audio', unit: '%' },
-  { key: 'volWorld', label: 'Impacts + world (steel, glass, doors)', min: 0, max: 100, step: 5, def: 100, section: 'audio', unit: '%' },
+  { key: 'volWorld', label: 'Impacts + world (steel, glass, doors, truck)', min: 0, max: 100, step: 5, def: 100, section: 'audio', unit: '%' },
   { key: 'volUI', label: 'Menu / UI clicks', min: 0, max: 100, step: 5, def: 100, section: 'audio', unit: '%' },
-  { key: 'timeOfDay', label: 'Time of day (0 = dusk, 100 = afternoon)', min: 0, max: 100, step: 5, def: 0, section: 'world', unit: '%' },
+  // web-2.9: time of day in hours (0-24). With the cycle running the clock moves on from here; off = locked here.
+  // (Replaces 2.5's timeOfDay 0..100 = dusk..afternoon; old saves are converted in Settings, see below.)
+  { key: 'timeHour', label: 'Time of day', min: 0, max: 24, step: 0.25, def: 17.5, section: 'world', unit: 'h' },
 ];
 export const PAPER_SLIDERS = SLIDERS.filter(s => s.section === 'paper');
 
@@ -101,6 +110,13 @@ export class Settings {
       if (s && typeof s === 'object') {
         for (const sl of SLIDERS) if (Number.isFinite(s[sl.key])) this[sl.key] = Math.min(sl.max, Math.max(sl.min, s[sl.key]));
         for (const t of TOGGLES) if (typeof s[t.key] === 'boolean') this[t.key] = s[t.key];
+        // web-2.9: a 2.5-2.8 save has timeOfDay (0 = dusk 18:30 .. 100 = afternoon 15:00). A time you picked (not the
+        // default 0) is kept as a locked clock (cycle off); an untouched one gets the new default (cycle running).
+        if (!Number.isFinite(s.timeHour) && Number.isFinite(s.timeOfDay) && s.timeOfDay > 0) {
+          this.timeHour = Math.round((18.5 - Math.min(100, s.timeOfDay) / 100 * 3.5) * 4) / 4;
+          if (typeof s.dayCycle !== 'boolean') this.dayCycle = false;
+          this.migratedTime = true;
+        }
         if (s.att && typeof s.att === 'object') for (const [k, v] of Object.entries(s.att)) if (/^\w+\.\w+$/.test(k) && (v === null || typeof v === 'string')) this.att[k] = v;
         if (s.modes) for (const id of MODEABLE) if (s.modes[id] === 'hold' || s.modes[id] === 'toggle') this.modes[id] = s.modes[id];
         if (s.bindings) for (const a of ACTIONS) {
@@ -139,7 +155,7 @@ export class Settings {
           this.migratedWeapon = true;
         }
         this.dedupe();
-        if (this.migratedFrom || this.migratedInput || this.migratedWeapon) this.save(); // write the migrated settings once (the toast still shows this session)
+        if (this.migratedFrom || this.migratedInput || this.migratedWeapon || this.migratedTime) this.save(); // write the migrated settings once (the toast still shows this session)
       }
     } catch { /* ignore corrupt storage */ }
   }

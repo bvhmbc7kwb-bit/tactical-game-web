@@ -47,6 +47,7 @@ body { position: fixed; inset: 0; }
 .ammoRow { display: flex; align-items: baseline; justify-content: flex-end; gap: .3em; }
 #ammo { font-size: 2.6em; font-weight: 800; font-variant-numeric: tabular-nums; } #ammo.low { color: #ff6b6b; }
 #mag { opacity: .7; }
+#reserve { margin-left: .5em; opacity: .75; font-size: .85em; font-variant-numeric: tabular-nums; } #reserve.empty { color: #ff6b6b; opacity: 1; }
 #reloadTag { color: var(--accent); margin-right: .6em; display: none; } #reloadTag.show { display: inline; }
 .wname { font-size: .7em; opacity: .6; }
 
@@ -159,3 +160,21 @@ input[type=range] { touch-action: none; }
 #menu.picker .pickhint { display: block; }
 .row.pick { min-height: 56px; font-size: 1.08em; }
 .row.pick .num { display: inline-block; min-width: 1.6em; padding: .1em .3em; margin-right: .4em; text-align: center; border: 1px solid rgba(255,255,255,.35); border-radius: 6px; font-size: .8em; opacity: .8; }
+
+/* web-2.9 health heart: drains from the top (the fill rect's y follows hp), flashes on damage, pulses when low */
+#heart { position: relative; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+#heart svg { width: 44px; height: 40px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); overflow: visible; }
+#heart .hbg { fill: rgba(30, 6, 8, 0.65); }
+#heart #heartFill { fill: #e0283a; transition: y .25s ease-out, height .25s ease-out; }
+#heart .hline { fill: none; stroke: rgba(255,255,255,.85); stroke-width: 1.6; }
+#heart #hpNum { font: 700 18px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; min-width: 34px; }
+#heart.hit svg { animation: heartHit .35s ease-out; }
+#heart.low #heartFill { animation: heartLow 1s ease-in-out infinite; }
+@keyframes heartHit { 0% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes heartLow { 0%, 100% { fill: #e0283a; } 50% { fill: #ff6070; } }
+#deathFade { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(120,0,0,.25), rgba(60,0,0,.85)); opacity: 0; pointer-events: none; transition: opacity .4s; }
+#deathFade.show { opacity: 1; }
+#hud.driving #heart { opacity: .85; }
+
+/* web-2.9 crate picker: a stats line under each gun (mag / reserve / caliber / effective range) */
+.row.pick small.stats { display: block; margin-top: .2em; opacity: .85; font-variant-numeric: tabular-nums; }

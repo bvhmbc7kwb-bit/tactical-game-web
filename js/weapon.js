@@ -64,7 +64,7 @@ export class Weapon {
     this.spot.layers.enableAll();
 
     this.dust = new Dust(scene);
-    this.projectiles = new Projectiles(this.scene, this.targets, this.bal, (h, dir, speed, gun) => this.onImpact(h, dir, speed, gun));
+    this.projectiles = new Projectiles(this.scene, this.targets, this.bal, (h, dir, speed, gun, dist) => this.onImpact(h, dir, speed, gun, dist));
     this.nextShot = 0; this.nextDry = 0; this.wasFiring = false; this.queuedShot = 0;
     this.applyAttachments();
   }
@@ -98,17 +98,18 @@ export class Weapon {
     model.traverse(o => { if (o.isMesh) o.layers.set(1); });
     // sights: height over the bore + launch angle that zeroes it at the gun's zero distance
     const v0 = W.muzzle_velocity_mps ?? bal.muzzle_velocity_mps, k = W.drag_k_per_m ?? bal.drag_k_per_m, gr = bal.gravity_mps2;
-    const zero = W.zero_m ?? bal.zero_m;
+    const A = def.ammo || {}; // web-2.9: caliber, mag, reserve, effective range + falloff, zero (weapons.json, one source)
+    const zero = A.zero_m ?? W.zero_m ?? bal.zero_m;
     const bore = sockOf(spec, 'muzzle_tip')[1];
     const zeroed = (h, z = zero) => ({ h, th: zeroAngle(h, z, v0, gr, k) });
     const sights = {};
     const sd = def.sight || {};
     if (sd.type === 'scope') {
       const rear = sockOf(spec, sd.rear_socket);
-      sights.base = { ...zeroed(rear[1] - bore), overlay: true, zoom: W.ads_zoom || 4, pose: W.viewmodel_ads_scope, near: W.viewmodel_near_m?.ads_scope, spread: W.spread_ads_deg, label: 'scope' };
+      sights.base = { ...zeroed(rear[1] - bore), zero_m: zero, overlay: true, zoom: W.ads_zoom || 4, pose: W.viewmodel_ads_scope, near: W.viewmodel_near_m?.ads_scope, spread: W.spread_ads_deg, label: 'scope' };
     } else {
       const top = sd.front_part ? partTop(spec, sd.front_part) : sockOf(spec, sd.front_socket)[1];
-      sights.base = { ...zeroed(top - bore), overlay: false, zoom: this.tuning.camera.ads_zoom_iron, pose: W.viewmodel_ads_iron, near: W.viewmodel_near_m?.ads_iron, spread: W.spread_ads_deg, label: 'iron' };
+      sights.base = { ...zeroed(top - bore), zero_m: zero, overlay: false, zoom: this.tuning.camera.ads_zoom_iron, pose: W.viewmodel_ads_iron, near: W.viewmodel_near_m?.ads_iron, spread: W.spread_ads_deg, label: 'iron' };
     }
     for (const [id, a] of Object.entries(atts)) {
       if (a.def.slot !== 'optic') continue;
@@ -117,11 +118,12 @@ export class Weapon {
       const eye = sockOf(specs.models[a.def.model], 'eye');
       const rearX = mount[0] + (eye ? eye[0] : 0);
       const pose = (e.ads_pose && W[e.ads_pose]) || { pos: [0, -axis, +(rearX - (e.eye_relief_m ?? 0.2)).toFixed(4)], yaw_deg: 0 };
-      sights[id] = { ...zeroed(axis - bore), overlay: !!e.overlay, zoom: e.zoom, pose, near: (e.near_key && W.viewmodel_near_m?.[e.near_key]) ?? Math.min(W.viewmodel_near_m?.ads_iron ?? 0.1, (e.eye_relief_m ?? 0.2) - 0.05),
+      sights[id] = { ...zeroed(axis - bore, a.def.zero_m ?? zero), zero_m: a.def.zero_m ?? zero, overlay: !!e.overlay, zoom: e.zoom, pose, near: (e.near_key && W.viewmodel_near_m?.[e.near_key]) ?? Math.min(W.viewmodel_near_m?.ads_iron ?? 0.1, (e.eye_relief_m ?? 0.2) - 0.05),
         spread: e.spread_key ? W[e.spread_key] : W.spread_ads_deg * (e.spread_mult ?? 1), label: a.def.label };
     }
     const node = n => n ? N[n] : null;
-    const g = { id: def.id, def, label: def.label, w: W, model, flash, ammo: W.mag_size, action: def.action, semi: def.action !== 'auto',
+    const magBase = A.mag ?? W.mag_size ?? 30;
+    const g = { id: def.id, def, label: def.label, w: W, model, flash, ammo: magBase, magBase, reserve: A.reserve ?? Infinity, ammoDef: A, action: def.action, semi: def.action !== 'auto',
       v0, k, damage: W.damage ?? bal.damage ?? 34, mass: W.bullet_mass_kg ?? bal.bullet_mass_kg, maxTime: W.max_time_s || 0, maxRange: W.max_range_m || 0,
       mag: node(def.mag_node), slide: node(def.slide_node), bolt: node(def.bolt_node), pump: node(def.pump_node), atts, sights };
     for (const n of ['slide', 'bolt', 'pump']) if (g[n]) g[n + 'X'] = g[n].position.x;
@@ -154,18 +156,28 @@ export class Weapon {
   get silencerOn() { return this.lo.muzzle === 'silencer'; }
   get adsZoom() { return this.sightCur.zoom; }
   get adsTime() { return this.w.ads_time_s; }
-  magSizeOf(id) { const g = this.guns[id], m = this.loadout(id).mag; return (m && this.attDefs[m].effects.mag?.[id]) || g.w.mag_size; }
+  magSizeOf(id) { const g = this.guns[id], m = this.loadout(id).mag; return (m && this.attDefs[m].effects.mag?.[id]) || g.magBase; }
+  /** web-2.9: the HUD ammo readout (rounds in the mag / mag size, reserve + caliber). */
+  showAmmo() { const g = this.g; this.hud.setAmmo(g.ammo, this.magSize, g.reserve, g.ammoDef.caliber); }
+  /** web-2.9: damage multiplier at `dist` m: 1 up to effective_m, linear down to falloff_min at falloff_end_m (data). */
+  falloff(gun, dist) {
+    const A = gun.ammoDef || {}, e = A.effective_m, end = A.falloff_end_m, min = A.falloff_min ?? 1;
+    if (!(e > 0) || !(dist > e)) return 1;
+    return end > e ? Math.max(min, 1 - (1 - min) * (dist - e) / (end - e)) : min;
+  }
   get magSize() { return this.magSizeOf(this.active); }
   fx(key, def = 1) { let v = def; for (const a of Object.values(this.lo)) { const e = a && this.attDefs[a].effects; if (e && e[key] != null) v = typeof def === 'number' && key.endsWith('_mult') ? v * e[key] : e[key]; } return v; }
   get magObj() { const m = this.lo.mag; return m ? this.g.atts[m].model : this.g.mag; }
   get lightOn() { return !!this.lo.light && !!this.settings.lightOn; }
 
-  onImpact(h, dir, speed, gun) {
+  onImpact(h, dir, speed, gun, dist = 0) {
     gun = gun || this.guns.rifle;
+    const dmg = gun.damage * this.falloff(gun, dist); // web-2.9: effective range falloff (data)
+    this.lastImpact = { dist, dmg, gun: gun.id };
     if (h.ground) { this.dust.mark(h.point); return; }
     if (h.house) { // buildings + roadside props + zombies (main.js WorldSet)
       try {
-        const res = this.world.hit(h, gun.damage, dir);
+        const res = this.world.hit(h, dmg, dir);
         if (res.kind === 'glass' || (res.kind === 'fixture' && res.broken)) this.sfx.glass();
         else if (res.kind === 'door') this.sfx.click(500, 0.5, 'world');
         else if (res.kind === 'metal') this.sfx.steel(0.75);
@@ -176,7 +188,7 @@ export class Weapon {
       return;
     }
     try { // a bad target can never kill the loop
-      const res = this.targets.hit(h.object, gun.damage, h.point, dir, speed * gun.mass);
+      const res = this.targets.hit(h.object, dmg, h.point, dir, speed * gun.mass);
       if (res) {
         this.hud.hitMarker(res.head, res.killed);
         if (res.kind === 'plate' || res.kind === 'star') this.sfx.steel(res.kind === 'star' ? 1.15 : 1); else this.sfx.hit(res.head);
@@ -218,8 +230,8 @@ export class Weapon {
   pick(id) {
     if (!this.guns[id]) return null;
     const held = this.pending || this.active, i = this.slots.indexOf(id);
-    this.guns[id].ammo = this.magSizeOf(id);
-    if (id === held) { this._cancelReload(); this.slideLock = false; this.hud.setAmmo(this.ammo, this.magSize); this.sfx.reload(1); return 'refill'; }
+    this.guns[id].ammo = this.magSizeOf(id); this.guns[id].reserve = this.guns[id].ammoDef.reserve ?? Infinity; // web-2.9: crate = full mag + reserve
+    if (id === held) { this._cancelReload(); this.slideLock = false; this.showAmmo(); this.sfx.reload(1); return 'refill'; }
     if (i >= 0) { this.selectSlot(i); return 'switch'; }
     this.slots[this.slotIdx] = id;
     this._beginSwitch(id);
@@ -243,17 +255,17 @@ export class Weapon {
       if (g.mag) g.mag.visible = !lo.mag;
       g.flash.position.x = lo.muzzle ? g.atts[lo.muzzle].len : 0;
       const ms = this.magSizeOf(g.id);
-      if (g.ammo > ms) g.ammo = ms; // drum taken off: the extra rounds go with it
+      if (g.ammo > ms) { g.reserve += g.ammo - ms; g.ammo = ms; } // drum taken off: the extra rounds go back to the reserve (web-2.9)
     }
     this._lo = this.loadout();
-    this.spot.intensity = this.lightOn ? this.spotCfg.intensity : 0;
+    if (!this.spotLocked) this.spot.intensity = this.lightOn ? this.spotCfg.intensity : 0; // web-2.9: the truck borrows the spot as its headlights
     const lo = this._lo, L = s => lo[s] ? this.attDefs[lo[s]].label : null;
     const chips = Object.keys(this.g.def.slots || {}).map(s => ({ slot: s, label: L(s) }));
     if (this.g.def.sight?.type === 'scope') chips.unshift({ slot: 'optic', label: 'Scope 4x', fixed: true });
     this.hud.setLoadout?.(chips, this.lightOn);
     this.hud.setAttachments(this.scopeOn, this.silencerOn);
     this.hud.setWeapon?.(this.g.label, true);
-    this.hud.setAmmo(this.ammo, this.magSize);
+    this.showAmmo();
   }
   /** Flashlight on/off (Menu > Attachments or its binding). Only does something when the held gun carries one. */
   toggleLight() {
@@ -281,6 +293,7 @@ export class Weapon {
 
   startReload() {
     if (this.reloading || this.pending || this.ammo >= this.magSize) return;
+    if (!(this.g.reserve > 0)) { this.hud.toast(`No ${this.g.ammoDef.caliber || ''} reserve: find an ammo crate`); return; } // web-2.9
     const w = this.w;
     if (w.reload_mode === 'shell') { this.shell = { t: w.reload_start_s }; this.hud.setReloading(true); this.sfx.reload(0); return; }
     const mult = this.fx('reload_mult');
@@ -326,8 +339,8 @@ export class Weapon {
       else {
         this.shell.t -= dt;
         if (this.shell.t <= 0) {
-          g.ammo++; this.sfx.reload(1); this.hud.setAmmo(g.ammo, this.magSize);
-          if (g.ammo >= this.magSize) { this.shell = null; this.hud.setReloading(false); if (g.pump) { this.cycleT = this.cycleDur = w.pump_s; this.cycleSnd = 0; } }
+          g.ammo++; g.reserve--; this.sfx.reload(1); this.showAmmo();
+          if (g.ammo >= this.magSize || !(g.reserve > 0)) { this.shell = null; this.hud.setReloading(false); if (g.pump) { this.cycleT = this.cycleDur = w.pump_s; this.cycleSnd = 0; } }
           else this.shell.t = w.reload_shell_s;
         }
       }
@@ -340,7 +353,7 @@ export class Weapon {
       if (this.reloadPhase === 1 && p > 0.55) { this.sfx.reload(1); this.reloadPhase = 2; }
       if (this.reloadPhase === 2 && p > 0.8) { if (this.reloadEmpty) this.sfx.reload(2); this.slideLock = false; this.reloadPhase = 3; }
       const m = this.magObj; if (m) m.visible = !(p > 0.15 && p < 0.55);
-      if (this.reloadT <= 0) { g.ammo = this.magSize; this.reloadT = 0; this.hud.setReloading(false); this.hud.setAmmo(g.ammo, this.magSize); if (m) m.visible = true; this.slideLock = false; }
+      if (this.reloadT <= 0) { const take = Math.min(this.magSize - g.ammo, g.reserve); g.ammo += take; g.reserve -= take; this.reloadT = 0; this.hud.setReloading(false); this.showAmmo(); if (m) m.visible = true; this.slideLock = false; }
     } else this.reloadEmpty = g.ammo === 0;
 
     // Bolt / pump cycle after a shot: back for the first half, forward for the second; no firing until it closes
@@ -425,8 +438,9 @@ export class Weapon {
   fire(player) {
     const g = this.g, w = g.w;
     g.ammo--;
-    this.hud.setAmmo(g.ammo, this.magSize);
+    this.showAmmo();
     const supp = this.fx('suppressed', false);
+    this.onShot?.(g, supp); // web-2.9: noise (zombies hear it; radius per weapon in data/weapons.json)
     this.sfx.shot(supp ? true : g.def.sound === 'rifle' ? false : g.def.sound, supp ? this.fx('volume') : 1);
     const heavy = g.action === 'bolt' || g.action === 'pump';
     this.input.rumble(supp ? 0.15 : heavy ? 0.55 : g.semi ? 0.25 : 0.3, heavy ? 80 : 45);
@@ -462,5 +476,29 @@ export class Weapon {
     const rm = lerp(1, w.ads_recoil_mult, this.aim) * (player.crouched ? 0.85 : 1) * this.fx('recoil_mult');
     player.addRecoil(w.recoil_pitch_deg * D2R * rm, (Math.random() * 2 - 1) * w.recoil_yaw_deg * D2R * rm);
     this.bloom = Math.min(w.spread_max_add_deg, this.bloom + w.spread_per_shot_deg * this.fx('bloom_mult'));
+  }
+
+  /**
+   * web-2.9: the flashlight beam starts at the fitted flashlight's lens and points along the gun (first person: the
+   * viewmodel gun incl. sway / kick / ADS; third person: the rifle the body holds). The spot stays a child of the
+   * camera (same light list in both passes = same programs); its position / target are set in camera space each frame.
+   * The viewmodel pass draws with the spot at 0 (main.js draw), so the beam never washes the gun out.
+   */
+  updateBeam(player) {
+    if (this.spotLocked || !this.lightOn) return false;
+    const cam = this.camera, sp = this.spot, lens = this._lens ||= new THREE.Vector3(), dir = this._dir ||= new THREE.Vector3();
+    let src = null;
+    if (player?.thirdPerson && player.body?.userData.kit) { const r = player.body.userData.kit.rifle; src = r.userData.sockets.muzzle_tip || r; }
+    else { const a = this.g.atts[this.lo.light]; src = a?.model.userData.sockets.lens || a?.model; }
+    if (!src) return false;
+    (player?.thirdPerson ? player.body : cam).updateMatrixWorld(true);
+    src.getWorldPosition(lens);
+    dir.set(1, 0, 0).transformDirection(src.matrixWorld); // models face +x
+    if (player?.thirdPerson) lens.addScaledVector(dir, 0.05);
+    const tgt = this._tgt ||= new THREE.Vector3();
+    tgt.copy(lens).addScaledVector(dir, 12);
+    sp.position.copy(cam.worldToLocal(lens)); sp.target.position.copy(cam.worldToLocal(tgt));
+    this.beamSrc = { x: lens.x, y: lens.y, z: lens.z, dx: dir.x, dy: dir.y, dz: dir.z };
+    return true;
   }
 }

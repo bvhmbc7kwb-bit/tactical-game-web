@@ -48,11 +48,22 @@ export const STATES = {
     enter(z, c) { const [a, b] = c.cfg.idle.time_s; z.t = a + c.rand() * (b - a); z.speed = 0; },
     update(z, c, dt) { z.t -= dt; z.animIdle(dt); return z.t <= 0 ? 'wander' : null; },
   },
-  goto: { // the 2.9 hook: walk the graph to `arg` (a point {x, z}), then idle there
-    enter(z, c, arg) { z.path = c.nav.path(z.node, c.nav.nearest(arg.x, arg.z)); z.goal = arg; z.nextOnPath(c); },
+  goto: { // walk the graph to `arg` ({x, z}; arg.tree = a shared Dijkstra tree toward it), then arg.then (default idle)
+    enter(z, c, arg) {
+      z.path = arg.tree ? c.nav.follow(arg.tree, z.node) : c.nav.path(z.node, c.nav.nearest(arg.x, arg.z));
+      z.goal = arg; z.then = arg.then || 'idle'; z.gotoMult = arg.speed_mult || c.cfg.goto_speed_mult; z.nextOnPath(c);
+    },
     update(z, c, dt) {
-      if (z.walk(c, dt, c.cfg.goto_speed_mult)) { if (!z.nextOnPath(c)) return 'idle'; }
+      if (z.walk(c, dt, z.gotoMult)) { if (!z.nextOnPath(c)) return z.then; }
       return null;
+    },
+  },
+  search: { // web-2.9: arrived where the noise was - stand and look around, then wander off again
+    enter(z, c) { const [a, b] = c.noiseCfg?.investigate?.search_s || [3, 6]; z.t = a + c.rand() * (b - a); z.speed = 0; z.look0 = z.yaw; z.lookT = 0; },
+    update(z, c, dt) {
+      z.t -= dt; z.lookT += dt; z.animIdle(dt);
+      z.yaw = z.look0 + Math.sin(z.lookT * 1.3) * 1.1; z.group.rotation.y = z.yaw;
+      return z.t <= 0 ? 'wander' : null;
     },
   },
   dying: {
@@ -84,6 +95,19 @@ class Nav {
     for (const [a, b] of nav.edges) { this.adj[a].push(b); this.adj[b].push(a); }
   }
   nearest(x, z) { let best = 0, bd = Infinity; this.nodes.forEach((n, i) => { const d = (n[0] - x) ** 2 + (n[1] - z) ** 2; if (d < bd) { bd = d; best = i; } }); return best; }
+  /** web-2.9: Dijkstra from `to` over the whole graph -> next[] (the neighbour one step closer to `to`). One per noise
+   * event, shared by every zombie that heard it (an A* per zombie would cost ~20x for a horde). */
+  tree(to) {
+    const N = this.nodes, n = N.length, dist = new Float64Array(n).fill(Infinity), next = new Int32Array(n).fill(-1), done = new Uint8Array(n);
+    dist[to] = 0; next[to] = to;
+    for (let k = 0; k < n; k++) {
+      let u = -1, bd = Infinity; for (let i = 0; i < n; i++) if (!done[i] && dist[i] < bd) { bd = dist[i]; u = i; }
+      if (u < 0) break; done[u] = 1;
+      for (const v of this.adj[u]) { const d = bd + Math.hypot(N[u][0] - N[v][0], N[u][1] - N[v][1]); if (d < dist[v]) { dist[v] = d; next[v] = u; } }
+    }
+    return { to, next };
+  }
+  follow(tree, from) { const out = []; let v = from, guard = 0; if (tree.next[v] < 0) return out; while (v !== tree.to && guard++ < 999) { v = tree.next[v]; out.push(v); } return out; }
   /** A* over the graph; returns the node list after `from` up to `to` (empty when from === to or unreachable). */
   path(from, to) {
     if (from === to) return [];
@@ -164,7 +188,7 @@ class Zombie {
     this.pos.set(p[0], 0, p[1]); this.pos.y = c.world ? c.world.supportAt(p[0], p[1], 0.5, 0.6) : 0;
     this.yaw = c.rand() * Math.PI * 2; this.group.rotation.y = this.yaw;
     this.tilt.rotation.set(0, 0, 0); this.tilt.position.y = 0; for (const l of this.legs) l.rotation.x = 0;
-    this.hp = c.cfg.health; this.alive = true; this.group.visible = true;
+    this.hp = c.cfg.health; this.alive = true; this.group.visible = true; this.inRange = true;
     this.baseSpeed = c.cfg.speed_mps[0] + c.rand() * (c.cfg.speed_mps[1] - c.cfg.speed_mps[0]);
   }
   /** Respawn at a node far enough from the player and out of the camera view (respawn.* in data). */
@@ -199,6 +223,10 @@ export class Zombies {
     const cell = cfg.lod_cell_m ?? 0.15;
     this.geosFar = { body: coarse(parts, cell), legL: null, legR: null, far: true }; // one mesh (legs still, 1 draw call)
     this.lodM = cfg.lod_m ?? 25;
+    // web-2.9: every far zombie is one instance of the coarse model: the whole far crowd = 1 draw call
+    this.farMesh = new THREE.InstancedMesh(this.geosFar.body, voxelMaterial(), cfg.count); this.farMesh.name = 'zombies_far';
+    this.farMesh.count = 0; this.farMesh.frustumCulled = false; this.farMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(this.farMesh);
+    this._mat = new THREE.Matrix4(); this.heard = 0; this.trees = new Map(); this.noiseCfg = opts.noise || null;
     this.boxes = (spec.bullets || []).map(b => ({ b: b.box, zone: b.zone || 'body' }));
     this.zombies = [];
     this._v = new THREE.Vector3(); this._sph = new THREE.Sphere(); this._o = new THREE.Vector3(); this._d = new THREE.Vector3(); this._inv = new THREE.Vector3();
@@ -216,6 +244,24 @@ export class Zombies {
     this.frustum = save; this.respawns = 0;
   }
   setStates(extra) { Object.assign(this.states, extra); }
+  /** web-2.9 noise listener: living zombies inside the radius walk to (near) the source, look around, then wander. */
+  hear(e) {
+    const I = this.noiseCfg?.investigate || {}, r2 = e.radius * e.radius;
+    let list = this.zombies.filter(z => z.alive && z.state !== 'dying' && (z.pos.x - e.x) ** 2 + (z.pos.z - e.z) ** 2 <= r2);
+    if (!list.length) return 0;
+    if (I.max_per_event > 0) list = list.sort((a, b) => ((a.pos.x - e.x) ** 2 + (a.pos.z - e.z) ** 2) - ((b.pos.x - e.x) ** 2 + (b.pos.z - e.z) ** 2)).slice(0, I.max_per_event);
+    const goalNode = this.nav.nearest(e.x, e.z), gn = this.nav.nodes[goalNode];
+    let tree = this.trees.get(goalNode);
+    if (!tree) { tree = this.nav.tree(goalNode); this.trees.set(goalNode, tree); if (this.trees.size > 24) this.trees.delete(this.trees.keys().next().value); }
+    let n = 0;
+    for (const z of list) {
+      if ((z.state === 'goto' || z.state === 'search') && z.goal && Math.hypot(z.goal.sx - e.x, z.goal.sz - e.z) < (I.reissue_m ?? 4)) continue; // already on it
+      const j = I.jitter_m ?? 2;
+      z.setState('goto', { x: gn[0] + (this.rand() - 0.5) * 2 * j, z: gn[1] + (this.rand() - 0.5) * 2 * j, sx: e.x, sz: e.z, tree, then: 'search', speed_mult: I.speed_mult, kind: e.kind });
+      n++;
+    }
+    this.heard += n; return n;
+  }
   /** 2.9 hook: send living zombies (within `radius` of the point, at most `count`, nearest first) toward a point. */
   goTo(point, { radius = Infinity, count = Infinity } = {}) {
     const live = this.zombies.filter(z => z.alive && Math.hypot(z.pos.x - point.x, z.pos.z - point.z) <= radius)
@@ -224,7 +270,7 @@ export class Zombies {
     return live.length;
   }
   get alive() { return this.zombies.filter(z => z.alive).length; }
-  stats() { return { count: this.zombies.length, alive: this.alive, kills: this.kills, headshots: this.headshots, respawns: this.respawns, tris: Math.round((this.geos.body.index.count + this.geos.legL.index.count + this.geos.legR.index.count) / 3), trisFar: Math.round(this.geosFar.body.index.count / 3), near: this.zombies.filter(z => z.group.visible && z.lodG === this.geos).length }; }
+  stats() { return { count: this.zombies.length, alive: this.alive, kills: this.kills, headshots: this.headshots, respawns: this.respawns, tris: Math.round((this.geos.body.index.count + this.geos.legL.index.count + this.geos.legR.index.count) / 3), trisFar: Math.round(this.geosFar.body.index.count / 3), near: this.zombies.filter(z => z.group.visible && z.lodG === this.geos).length, far: this.farMesh.count, heard: this.heard, states: this.zombies.reduce((o, z) => (o[z.state] = (o[z.state] || 0) + 1, o), {}) }; }
 
   /** ctx: { camera, playerPos, vehicles } */
   update(dt, ctx = {}) {
@@ -236,9 +282,10 @@ export class Zombies {
       if (next) z.setState(next);
       if (z.state !== 'dead') {
         const d2 = C ? (z.pos.x - C.x) ** 2 + (z.pos.z - C.z) ** 2 : 0;
-        z.group.visible = d2 < D2;
-        z.setLod(d2 > L2 ? this.geosFar : this.geos);
-      }
+        z.inRange = d2 < D2; z.far = d2 > L2;
+        z.group.visible = z.inRange && !z.far;     // near: own meshes (animated legs); far: an instance (below)
+        if (!z.far) z.setLod(this.geos);
+      } else z.inRange = false;
       // run over by a moving vehicle
       if (z.alive && ctx.vehicles) for (const v of ctx.vehicles) {
         if (Math.abs(v.speed) < this.cfg.vehicle_kill_mps) continue;
@@ -246,13 +293,27 @@ export class Zombies {
         if (dx * dx + dz * dz < 2.4 * 2.4 && Math.abs(z.pos.y - v.pos.y) < 1.5) { this.kills++; z.kill(this._v.set(Math.sin(v.yaw) * Math.sign(v.speed), 0, Math.cos(v.yaw) * Math.sign(v.speed))); this.onHit?.(z, false, true); }
       }
     }
+    this.updateFar();
   }
 
+  /** Far zombies -> instances of the coarse model (pose = group yaw + the dying tilt / sink). */
+  /** Prewarm: one far instance at `pos` so its program is compiled at load (the next updateFar() rewrites it). */
+  prewarmFar(pos) { this.farMesh.count = 1; this.farMesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(pos.x, pos.y, pos.z)); this.farMesh.instanceMatrix.needsUpdate = true; }
+  updateFar() {
+    let n = 0; const M = this._mat;
+    for (const z of this.zombies) {
+      if (!z.inRange || !z.far || z.state === 'dead') continue;
+      z.group.updateMatrix(); z.tilt.updateMatrix(); M.multiplyMatrices(z.group.matrix, z.tilt.matrix);
+      this.farMesh.setMatrixAt(n++, M);
+    }
+    this.farMesh.count = n; this.farMesh.instanceMatrix.needsUpdate = true;
+    return n;
+  }
   // ---- WorldSet body ----
   raycast(ray, far, out) {
     let best = far, hit = null, zone = null, ax = -1;
     for (const z of this.zombies) {
-      if (!z.alive || !z.group.visible) continue;
+      if (!z.alive || !z.inRange) continue;
       // broad phase: sphere around the zombie (center 0.9 m up, radius 1.1)
       const cx = z.pos.x - ray.origin.x, cy = z.pos.y + 0.9 - ray.origin.y, cz = z.pos.z - ray.origin.z;
       const tc = cx * ray.direction.x + cy * ray.direction.y + cz * ray.direction.z;
