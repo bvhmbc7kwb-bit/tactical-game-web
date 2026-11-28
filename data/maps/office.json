@@ -22,6 +22,7 @@
  },
  "props_file": [
   "data/props/props.json",
+  "data/props/interior_props.json",
   "data/props/city_props.json"
  ],
  "materials": {
@@ -2558,6 +2559,656 @@
     -4.5,
     9.75,
     -1.0
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "filing_1_0",
+   "prop": "filing_cabinet",
+   "pos": [
+    -4.67,
+    0.15,
+    -4.56
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "filing_2_0",
+   "prop": "filing_cabinet",
+   "pos": [
+    -2.33,
+    0.15,
+    -4.56
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "filing_3_0",
+   "prop": "filing_cabinet",
+   "pos": [
+    2.33,
+    0.15,
+    -4.56
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "cabinet_a_0",
+   "prop": "storage_cabinet",
+   "pos": [
+    -6.64,
+    0.15,
+    -2.5
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "cabinet_b_0",
+   "prop": "storage_cabinet",
+   "pos": [
+    -6.64,
+    0.15,
+    2.5
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "bin_0",
+   "prop": "trash_bin",
+   "pos": [
+    -6.5,
+    0.15,
+    -4.5
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "filing_1_1",
+   "prop": "filing_cabinet",
+   "pos": [
+    -4.67,
+    3.35,
+    -4.56
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "filing_2_1",
+   "prop": "filing_cabinet",
+   "pos": [
+    -2.33,
+    3.35,
+    -4.56
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "filing_3_1",
+   "prop": "filing_cabinet",
+   "pos": [
+    2.33,
+    3.35,
+    -4.56
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "cabinet_a_1",
+   "prop": "storage_cabinet",
+   "pos": [
+    -6.64,
+    3.35,
+    -2.5
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "cabinet_b_1",
+   "prop": "storage_cabinet",
+   "pos": [
+    -6.64,
+    3.35,
+    2.5
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "bin_1",
+   "prop": "trash_bin",
+   "pos": [
+    -6.5,
+    3.35,
+    -4.5
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "filing_1_2",
+   "prop": "filing_cabinet",
+   "pos": [
+    -4.67,
+    6.55,
+    -4.56
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "filing_2_2",
+   "prop": "filing_cabinet",
+   "pos": [
+    -2.33,
+    6.55,
+    -4.56
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "filing_3_2",
+   "prop": "filing_cabinet",
+   "pos": [
+    2.33,
+    6.55,
+    -4.56
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "cabinet_a_2",
+   "prop": "storage_cabinet",
+   "pos": [
+    -6.64,
+    6.55,
+    -2.5
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "cabinet_b_2",
+   "prop": "storage_cabinet",
+   "pos": [
+    -6.64,
+    6.55,
+    2.5
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "bin_2",
+   "prop": "trash_bin",
+   "pos": [
+    -6.5,
+    6.55,
+    -4.5
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "filing_1_3",
+   "prop": "filing_cabinet",
+   "pos": [
+    -4.67,
+    9.75,
+    -4.56
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "filing_2_3",
+   "prop": "filing_cabinet",
+   "pos": [
+    -2.33,
+    9.75,
+    -4.56
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "filing_3_3",
+   "prop": "filing_cabinet",
+   "pos": [
+    2.33,
+    9.75,
+    -4.56
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "cabinet_a_3",
+   "prop": "storage_cabinet",
+   "pos": [
+    -6.64,
+    9.75,
+    -2.5
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "cabinet_b_3",
+   "prop": "storage_cabinet",
+   "pos": [
+    -6.64,
+    9.75,
+    2.5
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "bin_3",
+   "prop": "trash_bin",
+   "pos": [
+    -6.5,
+    9.75,
+    -4.5
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lobby_couch",
+   "prop": "couch_2seat",
+   "pos": [
+    3.3,
+    0.15,
+    4.4
+   ],
+   "yaw_deg": 180
+  },
+  {
+   "id": "desk_0_0_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    -4.85,
+    0.91,
+    2.42
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_0_0_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    -4.85,
+    0.91,
+    2.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_0_0_papers",
+   "prop": "paper_stack",
+   "pos": [
+    -5.18,
+    0.91,
+    2.72
+   ],
+   "yaw_deg": 12
+  },
+  {
+   "id": "desk_0_0_mug",
+   "prop": "mug",
+   "pos": [
+    -4.55,
+    0.91,
+    2.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_0_1_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    -1.85,
+    0.91,
+    2.42
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_0_1_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    -1.85,
+    0.91,
+    2.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_0_2_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    1.15,
+    0.91,
+    2.42
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_0_2_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    1.15,
+    0.91,
+    2.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_0_2_papers",
+   "prop": "paper_stack",
+   "pos": [
+    0.82,
+    0.91,
+    2.72
+   ],
+   "yaw_deg": 12
+  },
+  {
+   "id": "desk_0_3_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    -4.85,
+    0.91,
+    -1.18
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_0_3_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    -4.85,
+    0.91,
+    -0.9
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_0_3_mug",
+   "prop": "mug",
+   "pos": [
+    -4.55,
+    0.91,
+    -0.9
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_0_4_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    -1.85,
+    0.91,
+    -1.18
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_0_4_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    -1.85,
+    0.91,
+    -0.9
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_0_4_papers",
+   "prop": "paper_stack",
+   "pos": [
+    -2.18,
+    0.91,
+    -0.88
+   ],
+   "yaw_deg": 12
+  },
+  {
+   "id": "desk_1_0_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    -4.85,
+    4.11,
+    2.42
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_1_0_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    -4.85,
+    4.11,
+    2.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_1_1_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    -1.85,
+    4.11,
+    2.42
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_1_1_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    -1.85,
+    4.11,
+    2.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_1_1_papers",
+   "prop": "paper_stack",
+   "pos": [
+    -2.18,
+    4.11,
+    2.72
+   ],
+   "yaw_deg": 12
+  },
+  {
+   "id": "desk_1_1_mug",
+   "prop": "mug",
+   "pos": [
+    -1.55,
+    4.11,
+    2.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_1_2_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    -4.85,
+    4.11,
+    -1.18
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_1_2_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    -4.85,
+    4.11,
+    -0.9
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_2_0_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    -4.85,
+    7.31,
+    2.42
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_2_0_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    -4.85,
+    7.31,
+    2.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_2_0_papers",
+   "prop": "paper_stack",
+   "pos": [
+    -5.18,
+    7.31,
+    2.72
+   ],
+   "yaw_deg": 12
+  },
+  {
+   "id": "desk_2_1_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    -1.85,
+    7.31,
+    2.42
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_2_1_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    -1.85,
+    7.31,
+    2.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_2_1_mug",
+   "prop": "mug",
+   "pos": [
+    -1.55,
+    7.31,
+    2.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_2_2_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    -4.85,
+    7.31,
+    -1.18
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_2_2_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    -4.85,
+    7.31,
+    -0.9
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_2_2_papers",
+   "prop": "paper_stack",
+   "pos": [
+    -5.18,
+    7.31,
+    -0.88
+   ],
+   "yaw_deg": 12
+  },
+  {
+   "id": "desk_3_0_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    -4.85,
+    10.51,
+    2.42
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_3_0_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    -4.85,
+    10.51,
+    2.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_3_1_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    -1.85,
+    10.51,
+    2.42
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_3_1_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    -1.85,
+    10.51,
+    2.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_3_1_papers",
+   "prop": "paper_stack",
+   "pos": [
+    -2.18,
+    10.51,
+    2.72
+   ],
+   "yaw_deg": 12
+  },
+  {
+   "id": "desk_3_1_mug",
+   "prop": "mug",
+   "pos": [
+    -1.55,
+    10.51,
+    2.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_3_2_monitor",
+   "prop": "desk_monitor",
+   "pos": [
+    -4.85,
+    10.51,
+    -1.18
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "desk_3_2_keyboard",
+   "prop": "keyboard",
+   "pos": [
+    -4.85,
+    10.51,
+    -0.9
    ],
    "yaw_deg": 0
   },

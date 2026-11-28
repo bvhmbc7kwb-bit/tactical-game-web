@@ -126,11 +126,11 @@ export class Menu {
             ${TOGGLES.filter(t => t.section === 'debug').map(toggleRow).join('')}
           </section><section>
             <h3>Reference</h3>
-            <p class="small"><b>Controller (defaults):</b> RT fire · LT aim · LS click = sprint, or lean left while aiming · RS click lean right · LB sprint · B crouch · X tap = use (door / crate / truck) or reload · X hold = reload · View inspect · Y switch weapon · D-pad ↑ flashlight · D-pad ↓ clear paper holes · Menu = this menu.</p>
-            <p class="small"><b>Driving:</b> RT gas · LT brake / reverse · A handbrake · B horn · D-pad ↑ headlights · View = chase / cab view · X tap exit · X hold reset truck.</p>
-            <p class="small"><b>Keyboard &amp; mouse:</b> WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · F use · C crouch · Q/E lean · V inspect · 1 / 2 / wheel weapons · L flashlight (headlights in the truck) · G horn · K clear paper holes · H/Esc menu. In menus: arrows / WASD, Enter, Backspace.</p>
+            <p class="small"><b>Controller (defaults, controls v2):</b> RT fire · LT aim · LS click = sprint, or lean left while aiming · RS click = melee, or lean right while aiming · LB sprint · B crouch · A jump · X tap = use (door / crate / truck / pick up) or reload · X hold = reload · View flashlight · Y switch weapon (drop inside the backpack) · D-pad ↑ change POV (1st / 3rd person) · D-pad → backpack · D-pad ↓ clear paper holes · Menu = this menu.</p>
+            <p class="small"><b>Driving:</b> RT gas · LT brake / reverse · A handbrake · B horn · <b>View headlights</b> · <b>D-pad ↑ chase / cab camera</b> · X tap exit · X hold reset truck.</p>
+            <p class="small"><b>Keyboard &amp; mouse:</b> WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · F use · C crouch · Q/E lean · V change POV · L flashlight (headlights in the truck) · Space jump · Z melee · I backpack (G drop) · G horn in the truck · 1 / 2 / wheel weapons · K clear paper holes · H/Esc menu. In menus: arrows / WASD, Enter, Backspace.</p>
             <p class="small"><b>Touch:</b> drag left = move, right = look; FIRE, RELOAD (turns into OPEN / CRATE / ENTER / EXIT next to things), 3RD, weapon switch; AIM, SPRINT, CROUCH, LEAN are toggles; ☰ MENU. Tap tabs, rows and chips in here.</p>
-            <p class="small"><b>Ballistics:</b> every round is a real projectile (gravity, light drag); rifle irons and scope zeroed at 50 m, pistol at 25 m. <b>Health:</b> the heart drains with damage (falls, debug); at zero you restart at the spawn point. <b>Zombies</b> never attack: they hear gunshots (suppressors help), footsteps (sprint &gt; walk &gt; crouch), aiming, the truck engine and horn, walk over to look, then wander off.</p>
+            <p class="small"><b>Ballistics:</b> every round is a real projectile (gravity, light drag); every gun and optic zeroed at 10 yd (9.1 m), the bolt-action and its scope at 25 yd. <b>Health:</b> the heart drains with damage (falls, debug); at zero you restart at the spawn point. <b>Zombies</b> never attack: they hear gunshots (suppressors help), footsteps (sprint &gt; walk &gt; crouch), aiming, the truck engine and horn, walk over to look, then wander off.</p>
           </section></div>`)}
         <div id="mStatus" class="status"></div>
         <div class="mbtns">
@@ -270,6 +270,11 @@ export class Menu {
    * web-2.8: picker mode (ammo crate): the menu shows one list of choices instead of the tabs; controller (D-pad /
    * stick + A, B = cancel), touch (tap a row) and keyboard (arrows / W S + Enter, Esc = cancel, number keys) all work.
    * opts: { title, note, items: [{ id, label, note }], onPick(id), onClose() }
+   * [3.0] the ONE shared menu-nav for every inventory / menu (settings, crate picker, backpack, loot container, crafting):
+   * D-pad / stick moves (up / down rows; left / right = columns when opts.cols > 1, else tabs / values), A selects / takes,
+   * B backs out one level (opts.back = the picker to return to, else close). opts.onAlt(id, button) = an extra face button
+   * inside this picker (backpack: Y drops). onPick may return another picker opts to stay open on it (take one item, list
+   * refreshes), or nothing to close.
    */
   openPicker(opts, padDown) {
     this.picker = opts;
@@ -287,9 +292,15 @@ export class Menu {
     const p = this.picker; if (!p) return;
     this.sfx.ui();
     const res = p.onPick?.(id);
+    if (this.picker !== p) return res;                                                   // onPick opened another menu itself
+    if (res && typeof res === 'object' && Array.isArray(res.items)) { this.reopen(res); return res; } // [3.0] stay open on the new list
     this.close();
     return res;
   }
+  /** [3.0] swap the open picker for another one without closing (no onClose of the old one). */
+  reopen(opts) { const i = this.fi; this.picker = null; this.openPicker(opts); this.focus(Math.min(i, this.navs.length - 1)); }
+  /** [3.0] B: back out one level (picker.back), else close. */
+  back() { const p = this.picker; if (p?.back) { this.sfx.ui(); this.reopen(typeof p.back === 'function' ? p.back() : p.back); } else this.close(); } // [3.0] back may be a fresh-page function (live backpack after equip)
 
   flipMode(actionId) {
     if (!MODEABLE.includes(actionId)) return;
@@ -340,6 +351,7 @@ export class Menu {
     this.isOpen = true; this.root.classList.add('show');
     this.prev = padDown ? [...padDown] : new Array(BUTTON_COUNT).fill(false);
     this.rep = {}; this.resetArmed = 0;
+    for (const [d, b] of [['up', 12], ['down', 13], ['left', 14], ['right', 15]]) if (padDown?.[b]) this.rep[d] = Infinity; // [3.0] a D-pad button that opened this menu (backpack / crafting) does not also move it: wait for its release
     this.setTab(this.tab, false); this.say('');
     this.onToggle?.(true);
   }
@@ -472,8 +484,10 @@ export class Menu {
       else { this.rep[d] -= dt; if (this.rep[d] <= 0) { this.rep[d] = 0.09; fire[d] = true; } }
     }
     const cur = this.navs[this.fi];
-    if (fire.down) this.focus(this.fi + 1);
-    if (fire.up) this.focus(this.fi - 1);
+    const cols = this.picker?.cols > 1 && cur?.dataset.pick ? this.picker.cols : 1; // [3.0] grid pickers (backpack slots)
+    if (fire.down) this.focus(this.fi + cols);
+    if (fire.up) this.focus(this.fi - cols);
+    if (cols > 1 && (fire.left || fire.right)) { this.focus(this.fi + (fire.right ? 1 : -1)); fire.left = fire.right = false; }
     if ((fire.left || fire.right) && cur.dataset.tabs !== undefined) { if (!this.rep.modeLock) this.stepTab(fire.right ? 1 : -1); }
     else if ((fire.left || fire.right) && cur.classList.contains('slider')) this.adjust(cur, fire.right ? 1 : -1);
     else if ((fire.left || fire.right) && cur.dataset.ctx && cur.dataset.ctx !== 'button') { if (!this.rep.modeLock) this.cycleCtx(cur.dataset.ctx, fire.right ? 1 : -1); }
@@ -483,7 +497,8 @@ export class Menu {
     if (edge(0)) this.activate(cur);                                         // A
     if (edge(2) && cur.dataset.action) this.clearAction(cur.dataset.action); // X
     if (edge(3) && cur.dataset.action) this.cycleGesture(cur.dataset.action); // Y
-    if (edge(1)) this.close();                                               // B
+    if (this.picker?.onAlt && cur?.dataset.pick) for (const b of [2, 3]) if (edge(b)) { const p = this.picker, r = p.onAlt(cur.dataset.pick, b); if (this.picker === p && r && Array.isArray(r.items)) this.reopen(r); } // [3.0] e.g. Y = drop
+    if (edge(1)) this.back();                                                // B: back one level / close
     this.prev = [...strong];
   }
 }

@@ -6,6 +6,20 @@ A super simple HTML / Three.js first-person test for checking **movement and gun
 
 ## What's in it
 
+**New in web-3.0 — Scavenging** ([3.0]; the 2.9 sandbox is still there with `?scavenging=0` in the URL)
+- **Pistol-only start.** You start with the pistol (17 loaded + 17 × 9mm), the knife and an empty second slot. Every other gun and attachment has to be found.
+- **Loot.** Containers are furniture in all 7 buildings (desks, counters, shelves, cabinets, workbenches, racks, crates, barrels), plus the street crates. Contents come from loot tiers by building type (`data/loot/loot_tables.json`, points in `data/maps/loot_points.json`) and are rolled once per run. X tap / F opens the container in the shared menu.
+- **Backpack** (D-pad → / I): 8 slots, ammo stacks per type, attachments one per slot. G drops; a full pack offers Swap / Drop. Found attachments are equipped from the pack onto any gun they fit (Menu > Attachments, A equip / unequip).
+- **Limited ammo per type** (9mm, 5.56, .308, 12ga). Reloads take rounds from the backpack. Magazine sizes are the 2.9 numbers in `data/weapons.json` (`ammo.mag`), the one source.
+- **Stamina** bar: sprinting and jumping drain it; it regenerates after a short delay. At 0, sprint and jump lock until it recovers.
+- **Jump** (A / Space): 0.6 m, clears ledges, counters and low fences.
+- **Melee:** knife to start, crowbar found. RS click at the hip / Z; backstabs; quiet. Breaking glass is loud (10 m).
+- **Minimap + coordinates** (top-right). Menu > Look & camera turns it off or shows coordinates only.
+- **Furnished interiors** in every building; the validator keeps door, stair and loot routes clear.
+- **Controls v2:** View = flashlight on foot and headlights in the truck; D-pad ↑ = change POV on foot and truck camera. Older saves are migrated, and an untouched 2.9 "headlights on D-pad ↑" moves to View.
+- **Rumble module** (data table); a no-op in iPad Safari (WebKit bug 263022).
+- **Noise:** 2.9's radii are unchanged (shots 50 / 70 / 95 / 75 m, footsteps 9 / 18 / 3 m). 3.0 adds glass break 10 m and jump landing 13 m (`data/noise.json` `events`).
+
 **New in web-2.9**
 - **Truck redesign + cab.** Shorter nose, crew cab moved forward, more exterior detail (`tools/truck29.py` → `data/specs.json`). Press **Camera** in the truck for the first-person cab: dash, steering wheel (turns with the wheels), speedometer + rev gauges with live needles, and pillars and mirrors you can see out past. The prompt shows the speed in **mph** (m/s × 2.237).
 - **Driving camera invert** (Menu > Look & camera > "Driving camera: invert up / down"). **Default: OFF** (stick up = look up). 2.8 behaved as if it were ON.
@@ -62,7 +76,7 @@ A super simple HTML / Three.js first-person test for checking **movement and gun
   | suppressor | rifle, pistol, sniper | quieter shot |
   | compensator | rifle, pistol, sniper | recoil and spread ×0.6, smaller flash |
   | drum mag | rifle, pistol | 50 / 33 rounds, slower reload |
-  | flashlight | rifle, sniper, shotgun | spotlight; D-pad ↑ / L or the menu toggles it |
+  | flashlight | rifle, sniper, shotgun | spotlight; View (3.0; 2.8: D-pad ↑) / L or the menu toggles it |
 - **Ammo crates** (10 around the city). Walk up to one: "X Open ammo crate" (F on keyboard, CRATE on touch). The lid swings open and a picker lists rifle / pistol / sniper / shotgun. Choose with the D-pad + A, arrows / W S + Enter, number keys 1–4, or a tap; B / Esc cancels.
   - Slot rule: the picked gun goes into your hands with a full magazine and replaces the gun you were holding.
   - Picking the gun in your other slot switches to it, refilled.
@@ -240,14 +254,22 @@ Default Xbox bindings (every one except Menu can be remapped in the in-game menu
 | Sprint (forward) | LB, **and LS click when not aiming** (context) | **hold** | Shift | SPRINT (on-screen toggle) |
 | Crouch | B | **toggle** | C | CROUCH (on-screen toggle) |
 | Lean left | **LS click while aiming** (context); no direct binding by default | **toggle** | Q | LEAN L (on-screen toggle) |
-| Lean right | RS click | **toggle** | E | LEAN R (on-screen toggle) |
+| Lean right | **RS click while aiming** ([3.0]; at the hip RS click = melee) | **toggle** | E | LEAN R (on-screen toggle) |
 | Use door / Reload (context) | **X tap**: open/close the door you face, else reload | tap (< 260 ms) | F = use, R = reload | RELOAD (shows OPEN/CLOSE at a door) |
 | Reload (always) | **X hold** (≥ 260 ms) | hold | R | |
 | Use door (only) | unbound (optional) | | F | |
-| 3rd-person inspect | View | tap | V | 3RD |
+| Change POV (1st / 3rd person, playable) [3.0] | **D-pad ↑** (2.8: View) | press | V | 3RD |
+| Flashlight [3.0 layout] | **View** (2.8: D-pad ↑) | press | L | |
 | Menu (fixed) | Menu | | H / Esc | ☰ MENU |
 | Clear paper holes | **D-pad ↓** (was Y before web-2.6) | press | K | menu row |
-| (free) | A, RB, D-pad ↑ ← → | | | |
+| Jump [3.0, scavenging flag] | **A** | press | Space | |
+| Melee [3.0, scavenging flag] | **RS click when not aiming** | press | Z | |
+| Pick up [3.0] | **X tap** (same as use; X hold = reload) | tap | F | |
+| Backpack [3.0, scavenging flag] | **D-pad →** (Y / G drops inside it) | press | I | |
+| Crafting [3.0 stub: "coming in 3.3"] | **D-pad ←** | press | J | |
+| (free) | RB | | | |
+
+Every menu (settings, crate picker, backpack, loot container, crafting) uses one shared nav: D-pad moves (↑ ↓ rows, ← → columns / tabs), A selects / takes, B backs out one level. Old saves (inputVersion 5) migrate once: only untouched defaults move (POV / flashlight swap, vehicle camera / headlights), new actions fill free buttons only.
 
 **Vehicle (only while driving; Menu > Controls > Vehicle, web-2.7):**
 
@@ -260,7 +282,8 @@ Default Xbox bindings (every one except Menu can be remapped in the in-game menu
 | Handbrake | **A** | press | Space | |
 | Exit truck | **X tap** | tap | F tap | EXIT |
 | Reset truck (flipped / stuck) | **X hold** | hold | F hold | Menu > World |
-| Camera: chase ↔ first person | **View** | press | V | 3RD |
+| Camera: chase ↔ first person | **D-pad ↑** ([3.0], mirrors on-foot POV; 2.8: View) | press | V | 3RD |
+| Headlights [3.0] | **View** (mirrors the flashlight; the truck has no lamps yet: toast) | press | L | |
 | Look around (chase camera) | Right stick (fixed) | | mouse | right side drag |
 | Horn | **B** | press | G | |
 

@@ -22,6 +22,7 @@
  },
  "props_file": [
   "data/props/props.json",
+  "data/props/interior_props.json",
   "data/props/city_props.json"
  ],
  "materials": {
@@ -445,7 +446,7 @@
    "id": "bed",
    "prop": "bed",
    "pos": [
-    -2.6,
+    -3.4,
     0.15,
     -2.0
    ],
@@ -488,6 +489,66 @@
     3.8,
     0.15,
     2.8
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "kitchen_1",
+   "prop": "kitchen_counter",
+   "pos": [
+    4.06,
+    0.15,
+    -2.77
+   ],
+   "yaw_deg": -90
+  },
+  {
+   "id": "kitchen_2",
+   "prop": "kitchen_counter",
+   "pos": [
+    4.06,
+    0.15,
+    -1.54
+   ],
+   "yaw_deg": -90
+  },
+  {
+   "id": "pantry",
+   "prop": "shelf_unit",
+   "pos": [
+    0.4,
+    0.15,
+    -3.14
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "crate_wall",
+   "prop": "crate_small",
+   "pos": [
+    -4.1,
+    0.15,
+    1.8
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "box_wall",
+   "prop": "cardboard_box",
+   "pos": [
+    -3.7,
+    0.15,
+    2.7
+   ],
+   "yaw_deg": 35
+  },
+  {
+   "id": "kitchen_bin",
+   "prop": "trash_bin",
+   "pos": [
+    3.9,
+    0.15,
+    -0.6
    ],
    "yaw_deg": 0
   },

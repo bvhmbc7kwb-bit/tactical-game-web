@@ -1,0 +1,21 @@
+{
+  "format": "siege-backpack",
+  "version": "3.0",
+  "note": "[3.0] Slot-based backpack, no weight. Guns live in the two weapon slots (weapons.json slots), melee in its own slot, so the pack only holds ammo stacks and spare attachments. Attachments mounted on a gun cost no slot. One ammo stack (data/items/ammo.json `stack`) = one slot; a partial stack still takes a whole slot.",
+  "slots": 8,
+  "weapon_slots": 2,
+  "melee_slots": 1,
+  "item_slots": {
+    "ammo": { "per": "stack", "stack_from": "data/items/ammo.json" },
+    "attachment": { "per_item": 1, "stack": 1 }
+  },
+  "rules": {
+    "full_pack": "Pickup shows 'Swap / Drop'. Ammo tops up an existing partial stack first, and only takes the room left; the rest stays in the container.",
+    "drop": "Dropped items lie in the world for the rest of the run (no despawn).",
+    "pickup_time_s": 0.4,
+    "weapon_pickup": "A found gun goes to a free weapon slot; both slots full = swap with the held gun (old one dropped). Same gun = ammo only.",
+    "attachment_pickup": "Equipping from the pack is a menu action (Menu > Attachments) with the gun out; swapping returns the old attachment to the pack, or the ground if full.",
+    "ammo_for_missing_gun": "Allowed (you may be saving it for a gun you expect to find)."
+  },
+  "start": { "ammo": { "ammo_9mm": 17 }, "attachments": [], "used_slots": 1 }
+}

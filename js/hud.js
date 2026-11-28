@@ -37,7 +37,7 @@ export class Hud {
   setStance(crouched, leanTarget, third) {
     this.el.stance.textContent = crouched ? 'CROUCH' : 'STAND';
     this.el.lean.textContent = leanTarget < 0 ? '◀ LEAN L' : leanTarget > 0 ? 'LEAN R ▶' : '';
-    this.el.view.textContent = third ? '3RD PERSON (inspect)' : '';
+    this.el.view.textContent = third ? '3RD PERSON' : ''; // [3.0] playable POV
   }
   setScoped(on) {
     if (this.scoped === on) return;

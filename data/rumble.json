@@ -1,0 +1,17 @@
+{
+  "format": "siege-rumble",
+  "version": "3.0",
+  "note": "[3.0] ONE effect table for controller rumble (js/rumble.js). Every effect: strong / weak magnitude 0..1, duration ms; type = dual-rumble (Gamepad API vibrationActuator.playEffect). min_gap_ms rate-limits one effect; global_gap_ms all of them (the 2.8 input.rumble 130 ms rule). Per-gun shot strengths (per_weapon) multiply the shot entry. Values follow docs/design/3.0-scavenging.md section 8 (land 0.15 / 40, pickup 0.1 / 30, exhausted 0.1 / 60; melee from data/items/melee.json rumble wins). The same names are sent to a native GameController bridge when one is registered (see js/rumble.js). iPad Safari: no-op (WebKit bug 263022).",
+  "global_gap_ms": 130,
+  "effects": {
+    "shot":      { "strong": 0.3,  "weak": 0.18, "ms": 45,  "per_weapon": { "pistol": 0.85, "rifle": 1.0, "sniper": 1.8, "shotgun": 1.8 }, "suppressed_mult": 0.5 },
+    "hit":       { "strong": 0.12, "weak": 0.2,  "ms": 35 },
+    "melee":     { "strong": 0.2,  "weak": 0.12, "ms": 40 },
+    "damage":    { "strong": 0.6,  "weak": 0.4,  "ms": 120 },
+    "land":      { "strong": 0.15, "weak": 0.09, "ms": 40 },
+    "pickup":    { "strong": 0.1,  "weak": 0.06, "ms": 30 },
+    "exhausted": { "strong": 0.1,  "weak": 0.06, "ms": 60, "min_gap_ms": 2000 },
+    "crash":     { "strong": 0.6,  "weak": 0.36, "ms": 120 },
+    "engine":    { "strong": 0.04, "weak": 0.1,  "ms": 120, "min_gap_ms": 110, "by_speed": { "strong": [0.0, 0.12], "weak": [0.06, 0.22] } }
+  }
+}

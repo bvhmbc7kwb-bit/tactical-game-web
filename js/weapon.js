@@ -158,7 +158,13 @@ export class Weapon {
   get adsTime() { return this.w.ads_time_s; }
   magSizeOf(id) { const g = this.guns[id], m = this.loadout(id).mag; return (m && this.attDefs[m].effects.mag?.[id]) || g.magBase; }
   /** web-2.9: the HUD ammo readout (rounds in the mag / mag size, reserve + caliber). */
-  showAmmo() { const g = this.g; this.hud.setAmmo(g.ammo, this.magSize, g.reserve, g.ammoDef.caliber); }
+  showAmmo() { const g = this.g; this.hud.setAmmo(g.ammo, this.magSize, this.reserveCount(), g.ammoDef.caliber); }
+  // [3.0] ONE reserve: with flags.scavenging the backpack (this.reserve = js/scavenge.js adapter, rounds per ammo type);
+  // otherwise the 2.9 per-gun reserve from weapons.json `ammo.reserve` (crates refill it). Magazine size is always
+  // weapons.json `ammo.mag` (+ attachments, magSizeOf) - no other file carries a magazine size.
+  reserveCount(id = this.active) { if (this.reserve) return this.reserve.count(id); const g = this.guns[id]; return g ? (g.reserve ?? 0) : 0; }
+  takeReserve(id, n) { if (!(n > 0)) return 0; if (this.reserve) return this.reserve.take(id, n); const g = this.guns[id], t = Math.min(n, g?.reserve ?? 0); if (t > 0) g.reserve -= t; return t; }
+  giveReserve(id, n) { if (!(n > 0)) return 0; if (this.reserve) return this.reserve.give ? this.reserve.give(id, n) : 0; const g = this.guns[id]; if (g) g.reserve = (g.reserve ?? 0) + n; return n; }
   /** web-2.9: damage multiplier at `dist` m: 1 up to effective_m, linear down to falloff_min at falloff_end_m (data). */
   falloff(gun, dist) {
     const A = gun.ammoDef || {}, e = A.effective_m, end = A.falloff_end_m, min = A.falloff_min ?? 1;
@@ -255,7 +261,7 @@ export class Weapon {
       if (g.mag) g.mag.visible = !lo.mag;
       g.flash.position.x = lo.muzzle ? g.atts[lo.muzzle].len : 0;
       const ms = this.magSizeOf(g.id);
-      if (g.ammo > ms) { g.reserve += g.ammo - ms; g.ammo = ms; } // drum taken off: the extra rounds go back to the reserve (web-2.9)
+      if (g.ammo > ms) { this.giveReserve(g.id, g.ammo - ms); g.ammo = ms; } // drum taken off: the extra rounds go back to the reserve (web-2.9; [3.0] the backpack when scavenging)
     }
     this._lo = this.loadout();
     if (!this.spotLocked) this.spot.intensity = this.lightOn ? this.spotCfg.intensity : 0; // web-2.9: the truck borrows the spot as its headlights
@@ -293,7 +299,7 @@ export class Weapon {
 
   startReload() {
     if (this.reloading || this.pending || this.ammo >= this.magSize) return;
-    if (!(this.g.reserve > 0)) { this.hud.toast(`No ${this.g.ammoDef.caliber || ''} reserve: find an ammo crate`); return; } // web-2.9
+    if (this.reserveCount() <= 0) { this.hud.toast(this.reserve?.emptyLabel?.(this.active) || `No ${this.g.ammoDef.caliber || ''} reserve: find an ammo crate`); return; } // [3.0] one reserve API (backpack when scavenging, else the 2.9 per-gun reserve)
     const w = this.w;
     if (w.reload_mode === 'shell') { this.shell = { t: w.reload_start_s }; this.hud.setReloading(true); this.sfx.reload(0); return; }
     const mult = this.fx('reload_mult');
@@ -308,6 +314,7 @@ export class Weapon {
     let s = lerp(w.spread_hip_deg, this.sightCur.spread, this.aim);
     s += w.spread_move_add_deg * player.moveFactor * (1 - 0.7 * this.aim);
     s += this.bloom;
+    s += player.stamina ? player.stamina.spreadAdd : 0; // [3.0] exhausted
     if (player.crouched) s *= w.crouch_spread_mult;
     return s;
   }
@@ -339,8 +346,9 @@ export class Weapon {
       else {
         this.shell.t -= dt;
         if (this.shell.t <= 0) {
-          g.ammo++; g.reserve--; this.sfx.reload(1); this.showAmmo();
-          if (g.ammo >= this.magSize || !(g.reserve > 0)) { this.shell = null; this.hud.setReloading(false); if (g.pump) { this.cycleT = this.cycleDur = w.pump_s; this.cycleSnd = 0; } }
+          const got = this.takeReserve(this.active, 1); // [3.0] one shell from the reserve (backpack or 2.9 per-gun)
+          g.ammo += got; if (got) this.sfx.reload(1); this.showAmmo();
+          if (g.ammo >= this.magSize || !got || this.reserveCount() <= 0) { this.shell = null; this.hud.setReloading(false); if (g.pump) { this.cycleT = this.cycleDur = w.pump_s; this.cycleSnd = 0; } }
           else this.shell.t = w.reload_shell_s;
         }
       }
@@ -353,7 +361,7 @@ export class Weapon {
       if (this.reloadPhase === 1 && p > 0.55) { this.sfx.reload(1); this.reloadPhase = 2; }
       if (this.reloadPhase === 2 && p > 0.8) { if (this.reloadEmpty) this.sfx.reload(2); this.slideLock = false; this.reloadPhase = 3; }
       const m = this.magObj; if (m) m.visible = !(p > 0.15 && p < 0.55);
-      if (this.reloadT <= 0) { const take = Math.min(this.magSize - g.ammo, g.reserve); g.ammo += take; g.reserve -= take; this.reloadT = 0; this.hud.setReloading(false); this.showAmmo(); if (m) m.visible = true; this.slideLock = false; }
+      if (this.reloadT <= 0) { g.ammo += this.takeReserve(this.active, this.magSize - g.ammo); this.reloadT = 0; this.hud.setReloading(false); this.showAmmo(); if (m) m.visible = true; this.slideLock = false; } // [3.0] rounds from the one reserve
     } else this.reloadEmpty = g.ammo === 0;
 
     // Bolt / pump cycle after a shot: back for the first half, forward for the second; no firing until it closes

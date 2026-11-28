@@ -1,0 +1,31 @@
+{
+  "format": "siege-stamina",
+  "version": "3.0",
+  "note": "[3.0] Stamina for sprint, jump and melee. Units: points (0..max), per second, metres, seconds. Sprint and walk speeds stay in data/tuning.json `player`. One shared pool: sprint drains it continuously; jump and melee take a one-off cost. Per-weapon melee costs live in data/items/melee.json and override `melee_cost`. Regen starts `regen_delay_s` after the last spend.",
+  "max": 100,
+  "sprint": { "drain_per_s": 12.0, "min_to_start": 10 },
+  "regen": { "per_s": 15.0, "delay_s": 1.2, "mult": { "idle": 1.5, "walk": 1.0, "crouch": 1.25, "sprint": 0.0 } },
+  "jump": {
+    "cost": 12,
+    "height_m": 0.6,
+    "gravity_mps2": 9.8,
+    "takeoff_speed_mps": 3.43,
+    "air_time_s": 0.7,
+    "air_control": 0.3,
+    "cooldown_s": 0.35,
+    "allowed_while": { "crouched": false, "ads": false, "reloading": true },
+    "note": "takeoff_speed = sqrt(2 g h). 0.6 m clears the 0.35 m STEP_UP ledge (js/building.js) with margin and a low fence or counter, not a wall. Same gravity as the truck and roadside code (9.8)."
+  },
+  "melee_cost": 10,
+  "exhausted": {
+    "enter_at": 0,
+    "recover_at": 25,
+    "sprint": false,
+    "jump": false,
+    "melee": true,
+    "walk_speed_mult": 0.85,
+    "spread_add_deg": 0.5,
+    "note": "Hitting 0 locks sprint and jump until stamina is back to recover_at. Melee still works (a last-ditch swing); stamina floors at 0 and the regen delay restarts."
+  },
+  "noise_source": "web-prototype/data/noise.json (2.9, authoritative: footsteps walk / sprint / crouch, aim; per-weapon shot noise in data/weapons.json). Not duplicated here. [3.0] jump_land_m lives in data/noise.json `events` (moved at the merge)."
+}

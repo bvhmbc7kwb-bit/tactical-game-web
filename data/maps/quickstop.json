@@ -23,6 +23,7 @@
  "props_file": [
   "data/props/props.json",
   "data/props/store_props.json",
+  "data/props/interior_props.json",
   "data/props/city_props.json"
  ],
  "materials": {
@@ -447,6 +448,76 @@
     2.6
    ],
    "yaw_deg": 90
+  },
+  {
+   "id": "back_shelf_0",
+   "prop": "shelf_unit",
+   "pos": [
+    -4.35,
+    0.15,
+    -3.64
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "back_shelf_1",
+   "prop": "shelf_unit",
+   "pos": [
+    -3.42,
+    0.15,
+    -3.64
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "back_shelf_2",
+   "prop": "shelf_unit",
+   "pos": [
+    -2.49,
+    0.15,
+    -3.64
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "store_cabinet",
+   "prop": "storage_cabinet",
+   "pos": [
+    4.64,
+    0.15,
+    -2.5
+   ],
+   "yaw_deg": -90
+  },
+  {
+   "id": "crate_front",
+   "prop": "crate_wood",
+   "pos": [
+    4.3,
+    0.15,
+    3.4
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "box_counter_1",
+   "prop": "cardboard_box",
+   "pos": [
+    -4.55,
+    0.15,
+    1.2
+   ],
+   "yaw_deg": 15
+  },
+  {
+   "id": "box_counter_2",
+   "prop": "cardboard_box",
+   "pos": [
+    -4.55,
+    0.15,
+    1.7
+   ],
+   "yaw_deg": -10
   },
   {
    "id": "ceil_light_0_0",

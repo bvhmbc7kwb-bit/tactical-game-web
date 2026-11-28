@@ -68,5 +68,7 @@
    12.05,
    55.2
   ]
- }
+ },
+ "loot_points": "data/maps/loot_points.json",
+ "loot_points_note": "[3.0] data/maps/loot_points.json: loot spawn points per building (tools/gen_loot_points.py)"
 }

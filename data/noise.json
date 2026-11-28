@@ -5,6 +5,7 @@
   "shot_default_m": 60,
   "move": { "sprint_m": 18, "walk_m": 9, "crouch_m": 3, "aim_m": 2.5, "interval_s": 0.6, "min_speed_mps": 0.6 },
   "truck": { "engine_idle_m": 12, "engine_max_m": 30, "horn_m": 55, "interval_s": 0.7 },
+  "events": { "_note": "[3.0] one-off events moved here at the 3.0 merge from data/items/melee.json and data/player/stamina.json (one source). Emitted through noise.emit(kind, pos, radius_m). glass_break = a melee swing breaks a window / bulb (at the glass; just above a walking footstep); jump_land = landing a jump (between walk 9 and sprint 18). Per-melee-weapon hit / miss radii stay with each weapon in data/items/melee.json, like shot_m in data/weapons.json.", "glass_break_m": 10, "jump_land_m": 13 },
   "investigate": { "search_s": [3, 6], "jitter_m": 2.0, "reissue_m": 4, "speed_mult": 1.6, "max_per_event": 0 },
-  "debug": { "ring_s": 1.2, "pool": 12, "colors": { "shot": [1.0, 0.35, 0.2], "move": [0.3, 0.8, 1.0], "aim": [0.3, 1.0, 0.5], "truck": [1.0, 0.85, 0.3], "horn": [1.0, 0.5, 0.9] } }
+  "debug": { "ring_s": 1.2, "pool": 12, "colors": { "shot": [1.0, 0.35, 0.2], "move": [0.3, 0.8, 1.0], "aim": [0.3, 1.0, 0.5], "truck": [1.0, 0.85, 0.3], "horn": [1.0, 0.5, 0.9], "melee": [0.9, 0.9, 0.9], "melee_miss": [0.6, 0.6, 0.6], "glass_break": [0.6, 0.9, 1.0], "jump": [0.3, 0.8, 1.0] } }
 }

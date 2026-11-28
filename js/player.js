@@ -1,4 +1,4 @@
-// First-person player: movement (walk/sprint/crouch), R6-style toggle lean, look, recoil, third-person inspect camera.
+// First-person player: movement (walk/sprint/crouch), R6-style toggle lean, look, recoil, third-person camera ([3.0] playable POV, D-pad up / V).
 // web-2.4: collides with the house (walls, furniture) and walks up its floor/steps (player.world = House).
 import * as THREE from 'three';
 import { buildOperator } from './models.js';
@@ -30,7 +30,7 @@ export class Player {
     this.tpCam = new THREE.PerspectiveCamera(this.cam.fov_vertical_deg, aspect, 0.05, 400);
     this.tpCam.rotation.order = 'YXZ';
 
-    // Own body (Operator_Base in hold_rifle pose), shown only in third-person inspect view
+    // Own body (Operator_Base in hold_rifle pose), shown only in third person
     this.body = buildOperator(specs, 'hold_rifle');
     this.body.visible = false;
     scene.add(this.body);
@@ -56,23 +56,28 @@ export class Player {
     this.pitch = clamp(this.pitch - ((st.lookY || 0) + (st.gpLookY || 0)) * lm, -1.45, 1.45);
 
     // Movement relative to yaw
-    this.sprinting = st.sprint && st.moveY > 0.5 && !this.crouched && !st.aim && !st.fire && !weapon.reloading;
+    this.sprinting = st.sprint && st.moveY > 0.5 && !this.crouched && !st.aim && !st.fire && !weapon.reloading
+      && (!this.stamina || this.stamina.canSprint(this.sprinting)); // [3.0] stamina hook (js/stamina.js, only with the scavenging flag)
     this.sprintT += ((this.sprinting ? 1 : 0) - this.sprintT) * Math.min(1, dt * 8);
     this.leanTarget = this.sprinting ? 0 : (st.leanL && !st.leanR ? -1 : st.leanR && !st.leanL ? 1 : 0);
     let speed = this.sprinting ? p.sprint_speed : p.walk_speed;
     if (this.crouched) speed = Math.min(speed, p.crouch_speed);
     if (aim > 0.5) speed = Math.min(speed, p.ads_speed);
+    if (this.stamina) speed *= this.stamina.walkMult; // [3.0] exhausted walk
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     const fwd = this._fwd.set(-sin, 0, -cos), right = this._right.set(cos, 0, -sin);
     const want = this._want.set(0, 0, 0).addScaledVector(fwd, st.moveY * speed).addScaledVector(right, st.moveX * speed);
-    this.vel.lerp(want, Math.min(1, dt * p.accel));
+    this.vel.lerp(want, Math.min(1, dt * p.accel * (this.jump ? this.jump.accelMult : 1))); // [3.0] air control while jumping
     this.pos.addScaledVector(this.vel, dt);
     const L = p.map_half_size, B = this.bounds; // web-2.8: city bounds [x0, z0, x1, z1] from data/maps/city.json
     if (B) { this.pos.x = clamp(this.pos.x, B[0], B[2]); this.pos.z = clamp(this.pos.z, B[1], B[3]); }
     else { this.pos.x = clamp(this.pos.x, -L, L); this.pos.z = clamp(this.pos.z, -L, L); }
+    const bodyH = this.crouched ? (p.height_crouch_m ?? 1.2) : (p.height_stand_m ?? 1.75);
     this.fall.stickDown = p.step_down_m ?? 0.36; this.fall.landed = 0;
+    this.jump?.pre(dt, this.pos, this.fall, this.world, { crouched: this.crouched, aiming: aim > 0.5, reloading: weapon.reloading, height: bodyH }); // [3.0] js/jump.js
     if (this.world) this.world.collide(this.pos, p.radius_m ?? 0.25, this.crouched ? (p.height_crouch_m ?? 1.2) : (p.height_stand_m ?? 1.75), dt, this.fall);
     else this.pos.y = 0;
+    this.jump?.post(this.pos, this.fall); // [3.0] landing
     if (this.fall.landed > 0) this.onLand?.(this.fall.landed); // web-2.9: landing speed -> fall damage (main.js / health.js)
     // web-2.9 eye smoothing: while on the ground the camera height eases toward the body (steps up and down stairs,
     // curbs) with a critically damped spring; falling / teleports follow exactly.
@@ -88,6 +93,7 @@ export class Player {
     const hs = Math.hypot(this.vel.x, this.vel.z);
     this.moveFactor = clamp(hs / p.walk_speed, 0, 1);
     this.bob += hs * dt * 2.2;
+    this.stamina?.update(dt, { sprinting: this.sprinting && hs > 0.5, moving: hs > 0.6, crouched: this.crouched }); // [3.0]
 
     // Stance + lean smoothing
     this.crouchT += ((this.crouched ? 1 : 0) - this.crouchT) * Math.min(1, dt / p.stance_lerp_s * 2);
@@ -108,7 +114,7 @@ export class Player {
     this.cameraFovDeg = 2 * Math.atan(Math.tan(base / 2) / this.zoom) / D2R;
     this.eye.fov = this.cameraFovDeg; this.eye.updateProjectionMatrix();
 
-    // Third-person inspect camera + body
+    // Third-person camera + body ([3.0] playable; pulled in front of walls)
     this.body.visible = this.thirdPerson;
     if (this.thirdPerson) {
       this.body.position.set(this.pos.x, this.pos.y, this.pos.z);
@@ -120,6 +126,15 @@ export class Player {
       this._qy.setFromEuler(this._eu.set(this.pitch * 0.6, this.yaw, 0, 'YXZ'));
       this.tpCam.position.copy(this.eye.position).add(this._off.set(o[0], o[1], o[2]).applyQuaternion(this._qy));
       this.tpCam.position.y = Math.max(this.pos.y + 0.3, this.tpCam.position.y);
+      if (this.world?.raycast) { // [3.0] playable third person: pull the camera in front of walls between the head and the camera
+        this._tpRay ||= new THREE.Ray(); this._tpHit ||= {};
+        const len = this.tpCam.position.distanceTo(this.eye.position);
+        if (len > 0.01) {
+          this._tpRay.origin.copy(this.eye.position); this._tpRay.direction.copy(this.tpCam.position).sub(this.eye.position).divideScalar(len);
+          const d = this.world.raycast(this._tpRay, len, this._tpHit);
+          if (d >= 0 && d < len) this.tpCam.position.copy(this.eye.position).addScaledVector(this._tpRay.direction, Math.max(0.15, d - 0.2));
+        }
+      }
       this.tpCam.quaternion.copy(q);
       this.tpCam.rotation.z = 0;
       this.tpCam.fov = this.cameraFovDeg; this.tpCam.updateProjectionMatrix();

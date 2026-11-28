@@ -7,7 +7,7 @@
 import { ACTIONS, BUTTON_COUNT, MENU_BUTTON, TRIGGERS, MODEABLE, CONTINUOUS, groupOf } from './bindings.js';
 const LEANS = ['leanL', 'leanR'];
 
-const KEY_ACTIONS = { KeyR: 'reloadForce', KeyF: 'use', KeyV: 'view', KeyK: 'clearHoles', KeyL: 'flashlight', KeyH: 'menu', Escape: 'menuEsc',
+const KEY_ACTIONS = { KeyR: 'reloadForce', KeyF: 'use', KeyV: 'view', KeyK: 'clearHoles', KeyL: 'flashlight', KeyJ: 'crafting', KeyH: 'menu', Escape: 'menuEsc',
   Digit1: 'weaponRifle', Digit2: 'weaponPistol', Numpad1: 'weaponRifle', Numpad2: 'weaponPistol' }; // web-2.6: 1 rifle, 2 pistol (wheel toggles)
 const MENU_ONLY = new Set(['menu', 'menuEsc']);
 
@@ -15,7 +15,7 @@ export class Input {
   constructor(tuning, settings) {
     this.t = tuning.look;
     this.settings = settings;
-    this.keys = new Set(); this.keyTaps = new Set();
+    this.keys = new Set(); this.keyTaps = new Set(); this.extraKeys = {}; // [3.0] code -> action, set by js/scavenge.js
     this.mouse = { dx: 0, dy: 0, fire: false, aim: false };
     // touch aim/sprint/crouch/lean are latched on-screen toggles (always toggles, whatever the Hold/Toggle setting)
     this.touch = { moveX: 0, moveY: 0, dx: 0, dy: 0, fire: false, aim: false, sprint: false, crouch: false, leanL: false, leanR: false };
@@ -42,7 +42,7 @@ export class Input {
     addEventListener('keydown', e => {
       if (e.repeat) return;
       this.keys.add(e.code); this.keyTaps.add(e.code); // keyTaps: a press shorter than one frame still registers
-      if (KEY_ACTIONS[e.code]) this.queued.add(KEY_ACTIONS[e.code]);
+      const ka = KEY_ACTIONS[e.code] || this.extraKeys[e.code]; if (ka) this.queued.add(ka); // [3.0] extraKeys: data/scavenge.json controls
       this.setSource('keyboard');
       if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault();
     });
@@ -129,14 +129,18 @@ export class Input {
       const press = down[i] && !this.prev[i], release = !down[i] && this.prev[i];
       if (press) { this.downAt[i] = now; this.holdFired[i] = false; }
       const dur = now - this.downAt[i];
-      const holdStart = down[i] && !this.holdFired[i] && dur >= thr;
+      const holdStart = (down[i] || release) && !this.holdFired[i] && dur >= thr; // [3.0] a release first seen past the threshold (a slow frame) is a late hold, not nothing
       if (holdStart) this.holdFired[i] = true;
       const tapEnd = release && !this.holdFired[i] && dur < thr;
       ev[i] = { press, release, holdStart, tapEnd };
     }
+    // [3.0] gate: Melee (hip) and Lean right (ads) can share R3. The aim state at the moment of the press (aimPrev, as for the context button) picks one;
+    // the gate only applies while the opposite-gated action sits on the same button, so a lone binding works everywhere as before.
+    const gated = a => { const v = B[a.id]; return !!(a.gate && v && live.some(o => o !== a && o.gate && o.gate !== a.gate && B[o.id] && B[o.id].b === v.b)); };
     for (const a of live) {
       const v = B[a.id];
       if (!v) { out.hold[a.id] = false; continue; }
+      if (gated(a) && (a.gate === 'hip' ? this.aimPrev : !this.aimPrev)) { out.hold[a.id] = false; continue; }
       const i = v.b, e = ev[i];
       let edge, active;
       if (v.g === 'hold') { edge = e.holdStart; active = down[i] && this.holdFired[i]; }
@@ -264,6 +268,7 @@ export class Input {
       this.fWas = fDown;
       s.pressed.delete('use'); // F is handled above while driving
       if (s.pressed.delete('view')) s.pressed.add('vCamera');
+      if (s.pressed.delete('flashlight')) s.pressed.add('vLights'); // [3.0] L while driving = headlights
       if (s.pressed.delete('reload')) s.pressed.add('vExit'); // touch context button
     } else this.fWas = this.keys.has('KeyF');
     const m = Math.hypot(s.moveX, s.moveY);
@@ -308,6 +313,6 @@ export class Input {
     this.lastRumble = now;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const gp = this.gamepadIndex != null ? pads[this.gamepadIndex] : null;
-    try { gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }); } catch {}
+    try { gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 })?.catch?.(() => {}); } catch {} // [3.0] F1: the promise rejects on Safari / headless
   }
 }

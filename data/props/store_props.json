@@ -209,42 +209,6 @@
      "color": [0.6, 0.05, 0.04]
     },
     {
-     "name": "goods_0_3_f",
-     "pos": [-0.615, 0.6013, 0.165],
-     "size": [0.2, 0.2426, 0.21],
-     "color": [0.45, 0.1, 0.4]
-    },
-    {
-     "name": "goods_0_4_f",
-     "pos": [-0.38, 0.5853, 0.165],
-     "size": [0.2, 0.2106, 0.21],
-     "color": [0.45, 0.1, 0.4]
-    },
-    {
-     "name": "goods_0_5_f",
-     "pos": [-0.145, 0.6052, 0.165],
-     "size": [0.2, 0.2504, 0.21],
-     "color": [0.6, 0.05, 0.04]
-    },
-    {
-     "name": "goods_0_6_f",
-     "pos": [0.09, 0.6042, 0.165],
-     "size": [0.2, 0.2484, 0.21],
-     "color": [0.9, 0.8, 0.2]
-    },
-    {
-     "name": "goods_0_7_f",
-     "pos": [0.325, 0.5851, 0.165],
-     "size": [0.2, 0.2102, 0.21],
-     "color": [0.75, 0.75, 0.7]
-    },
-    {
-     "name": "goods_0_8_f",
-     "pos": [0.56, 0.5691, 0.165],
-     "size": [0.2, 0.1781, 0.21],
-     "color": [0.05, 0.25, 0.55]
-    },
-    {
      "name": "goods_0_9_f",
      "pos": [0.795, 0.5864, 0.165],
      "size": [0.2, 0.2127, 0.21],
@@ -637,7 +601,7 @@
    ],
    "collide": "bbox",
    "bullets": "bbox",
-   "note": "double-sided gondola shelf 3.0 x 0.6 x 1.52 m with goods"
+   "note": "double-sided gondola shelf 3.0 x 0.6 x 1.52 m with goods; bottom board front side has a picked-over gap (slots 3-8 empty) = loot surface board_0 in data/props/furniture.json"
   },
   "store_cooler": {
    "parts": [

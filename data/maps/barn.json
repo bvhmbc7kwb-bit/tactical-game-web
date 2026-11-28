@@ -22,6 +22,7 @@
  },
  "props_file": [
   "data/props/props.json",
+  "data/props/interior_props.json",
   "data/props/city_props.json"
  ],
  "materials": {
@@ -529,6 +530,76 @@
     3.0,
     0.15,
     -1.2
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "workbench",
+   "prop": "workbench",
+   "pos": [
+    -0.8,
+    0.15,
+    -3.99
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "tool_cabinet",
+   "prop": "storage_cabinet",
+   "pos": [
+    -5.65,
+    0.15,
+    2.5
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "pallet",
+   "prop": "pallet",
+   "pos": [
+    5.2,
+    0.15,
+    3.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "pallet_crate",
+   "prop": "crate_wood",
+   "pos": [
+    5.2,
+    0.294,
+    3.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "barrel_1",
+   "prop": "barrel",
+   "pos": [
+    5.45,
+    0.15,
+    -3.95
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "barrel_2",
+   "prop": "barrel",
+   "pos": [
+    5.45,
+    0.15,
+    -3.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "crate_small",
+   "prop": "crate_small",
+   "pos": [
+    -3.8,
+    0.15,
+    3.7
    ],
    "yaw_deg": 0
   },

@@ -22,6 +22,7 @@
  },
  "props_file": [
   "data/props/props.json",
+  "data/props/interior_props.json",
   "data/props/city_props.json"
  ],
  "materials": {
@@ -498,6 +499,126 @@
     -8.4,
     0.15,
     1.5
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "wall_rack",
+   "prop": "warehouse_rack",
+   "pos": [
+    -9.42,
+    0.15,
+    -1.2
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "workbench",
+   "prop": "workbench",
+   "pos": [
+    8.6,
+    0.15,
+    -6.49
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "cabinet",
+   "prop": "storage_cabinet",
+   "pos": [
+    9.64,
+    0.15,
+    -5.2
+   ],
+   "yaw_deg": -90
+  },
+  {
+   "id": "pallet",
+   "prop": "pallet",
+   "pos": [
+    -4.0,
+    0.15,
+    3.0
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "pallet_crate_1",
+   "prop": "crate_wood",
+   "pos": [
+    -4.2,
+    0.294,
+    3.0
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "pallet_crate_2",
+   "prop": "crate_small",
+   "pos": [
+    -3.55,
+    0.294,
+    3.0
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "barrel_1",
+   "prop": "barrel",
+   "pos": [
+    8.9,
+    0.15,
+    4.8
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "barrel_2",
+   "prop": "barrel",
+   "pos": [
+    9.5,
+    0.15,
+    4.8
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "barrel_3",
+   "prop": "barrel",
+   "pos": [
+    9.2,
+    0.15,
+    5.5
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "carton_1",
+   "prop": "cardboard_box_open",
+   "pos": [
+    -9.3,
+    0.15,
+    5.4
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "carton_2",
+   "prop": "cardboard_box",
+   "pos": [
+    -8.6,
+    0.15,
+    5.6
+   ],
+   "yaw_deg": 25
+  },
+  {
+   "id": "bin",
+   "prop": "trash_bin",
+   "pos": [
+    9.4,
+    0.15,
+    -2.2
    ],
    "yaw_deg": 0
   },

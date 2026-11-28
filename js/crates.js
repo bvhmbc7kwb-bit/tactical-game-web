@@ -1,9 +1,12 @@
-// web-2.8 ammo crates: voxel crates placed around the city (data/maps/city.json `crates`, model data/props/city_props.json
+// web-2.8 ammo crates, [3.0] loot crates: voxel crates placed around the city (data/maps/city.json `crates`, model data/props/city_props.json
 // `ammo_crate`, both from tools/gen_*.py). Per crate: the full voxel model (body + a lid that swings open on its hinge
 // anchor) within lod_m (30 m) of the camera, a two-block stand-in beyond (frustum culled per crate, shared voxel program). The crate is an interactable provider
-// (main.js `interactables`): close + facing -> "Open ammo crate" -> the menu's picker -> weapon.pick(id) (the slot rule
-// is in data/weapons.json slots.rule). Each placement has a `mode`: 'pick' (choose a gun); 'random' is reserved for a
-// mystery box (same lid, same picker hook, the game would choose instead of the player).
+// (main.js `interactables`): close + facing -> "Open loot crate" -> main.js openCrate. Each placement has a `mode`:
+//   [3.0] 'loot'   a loot container of the data/loot/loot_tables.json tier `buildingType` ('street_crate'): the lid opens ONCE and stays open
+//                  (c.looted), the crate calls `crates.onLoot(c)` (the scavenging flow rolls / hands out the contents; with no handler the
+//                  crate is just opened). No free gun any more.
+//   'random'       reserved for the mystery box: same lid, same onLoot hook, the game picks (and may charge) instead of the player. Not used yet.
+//   'pick'         the web-2.8 free-gun picker (placement `offers`), kept as a legacy / test path; no shipped placement uses it.
 // Physics: each crate is a solid box for the player / vehicles and a wooden bullet box (chips, no damage).
 import * as THREE from 'three';
 import { mergeBoxes, voxelMaterial } from './models.js';
@@ -39,7 +42,7 @@ export class Crates {
       const far = new THREE.Mesh(farGeo, voxelMaterial()); far.visible = false;
       grp.add(near, far); this.root.add(grp);
       const b = rotBox(box0, pl.pos, pl.yaw_deg || 0);
-      this.list.push({ id: pl.id, pl, mode: pl.mode || 'pick', offers: pl.offers || this.cfg.offers, pivot, near, far, box: b, c: new THREE.Vector3((b[0] + b[3]) / 2, b[4], (b[2] + b[5]) / 2), t: 0, open: false });
+      this.list.push({ id: pl.id, pl, mode: pl.mode || 'loot', buildingType: pl.buildingType || 'street_crate', rarity: pl.rarity || 'common', looted: false, offers: pl.offers || this.cfg.offers, pivot, near, far, box: b, c: new THREE.Vector3((b[0] + b[3]) / 2, b[4], (b[2] + b[5]) / 2), t: 0, open: false });
     }
     this.tris = { near: nearGeo.index.count / 3 + lidGeo.index.count / 3, far: farGeo.index.count / 3 };
     scene.add(this.root);
@@ -53,6 +56,7 @@ export class Crates {
   usable(pos, fwd) {
     let best = null, bd = Infinity;
     for (const c of this.list) {
+      if (c.looted) continue; // [3.0] a searched loot crate stays open and has nothing more to give
       const b = c.box, dx = Math.max(b[0] - pos.x, 0, pos.x - b[3]), dz = Math.max(b[2] - pos.z, 0, pos.z - b[5]), d = Math.hypot(dx, dz);
       if (d > this.cfg.reach_m || Math.abs(pos.y - b[1]) > 1.2) continue;
       const tx = c.c.x - pos.x, tz = c.c.z - pos.z, tl = Math.hypot(tx, tz) || 1, fl = Math.hypot(fwd.x, fwd.z) || 1;
@@ -62,6 +66,8 @@ export class Crates {
     return best;
   }
   open(c) { c.open = true; this.opened++; this.onLid?.(c, true); }
+  /** [3.0] search a loot / random crate: open the lid for good and hand the crate to the loot flow (`onLoot(c)`, set by main.js / the scavenging flow). */
+  loot(c) { if (c.looted) return false; this.open(c); c.looted = true; this.onLoot?.(c); return true; }
   close(c) { if (!c.open) return; c.open = false; this.onLid?.(c, false); }
   closeAll() { for (const c of this.list) this.close(c); }
 

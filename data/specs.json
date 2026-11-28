@@ -1,6 +1,6 @@
 {
  "schema": "tactical-game voxel model specs",
- "spec_version": 3.4,
+ "spec_version": 3.5,
  "date": "2026-11-28",
  "conventions": {
   "units": "meters",
@@ -1884,6 +1884,25 @@
       0
      ],
      "note": "hold_rifle pose: AR_Voxel_Rifle.grip goes here, rifle +X along +Z (rotate -90 deg about +Y)"
+    },
+    {
+     "name": "backpack",
+     "pos": [
+      0.0,
+      0.765,
+      -0.136
+     ],
+     "forward": [
+      0,
+      0,
+      1
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "[3.0] worn backpack: back-plate plane (z -0.136), 6.5 cm above the belt / dump pouch; Voxel_Backpack.wear lands here"
     }
    ],
    "version": 3.1,
@@ -9439,6 +9458,4133 @@
      "note": "lens center (beam origin)"
     }
    ]
+  },
+  "Voxel_Crowbar": {
+   "origin": "grip centre (hand_R)",
+   "facing": "+X (hook end)",
+   "version": 1.0,
+   "v1_notes": "[3.0] FAB-3: quiet found melee weapon, 660 mm gooseneck wrecking bar (\u00d820 mm hex bar as a 20 mm square), red painted shaft, rubber grip wrap at the chisel end, steel gooseneck hook with a split nail claw. One-handed (hand_R on `grip`); the swing hits with the outer hook (`strike`). Gameplay numbers: web-prototype/data/items/melee.json id crowbar.",
+   "item": {
+    "id": "crowbar",
+    "kind": "melee",
+    "grip_part": "grip_wrap",
+    "hands": {
+     "hand_R": {
+      "socket": "grip"
+     }
+    },
+    "length_m": 0.66,
+    "mass_kg": 1.6,
+    "hit_socket": "strike",
+    "swing_plane": "XY (hook leads, +Y up)"
+   },
+   "parts": [
+    {
+     "name": "shaft",
+     "pos": [
+      0.135,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.57,
+      0.02,
+      0.02
+     ],
+     "color": [
+      0.42,
+      0.025,
+      0.018
+     ]
+    },
+    {
+     "name": "grip_wrap",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.11,
+      0.026,
+      0.026
+     ],
+     "color": [
+      0.014,
+      0.014,
+      0.015
+     ],
+     "on": "shaft"
+    },
+    {
+     "name": "grip_ring_rear",
+     "pos": [
+      -0.0585,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.007,
+      0.024,
+      0.024
+     ],
+     "color": [
+      0.03,
+      0.03,
+      0.032
+     ],
+     "on": "shaft",
+     "also": [
+      "grip_wrap"
+     ]
+    },
+    {
+     "name": "grip_ring_front",
+     "pos": [
+      0.0585,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.007,
+      0.024,
+      0.024
+     ],
+     "color": [
+      0.03,
+      0.03,
+      0.032
+     ],
+     "on": "shaft",
+     "also": [
+      "grip_wrap"
+     ]
+    },
+    {
+     "name": "chisel",
+     "pos": [
+      -0.164,
+      -0.003,
+      0.0
+     ],
+     "size": [
+      0.028,
+      0.014,
+      0.016
+     ],
+     "color": [
+      0.13,
+      0.13,
+      0.14
+     ]
+    },
+    {
+     "name": "chisel_tip",
+     "pos": [
+      -0.185,
+      -0.008,
+      0.0
+     ],
+     "size": [
+      0.014,
+      0.01,
+      0.012
+     ],
+     "color": [
+      0.32,
+      0.32,
+      0.34
+     ]
+    },
+    {
+     "name": "neck_1",
+     "pos": [
+      0.435,
+      0.005,
+      0.0
+     ],
+     "size": [
+      0.03,
+      0.03,
+      0.02
+     ],
+     "color": [
+      0.13,
+      0.13,
+      0.14
+     ]
+    },
+    {
+     "name": "neck_2",
+     "pos": [
+      0.453,
+      0.0375,
+      0.0
+     ],
+     "size": [
+      0.03,
+      0.035,
+      0.02
+     ],
+     "color": [
+      0.13,
+      0.13,
+      0.14
+     ]
+    },
+    {
+     "name": "neck_3",
+     "pos": [
+      0.44,
+      0.0675,
+      0.0
+     ],
+     "size": [
+      0.044,
+      0.025,
+      0.02
+     ],
+     "color": [
+      0.13,
+      0.13,
+      0.14
+     ]
+    },
+    {
+     "name": "claw",
+     "pos": [
+      0.399,
+      0.061,
+      0.0
+     ],
+     "size": [
+      0.038,
+      0.022,
+      0.02
+     ],
+     "color": [
+      0.13,
+      0.13,
+      0.14
+     ]
+    },
+    {
+     "name": "claw_prong_L",
+     "pos": [
+      0.365,
+      0.057,
+      -0.00625
+     ],
+     "size": [
+      0.03,
+      0.014,
+      0.0075
+     ],
+     "color": [
+      0.32,
+      0.32,
+      0.34
+     ]
+    },
+    {
+     "name": "claw_prong_R",
+     "pos": [
+      0.365,
+      0.057,
+      0.00625
+     ],
+     "size": [
+      0.03,
+      0.014,
+      0.0075
+     ],
+     "color": [
+      0.32,
+      0.32,
+      0.34
+     ]
+    }
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {
+     "name": "grip",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "hand_R centre (glove wraps grip_wrap, 110 mm long, 26 mm square); forward = toward the hook"
+    },
+    {
+     "name": "strike",
+     "pos": [
+      0.468,
+      0.038,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "outer curve of the gooseneck: melee hit point / impact sparks"
+    },
+    {
+     "name": "claw_tip",
+     "pos": [
+      0.35,
+      0.057,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "nail-claw tips (pry / door-breach animation contact)"
+    },
+    {
+     "name": "pommel",
+     "pos": [
+      -0.192,
+      -0.008,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "chisel tip at the grip end (pry point, back-swing contact)"
+    },
+    {
+     "name": "holster",
+     "pos": [
+      0.13,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "balance point: where it hangs on the backpack / belt loop (third-person stowed)"
+    }
+   ]
+  },
+  "Voxel_Knife": {
+   "origin": "grip centre (hand_R)",
+   "facing": "+X (blade tip)",
+   "version": 1.0,
+   "v1_notes": "[3.0] start melee weapon (melee.json `start`): 352 mm fixed-blade combat knife, black ribbed handle, steel guard + pommel, 212 mm blade (edge down, -Y).",
+   "item": {
+    "id": "knife",
+    "kind": "melee",
+    "grip_part": "handle",
+    "hands": {
+     "hand_R": {
+      "socket": "grip"
+     }
+    },
+    "length_m": 0.352,
+    "mass_kg": 0.35,
+    "hit_socket": "strike",
+    "swing_plane": "XZ slash / +X stab"
+   },
+   "parts": [
+    {
+     "name": "handle",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.12,
+      0.024,
+      0.018
+     ],
+     "color": [
+      0.014,
+      0.014,
+      0.015
+     ]
+    },
+    {
+     "name": "handle_rib_1",
+     "pos": [
+      -0.035,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.026,
+      0.02
+     ],
+     "color": [
+      0.03,
+      0.03,
+      0.032
+     ],
+     "on": "handle"
+    },
+    {
+     "name": "handle_rib_2",
+     "pos": [
+      -0.005,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.026,
+      0.02
+     ],
+     "color": [
+      0.03,
+      0.03,
+      0.032
+     ],
+     "on": "handle"
+    },
+    {
+     "name": "handle_rib_3",
+     "pos": [
+      0.025,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.026,
+      0.02
+     ],
+     "color": [
+      0.03,
+      0.03,
+      0.032
+     ],
+     "on": "handle"
+    },
+    {
+     "name": "pommel",
+     "pos": [
+      -0.066,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.012,
+      0.028,
+      0.022
+     ],
+     "color": [
+      0.13,
+      0.13,
+      0.14
+     ]
+    },
+    {
+     "name": "guard",
+     "pos": [
+      0.064,
+      0.002,
+      0.0
+     ],
+     "size": [
+      0.008,
+      0.04,
+      0.024
+     ],
+     "color": [
+      0.13,
+      0.13,
+      0.14
+     ]
+    },
+    {
+     "name": "blade",
+     "pos": [
+      0.154,
+      0.008,
+      0.0
+     ],
+     "size": [
+      0.172,
+      0.024,
+      0.005
+     ],
+     "color": [
+      0.32,
+      0.32,
+      0.34
+     ]
+    },
+    {
+     "name": "blade_edge",
+     "pos": [
+      0.154,
+      -0.0055,
+      0.0
+     ],
+     "size": [
+      0.172,
+      0.003,
+      0.003
+     ],
+     "color": [
+      0.55,
+      0.55,
+      0.57
+     ]
+    },
+    {
+     "name": "fuller",
+     "pos": [
+      0.145,
+      0.012,
+      0.0
+     ],
+     "size": [
+      0.11,
+      0.004,
+      0.0058
+     ],
+     "color": [
+      0.13,
+      0.13,
+      0.14
+     ],
+     "on": "blade"
+    },
+    {
+     "name": "tip_1",
+     "pos": [
+      0.251,
+      0.009,
+      0.0
+     ],
+     "size": [
+      0.022,
+      0.018,
+      0.005
+     ],
+     "color": [
+      0.32,
+      0.32,
+      0.34
+     ]
+    },
+    {
+     "name": "tip_2",
+     "pos": [
+      0.271,
+      0.01,
+      0.0
+     ],
+     "size": [
+      0.018,
+      0.008,
+      0.004
+     ],
+     "color": [
+      0.32,
+      0.32,
+      0.34
+     ]
+    }
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {
+     "name": "grip",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "hand_R centre (glove wraps the 120 mm handle)"
+    },
+    {
+     "name": "strike",
+     "pos": [
+      0.28,
+      0.01,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "blade tip: stab hit point"
+    },
+    {
+     "name": "edge_mid",
+     "pos": [
+      0.16,
+      -0.007,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "middle of the cutting edge: slash hit point"
+    },
+    {
+     "name": "pommel",
+     "pos": [
+      -0.072,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "pommel face"
+    },
+    {
+     "name": "sheath",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "where the knife hangs on the vest / belt (same as grip)"
+    }
+   ]
+  },
+  "Voxel_Ammo_9mm": {
+   "origin": "bottom centre (base): rests on a surface at y 0",
+   "facing": "+Z (front label), long side along X",
+   "version": 1.0,
+   "v1_notes": "[3.0] FAB-2 ammo pickup. 9 mm: small blue 50-round cardboard box, white label with a short pistol cartridge, yellow top tag; 124 x 66 x 87 mm (x y z).",
+   "item": {
+    "id": "ammo_9mm",
+    "kind": "ammo",
+    "ammo": "ammo_9mm",
+    "rest": "base",
+    "size_m": [
+     0.124,
+     0.0655,
+     0.087
+    ]
+   },
+   "parts": [
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.029,
+      0.0
+     ],
+     "size": [
+      0.12,
+      0.058,
+      0.08
+     ],
+     "color": [
+      0.04,
+      0.1,
+      0.3
+     ]
+    },
+    {
+     "name": "lid",
+     "pos": [
+      0.0,
+      0.055,
+      0.0
+     ],
+     "size": [
+      0.124,
+      0.018,
+      0.084
+     ],
+     "color": [
+      0.02,
+      0.05,
+      0.16
+     ],
+     "on": "body"
+    },
+    {
+     "name": "label",
+     "pos": [
+      0.0,
+      0.025,
+      0.04075
+     ],
+     "size": [
+      0.092,
+      0.03,
+      0.0015
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.76
+     ],
+     "on": "body"
+    },
+    {
+     "name": "label_b",
+     "pos": [
+      0.0,
+      0.025,
+      -0.04075
+     ],
+     "size": [
+      0.092,
+      0.03,
+      0.0015
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.76
+     ],
+     "on": "body"
+    },
+    {
+     "name": "top_tag",
+     "pos": [
+      0.0,
+      0.06475,
+      0.0
+     ],
+     "size": [
+      0.06,
+      0.0015,
+      0.04
+     ],
+     "color": [
+      0.75,
+      0.6,
+      0.08
+     ],
+     "on": "lid"
+    },
+    {
+     "name": "emb_case",
+     "pos": [
+      -0.008,
+      0.025,
+      0.0425
+     ],
+     "size": [
+      0.028,
+      0.014,
+      0.002
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ],
+     "on": "label"
+    },
+    {
+     "name": "emb_bullet",
+     "pos": [
+      0.013,
+      0.025,
+      0.0425
+     ],
+     "size": [
+      0.014,
+      0.00924,
+      0.002
+     ],
+     "color": [
+      0.45,
+      0.16,
+      0.06
+     ],
+     "on": "label"
+    },
+    {
+     "name": "emb_case_b",
+     "pos": [
+      -0.008,
+      0.025,
+      -0.0425
+     ],
+     "size": [
+      0.028,
+      0.014,
+      0.002
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ],
+     "on": "label_b"
+    },
+    {
+     "name": "emb_bullet_b",
+     "pos": [
+      0.013,
+      0.025,
+      -0.0425
+     ],
+     "size": [
+      0.014,
+      0.00924,
+      0.002
+     ],
+     "color": [
+      0.45,
+      0.16,
+      0.06
+     ],
+     "on": "label_b"
+    }
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "bottom centre: put this on the surface point (data/props/furniture.json surface height)"
+    },
+    {
+     "name": "grab",
+     "pos": [
+      0.0,
+      0.0655,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "top centre: pickup prompt anchor / hand target"
+    },
+    {
+     "name": "label",
+     "pos": [
+      0.0,
+      0.03275,
+      0.0435
+     ],
+     "forward": [
+      0,
+      0,
+      1
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "front label centre (+Z): face it toward the aisle"
+    }
+   ]
+  },
+  "Voxel_Ammo_556": {
+   "origin": "bottom centre (base): rests on a surface at y 0",
+   "facing": "+Z (front label), long side along X",
+   "version": 1.0,
+   "v1_notes": "[3.0] FAB-2 ammo pickup. 5.56: olive M2A1 can, ONE yellow band, bottle-neck rifle cartridge emblem (as data ref ammo-box-ref.jpg); 300 x 203 x 150 mm (x y z).",
+   "item": {
+    "id": "ammo_556",
+    "kind": "ammo",
+    "ammo": "ammo_556",
+    "rest": "base",
+    "size_m": [
+     0.3,
+     0.203,
+     0.15
+    ]
+   },
+   "parts": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.006,
+      0.0
+     ],
+     "size": [
+      0.29,
+      0.012,
+      0.15
+     ],
+     "color": [
+      0.04,
+      0.05,
+      0.022
+     ]
+    },
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.0835,
+      0.0
+     ],
+     "size": [
+      0.28,
+      0.143,
+      0.14
+     ],
+     "color": [
+      0.075,
+      0.09,
+      0.04
+     ]
+    },
+    {
+     "name": "lid",
+     "pos": [
+      0.0,
+      0.165,
+      0.0
+     ],
+     "size": [
+      0.29,
+      0.02,
+      0.15
+     ],
+     "color": [
+      0.04,
+      0.05,
+      0.022
+     ]
+    },
+    {
+     "name": "latch",
+     "pos": [
+      0.145,
+      0.1275,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.075,
+      0.04
+     ],
+     "color": [
+      0.04,
+      0.05,
+      0.022
+     ],
+     "on": "body",
+     "also": [
+      "lid"
+     ]
+    },
+    {
+     "name": "latch_lever",
+     "pos": [
+      0.1525,
+      0.125,
+      0.0
+     ],
+     "size": [
+      0.005,
+      0.04,
+      0.024
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.02
+     ],
+     "on": "latch"
+    },
+    {
+     "name": "handle_post_L",
+     "pos": [
+      -0.055,
+      0.184,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.018,
+      0.016
+     ],
+     "color": [
+      0.04,
+      0.05,
+      0.022
+     ]
+    },
+    {
+     "name": "handle_post_R",
+     "pos": [
+      0.055,
+      0.184,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.018,
+      0.016
+     ],
+     "color": [
+      0.04,
+      0.05,
+      0.022
+     ]
+    },
+    {
+     "name": "handle_grip",
+     "pos": [
+      0.0,
+      0.198,
+      0.0
+     ],
+     "size": [
+      0.12,
+      0.01,
+      0.02
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.02
+     ]
+    },
+    {
+     "name": "band_1",
+     "pos": [
+      0.0,
+      0.121,
+      0.07075
+     ],
+     "size": [
+      0.23,
+      0.012,
+      0.0015
+     ],
+     "color": [
+      0.75,
+      0.6,
+      0.08
+     ],
+     "on": "body"
+    },
+    {
+     "name": "band_1_b",
+     "pos": [
+      0.0,
+      0.121,
+      -0.07075
+     ],
+     "size": [
+      0.23,
+      0.012,
+      0.0015
+     ],
+     "color": [
+      0.75,
+      0.6,
+      0.08
+     ],
+     "on": "body"
+    },
+    {
+     "name": "stencil",
+     "pos": [
+      0.0,
+      0.034,
+      0.07075
+     ],
+     "size": [
+      0.22,
+      0.008,
+      0.0015
+     ],
+     "color": [
+      0.45,
+      0.42,
+      0.25
+     ],
+     "on": "body"
+    },
+    {
+     "name": "stencil_b",
+     "pos": [
+      0.0,
+      0.034,
+      -0.07075
+     ],
+     "size": [
+      0.22,
+      0.008,
+      0.0015
+     ],
+     "color": [
+      0.45,
+      0.42,
+      0.25
+     ],
+     "on": "body"
+    },
+    {
+     "name": "emb_case",
+     "pos": [
+      -0.0175,
+      0.0645,
+      0.071
+     ],
+     "size": [
+      0.05,
+      0.025,
+      0.002
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ],
+     "on": "body"
+    },
+    {
+     "name": "emb_neck",
+     "pos": [
+      0.015,
+      0.0645,
+      0.071
+     ],
+     "size": [
+      0.015,
+      0.013,
+      0.002
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ],
+     "on": "body"
+    },
+    {
+     "name": "emb_bullet",
+     "pos": [
+      0.0325,
+      0.0645,
+      0.071
+     ],
+     "size": [
+      0.02,
+      0.00936,
+      0.002
+     ],
+     "color": [
+      0.45,
+      0.16,
+      0.06
+     ],
+     "on": "body"
+    },
+    {
+     "name": "emb_case_b",
+     "pos": [
+      -0.0175,
+      0.0645,
+      -0.071
+     ],
+     "size": [
+      0.05,
+      0.025,
+      0.002
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ],
+     "on": "body"
+    },
+    {
+     "name": "emb_neck_b",
+     "pos": [
+      0.015,
+      0.0645,
+      -0.071
+     ],
+     "size": [
+      0.015,
+      0.013,
+      0.002
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ],
+     "on": "body"
+    },
+    {
+     "name": "emb_bullet_b",
+     "pos": [
+      0.0325,
+      0.0645,
+      -0.071
+     ],
+     "size": [
+      0.02,
+      0.00936,
+      0.002
+     ],
+     "color": [
+      0.45,
+      0.16,
+      0.06
+     ],
+     "on": "body"
+    }
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "bottom centre: put this on the surface point (data/props/furniture.json surface height)"
+    },
+    {
+     "name": "grab",
+     "pos": [
+      0.0,
+      0.203,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "top centre: pickup prompt anchor / hand target"
+    },
+    {
+     "name": "label",
+     "pos": [
+      0.0,
+      0.1015,
+      0.075
+     ],
+     "forward": [
+      0,
+      0,
+      1
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "front label centre (+Z): face it toward the aisle"
+    }
+   ]
+  },
+  "Voxel_Ammo_308": {
+   "origin": "bottom centre (base): rests on a surface at y 0",
+   "facing": "+Z (front label), long side along X",
+   "version": 1.0,
+   "v1_notes": "[3.0] FAB-2 ammo pickup. .308: tall narrow tan M19A1 can, TWO red bands, long rifle cartridge emblem; 280 x 228 x 110 mm (x y z).",
+   "item": {
+    "id": "ammo_308",
+    "kind": "ammo",
+    "ammo": "ammo_308",
+    "rest": "base",
+    "size_m": [
+     0.28,
+     0.228,
+     0.11
+    ]
+   },
+   "parts": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.006,
+      0.0
+     ],
+     "size": [
+      0.27,
+      0.012,
+      0.11
+     ],
+     "color": [
+      0.18,
+      0.13,
+      0.06
+     ]
+    },
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.096,
+      0.0
+     ],
+     "size": [
+      0.26,
+      0.168,
+      0.1
+     ],
+     "color": [
+      0.32,
+      0.23,
+      0.11
+     ]
+    },
+    {
+     "name": "lid",
+     "pos": [
+      0.0,
+      0.19,
+      0.0
+     ],
+     "size": [
+      0.27,
+      0.02,
+      0.11
+     ],
+     "color": [
+      0.18,
+      0.13,
+      0.06
+     ]
+    },
+    {
+     "name": "latch",
+     "pos": [
+      0.135,
+      0.1525,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.075,
+      0.04
+     ],
+     "color": [
+      0.18,
+      0.13,
+      0.06
+     ],
+     "on": "body",
+     "also": [
+      "lid"
+     ]
+    },
+    {
+     "name": "latch_lever",
+     "pos": [
+      0.1425,
+      0.15,
+      0.0
+     ],
+     "size": [
+      0.005,
+      0.04,
+      0.024
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.02
+     ],
+     "on": "latch"
+    },
+    {
+     "name": "handle_post_L",
+     "pos": [
+      -0.055,
+      0.209,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.018,
+      0.016
+     ],
+     "color": [
+      0.18,
+      0.13,
+      0.06
+     ]
+    },
+    {
+     "name": "handle_post_R",
+     "pos": [
+      0.055,
+      0.209,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.018,
+      0.016
+     ],
+     "color": [
+      0.18,
+      0.13,
+      0.06
+     ]
+    },
+    {
+     "name": "handle_grip",
+     "pos": [
+      0.0,
+      0.223,
+      0.0
+     ],
+     "size": [
+      0.12,
+      0.01,
+      0.02
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.02
+     ]
+    },
+    {
+     "name": "band_1",
+     "pos": [
+      0.0,
+      0.146,
+      0.05075
+     ],
+     "size": [
+      0.21,
+      0.012,
+      0.0015
+     ],
+     "color": [
+      0.5,
+      0.03,
+      0.02
+     ],
+     "on": "body"
+    },
+    {
+     "name": "band_1_b",
+     "pos": [
+      0.0,
+      0.146,
+      -0.05075
+     ],
+     "size": [
+      0.21,
+      0.012,
+      0.0015
+     ],
+     "color": [
+      0.5,
+      0.03,
+      0.02
+     ],
+     "on": "body"
+    },
+    {
+     "name": "band_2",
+     "pos": [
+      0.0,
+      0.124,
+      0.05075
+     ],
+     "size": [
+      0.21,
+      0.012,
+      0.0015
+     ],
+     "color": [
+      0.5,
+      0.03,
+      0.02
+     ],
+     "on": "body"
+    },
+    {
+     "name": "band_2_b",
+     "pos": [
+      0.0,
+      0.124,
+      -0.05075
+     ],
+     "size": [
+      0.21,
+      0.012,
+      0.0015
+     ],
+     "color": [
+      0.5,
+      0.03,
+      0.02
+     ],
+     "on": "body"
+    },
+    {
+     "name": "stencil",
+     "pos": [
+      0.0,
+      0.034,
+      0.05075
+     ],
+     "size": [
+      0.2,
+      0.008,
+      0.0015
+     ],
+     "color": [
+      0.45,
+      0.42,
+      0.25
+     ],
+     "on": "body"
+    },
+    {
+     "name": "stencil_b",
+     "pos": [
+      0.0,
+      0.034,
+      -0.05075
+     ],
+     "size": [
+      0.2,
+      0.008,
+      0.0015
+     ],
+     "color": [
+      0.45,
+      0.42,
+      0.25
+     ],
+     "on": "body"
+    },
+    {
+     "name": "emb_case",
+     "pos": [
+      -0.0225,
+      0.0645,
+      0.051
+     ],
+     "size": [
+      0.07,
+      0.025,
+      0.002
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ],
+     "on": "body"
+    },
+    {
+     "name": "emb_neck",
+     "pos": [
+      0.02,
+      0.0645,
+      0.051
+     ],
+     "size": [
+      0.015,
+      0.013,
+      0.002
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ],
+     "on": "body"
+    },
+    {
+     "name": "emb_bullet",
+     "pos": [
+      0.0425,
+      0.0645,
+      0.051
+     ],
+     "size": [
+      0.03,
+      0.00936,
+      0.002
+     ],
+     "color": [
+      0.45,
+      0.16,
+      0.06
+     ],
+     "on": "body"
+    },
+    {
+     "name": "emb_case_b",
+     "pos": [
+      -0.0225,
+      0.0645,
+      -0.051
+     ],
+     "size": [
+      0.07,
+      0.025,
+      0.002
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ],
+     "on": "body"
+    },
+    {
+     "name": "emb_neck_b",
+     "pos": [
+      0.02,
+      0.0645,
+      -0.051
+     ],
+     "size": [
+      0.015,
+      0.013,
+      0.002
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ],
+     "on": "body"
+    },
+    {
+     "name": "emb_bullet_b",
+     "pos": [
+      0.0425,
+      0.0645,
+      -0.051
+     ],
+     "size": [
+      0.03,
+      0.00936,
+      0.002
+     ],
+     "color": [
+      0.45,
+      0.16,
+      0.06
+     ],
+     "on": "body"
+    }
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "bottom centre: put this on the surface point (data/props/furniture.json surface height)"
+    },
+    {
+     "name": "grab",
+     "pos": [
+      0.0,
+      0.228,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "top centre: pickup prompt anchor / hand target"
+    },
+    {
+     "name": "label",
+     "pos": [
+      0.0,
+      0.114,
+      0.055
+     ],
+     "forward": [
+      0,
+      0,
+      1
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "front label centre (+Z): face it toward the aisle"
+    }
+   ]
+  },
+  "Voxel_Ammo_12g": {
+   "origin": "bottom centre (base): rests on a surface at y 0",
+   "facing": "+Z (front label), long side along X",
+   "version": 1.0,
+   "v1_notes": "[3.0] FAB-2 ammo pickup. 12 ga: red 25-shell box, lid flap open, 15 brass shell heads on top, white label with a shotgun shell; 120 x 115 x 74 mm (x y z).",
+   "item": {
+    "id": "ammo_12g",
+    "kind": "ammo",
+    "ammo": "ammo_12g",
+    "rest": "base",
+    "size_m": [
+     0.12,
+     0.115,
+     0.0735
+    ]
+   },
+   "parts": [
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.0275,
+      0.0
+     ],
+     "size": [
+      0.12,
+      0.055,
+      0.07
+     ],
+     "color": [
+      0.42,
+      0.035,
+      0.025
+     ]
+    },
+    {
+     "name": "flap",
+     "pos": [
+      0.0,
+      0.085,
+      -0.0335
+     ],
+     "size": [
+      0.12,
+      0.06,
+      0.003
+     ],
+     "color": [
+      0.42,
+      0.035,
+      0.025
+     ]
+    },
+    {
+     "name": "label",
+     "pos": [
+      0.0,
+      0.027,
+      0.03575
+     ],
+     "size": [
+      0.1,
+      0.03,
+      0.0015
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.76
+     ],
+     "on": "body"
+    },
+    {
+     "name": "shell_00",
+     "pos": [
+      -0.048,
+      0.0585,
+      -0.021
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_01",
+     "pos": [
+      -0.048,
+      0.0585,
+      0.0
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_02",
+     "pos": [
+      -0.048,
+      0.0585,
+      0.021
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_10",
+     "pos": [
+      -0.024,
+      0.0585,
+      -0.021
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_11",
+     "pos": [
+      -0.024,
+      0.0585,
+      0.0
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_12",
+     "pos": [
+      -0.024,
+      0.0585,
+      0.021
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_20",
+     "pos": [
+      0.0,
+      0.0585,
+      -0.021
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_21",
+     "pos": [
+      0.0,
+      0.0585,
+      0.0
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_22",
+     "pos": [
+      0.0,
+      0.0585,
+      0.021
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_30",
+     "pos": [
+      0.024,
+      0.0585,
+      -0.021
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_31",
+     "pos": [
+      0.024,
+      0.0585,
+      0.0
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_32",
+     "pos": [
+      0.024,
+      0.0585,
+      0.021
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_40",
+     "pos": [
+      0.048,
+      0.0585,
+      -0.021
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_41",
+     "pos": [
+      0.048,
+      0.0585,
+      0.0
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "shell_42",
+     "pos": [
+      0.048,
+      0.0585,
+      0.021
+     ],
+     "size": [
+      0.018,
+      0.007,
+      0.018
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "emb_head",
+     "pos": [
+      -0.017,
+      0.027,
+      0.0375
+     ],
+     "size": [
+      0.01,
+      0.014,
+      0.002
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ],
+     "on": "label"
+    },
+    {
+     "name": "emb_hull",
+     "pos": [
+      0.004,
+      0.027,
+      0.0375
+     ],
+     "size": [
+      0.032,
+      0.012,
+      0.002
+     ],
+     "color": [
+      0.3,
+      0.02,
+      0.02
+     ],
+     "on": "label"
+    }
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "bottom centre: put this on the surface point (data/props/furniture.json surface height)"
+    },
+    {
+     "name": "grab",
+     "pos": [
+      0.0,
+      0.115,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "top centre: pickup prompt anchor / hand target"
+    },
+    {
+     "name": "label",
+     "pos": [
+      0.0,
+      0.0575,
+      0.0385
+     ],
+     "forward": [
+      0,
+      0,
+      1
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "front label centre (+Z): face it toward the aisle"
+    }
+   ]
+  },
+  "Voxel_Backpack": {
+   "origin": "bottom centre of the footprint",
+   "facing": "+Z = wearer side (back panel, shoulder straps); outer pocket at -Z",
+   "version": 1.0,
+   "v1_notes": "[3.0] FAB-4: 8-slot daypack (data/player/backpack.json slots), olive with dark trim, top flap + buckle, front pocket, two side pockets, shoulder straps. Worn (third person): attach block puts `wear` on Operator_Base.backpack (identity rotation; models.js attach() works as is). Pickup: data/props/pickups.json id backpack (upright on its base). 364 x 468 x 257 mm (x y z), about 25 L.",
+   "item": {
+    "id": "backpack",
+    "kind": "backpack",
+    "rest": "base",
+    "slots": 8,
+    "slots_from": "data/player/backpack.json",
+    "size_m": [
+     0.364,
+     0.468,
+     0.257
+    ],
+    "volume_l": 25
+   },
+   "attach": {
+    "parent": "Operator_Base",
+    "parent_socket": "backpack",
+    "child_socket": "wear"
+   },
+   "parts": [
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.225,
+      0.018
+     ],
+     "size": [
+      0.3,
+      0.41,
+      0.156
+     ],
+     "color": [
+      0.07,
+      0.08,
+      0.045
+     ]
+    },
+    {
+     "name": "back_panel",
+     "pos": [
+      0.0,
+      0.225,
+      0.103
+     ],
+     "size": [
+      0.28,
+      0.37,
+      0.014
+     ],
+     "color": [
+      0.035,
+      0.04,
+      0.024
+     ]
+    },
+    {
+     "name": "bottom",
+     "pos": [
+      0.0,
+      0.01,
+      0.0175
+     ],
+     "size": [
+      0.29,
+      0.02,
+      0.145
+     ],
+     "color": [
+      0.035,
+      0.04,
+      0.024
+     ]
+    },
+    {
+     "name": "top_cap",
+     "pos": [
+      0.0,
+      0.44,
+      0.0165
+     ],
+     "size": [
+      0.31,
+      0.02,
+      0.163
+     ],
+     "color": [
+      0.035,
+      0.04,
+      0.024
+     ]
+    },
+    {
+     "name": "top_flap",
+     "pos": [
+      0.0,
+      0.38,
+      -0.0635
+     ],
+     "size": [
+      0.24,
+      0.1,
+      0.007
+     ],
+     "color": [
+      0.035,
+      0.04,
+      0.024
+     ],
+     "on": "body"
+    },
+    {
+     "name": "flap_buckle",
+     "pos": [
+      0.0,
+      0.3325,
+      -0.0685
+     ],
+     "size": [
+      0.04,
+      0.025,
+      0.003
+     ],
+     "color": [
+      0.2,
+      0.2,
+      0.21
+     ],
+     "on": "top_flap"
+    },
+    {
+     "name": "front_pocket",
+     "pos": [
+      0.0,
+      0.165,
+      -0.0925
+     ],
+     "size": [
+      0.22,
+      0.19,
+      0.065
+     ],
+     "color": [
+      0.07,
+      0.08,
+      0.045
+     ]
+    },
+    {
+     "name": "pocket_flap",
+     "pos": [
+      0.0,
+      0.2515,
+      -0.124
+     ],
+     "size": [
+      0.23,
+      0.033,
+      0.008
+     ],
+     "color": [
+      0.035,
+      0.04,
+      0.024
+     ],
+     "on": "front_pocket"
+    },
+    {
+     "name": "pocket_zip",
+     "pos": [
+      0.0,
+      0.123,
+      -0.126
+     ],
+     "size": [
+      0.19,
+      0.006,
+      0.002
+     ],
+     "color": [
+      0.015,
+      0.015,
+      0.016
+     ],
+     "on": "front_pocket"
+    },
+    {
+     "name": "side_pocket_L",
+     "pos": [
+      -0.166,
+      0.14,
+      0.0175
+     ],
+     "size": [
+      0.032,
+      0.16,
+      0.095
+     ],
+     "color": [
+      0.07,
+      0.08,
+      0.045
+     ]
+    },
+    {
+     "name": "side_pocket_R",
+     "pos": [
+      0.166,
+      0.14,
+      0.0175
+     ],
+     "size": [
+      0.032,
+      0.16,
+      0.095
+     ],
+     "color": [
+      0.07,
+      0.08,
+      0.045
+     ]
+    },
+    {
+     "name": "compress_strap_L",
+     "pos": [
+      -0.151,
+      0.29,
+      0.02
+     ],
+     "size": [
+      0.002,
+      0.02,
+      0.12
+     ],
+     "color": [
+      0.015,
+      0.015,
+      0.016
+     ],
+     "on": "body"
+    },
+    {
+     "name": "compress_strap_R",
+     "pos": [
+      0.151,
+      0.29,
+      0.02
+     ],
+     "size": [
+      0.002,
+      0.02,
+      0.12
+     ],
+     "color": [
+      0.015,
+      0.015,
+      0.016
+     ],
+     "on": "body"
+    },
+    {
+     "name": "grab_handle",
+     "pos": [
+      0.0,
+      0.459,
+      0.02
+     ],
+     "size": [
+      0.08,
+      0.018,
+      0.02
+     ],
+     "color": [
+      0.015,
+      0.015,
+      0.016
+     ]
+    },
+    {
+     "name": "strap_L",
+     "pos": [
+      -0.085,
+      0.24,
+      0.1175
+     ],
+     "size": [
+      0.05,
+      0.36,
+      0.015
+     ],
+     "color": [
+      0.015,
+      0.015,
+      0.016
+     ]
+    },
+    {
+     "name": "strap_R",
+     "pos": [
+      0.085,
+      0.24,
+      0.1175
+     ],
+     "size": [
+      0.05,
+      0.36,
+      0.015
+     ],
+     "color": [
+      0.015,
+      0.015,
+      0.016
+     ]
+    },
+    {
+     "name": "strap_buckle_L",
+     "pos": [
+      -0.085,
+      0.13,
+      0.127
+     ],
+     "size": [
+      0.03,
+      0.02,
+      0.004
+     ],
+     "color": [
+      0.2,
+      0.2,
+      0.21
+     ],
+     "on": "strap_L"
+    },
+    {
+     "name": "strap_buckle_R",
+     "pos": [
+      0.085,
+      0.13,
+      0.127
+     ],
+     "size": [
+      0.03,
+      0.02,
+      0.004
+     ],
+     "color": [
+      0.2,
+      0.2,
+      0.21
+     ],
+     "on": "strap_R"
+    }
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "bottom centre: rests here as a pickup"
+    },
+    {
+     "name": "wear",
+     "pos": [
+      0.0,
+      0.0,
+      0.125
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "wearer face of the straps at the pack bottom: lands on Operator_Base.backpack (worn, identity rotation)"
+    },
+    {
+     "name": "grab",
+     "pos": [
+      0.0,
+      0.468,
+      0.02
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "top grab handle: pickup prompt anchor / hand target"
+    },
+    {
+     "name": "tool_loop",
+     "pos": [
+      -0.182,
+      0.3,
+      0.02
+     ],
+     "forward": [
+      0,
+      -1,
+      0
+     ],
+     "up": [
+      -1,
+      0,
+      0
+     ],
+     "note": "left side, compression strap: crowbar `holster` socket hangs here when stowed (handle down)"
+    }
+   ]
+  },
+  "Voxel_Medkit": {
+   "origin": "bottom centre (base): rests on a surface at y 0",
+   "facing": "+Z (front / label)",
+   "version": 1.0,
+   "v1_notes": "[3.0] loot pickup (3.2 consumable, no game data yet). medkit: red soft case with white crosses on the lid and front, zip band, side handle; 254 x 83 x 164 mm (x y z).",
+   "item": {
+    "id": "medkit",
+    "kind": "loot",
+    "rest": "base",
+    "size_m": [
+     0.254,
+     0.083,
+     0.164
+    ]
+   },
+   "parts": [
+    {
+     "name": "case",
+     "pos": [
+      0.0,
+      0.04,
+      0.0
+     ],
+     "size": [
+      0.24,
+      0.08,
+      0.16
+     ],
+     "color": [
+      0.45,
+      0.03,
+      0.025
+     ]
+    },
+    {
+     "name": "zip_band",
+     "pos": [
+      0.0,
+      0.041,
+      0.0
+     ],
+     "size": [
+      0.244,
+      0.006,
+      0.164
+     ],
+     "color": [
+      0.12,
+      0.01,
+      0.01
+     ],
+     "on": "case"
+    },
+    {
+     "name": "cross_x",
+     "pos": [
+      0.0,
+      0.0815,
+      0.0
+     ],
+     "size": [
+      0.1,
+      0.003,
+      0.03
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.78
+     ],
+     "on": "case"
+    },
+    {
+     "name": "cross_zF",
+     "pos": [
+      0.0,
+      0.0815,
+      0.0325
+     ],
+     "size": [
+      0.03,
+      0.003,
+      0.035
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.78
+     ],
+     "on": "case"
+    },
+    {
+     "name": "cross_zB",
+     "pos": [
+      0.0,
+      0.0815,
+      -0.0325
+     ],
+     "size": [
+      0.03,
+      0.003,
+      0.035
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.78
+     ],
+     "on": "case"
+    },
+    {
+     "name": "front_cross_x",
+     "pos": [
+      0.0,
+      0.056,
+      0.081
+     ],
+     "size": [
+      0.04,
+      0.012,
+      0.002
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.78
+     ],
+     "on": "case"
+    },
+    {
+     "name": "front_cross_up",
+     "pos": [
+      0.0,
+      0.068,
+      0.081
+     ],
+     "size": [
+      0.012,
+      0.012,
+      0.002
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.78
+     ],
+     "on": "case"
+    },
+    {
+     "name": "front_cross_dn",
+     "pos": [
+      0.0,
+      0.047,
+      0.081
+     ],
+     "size": [
+      0.012,
+      0.006,
+      0.002
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.78
+     ],
+     "on": "case"
+    },
+    {
+     "name": "handle",
+     "pos": [
+      0.127,
+      0.041,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.022,
+      0.08
+     ],
+     "color": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "on": "zip_band",
+     "also": [
+      "case"
+     ]
+    }
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "bottom centre: put this on the surface point"
+    },
+    {
+     "name": "grab",
+     "pos": [
+      0.0,
+      0.083,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "top centre: pickup prompt anchor / hand target"
+    }
+   ]
+  },
+  "Voxel_FoodCan": {
+   "origin": "bottom centre (base): rests on a surface at y 0",
+   "facing": "+Z (front / label)",
+   "version": 1.0,
+   "v1_notes": "[3.0] loot pickup (3.2 consumable, no game data yet). food can (beans): 75 x 110 mm tin, orange label with a cream stripe, silver rims, pull tab; 76 x 112 x 76 mm (x y z).",
+   "item": {
+    "id": "food_can",
+    "kind": "loot",
+    "rest": "base",
+    "size_m": [
+     0.076,
+     0.112,
+     0.076
+    ]
+   },
+   "parts": [
+    {
+     "name": "rim_lo_c",
+     "pos": [
+      0.0,
+      0.004,
+      0.0
+     ],
+     "size": [
+      0.044,
+      0.008,
+      0.076
+     ],
+     "color": [
+      0.4,
+      0.4,
+      0.41
+     ]
+    },
+    {
+     "name": "rim_lo_L1",
+     "pos": [
+      -0.027,
+      0.004,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.008,
+      0.064
+     ],
+     "color": [
+      0.4,
+      0.4,
+      0.41
+     ]
+    },
+    {
+     "name": "rim_lo_L2",
+     "pos": [
+      -0.035,
+      0.004,
+      0.0
+     ],
+     "size": [
+      0.006,
+      0.008,
+      0.044
+     ],
+     "color": [
+      0.4,
+      0.4,
+      0.41
+     ]
+    },
+    {
+     "name": "rim_lo_R1",
+     "pos": [
+      0.027,
+      0.004,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.008,
+      0.064
+     ],
+     "color": [
+      0.4,
+      0.4,
+      0.41
+     ]
+    },
+    {
+     "name": "rim_lo_R2",
+     "pos": [
+      0.035,
+      0.004,
+      0.0
+     ],
+     "size": [
+      0.006,
+      0.008,
+      0.044
+     ],
+     "color": [
+      0.4,
+      0.4,
+      0.41
+     ]
+    },
+    {
+     "name": "label_c",
+     "pos": [
+      0.0,
+      0.055,
+      0.0
+     ],
+     "size": [
+      0.042,
+      0.094,
+      0.072
+     ],
+     "color": [
+      0.5,
+      0.25,
+      0.03
+     ]
+    },
+    {
+     "name": "label_L1",
+     "pos": [
+      -0.026,
+      0.055,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.094,
+      0.062
+     ],
+     "color": [
+      0.5,
+      0.25,
+      0.03
+     ]
+    },
+    {
+     "name": "label_L2",
+     "pos": [
+      -0.0335,
+      0.055,
+      0.0
+     ],
+     "size": [
+      0.005,
+      0.094,
+      0.042
+     ],
+     "color": [
+      0.5,
+      0.25,
+      0.03
+     ]
+    },
+    {
+     "name": "label_R1",
+     "pos": [
+      0.026,
+      0.055,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.094,
+      0.062
+     ],
+     "color": [
+      0.5,
+      0.25,
+      0.03
+     ]
+    },
+    {
+     "name": "label_R2",
+     "pos": [
+      0.0335,
+      0.055,
+      0.0
+     ],
+     "size": [
+      0.005,
+      0.094,
+      0.042
+     ],
+     "color": [
+      0.5,
+      0.25,
+      0.03
+     ]
+    },
+    {
+     "name": "rim_hi_c",
+     "pos": [
+      0.0,
+      0.106,
+      0.0
+     ],
+     "size": [
+      0.044,
+      0.008,
+      0.076
+     ],
+     "color": [
+      0.4,
+      0.4,
+      0.41
+     ]
+    },
+    {
+     "name": "rim_hi_L1",
+     "pos": [
+      -0.027,
+      0.106,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.008,
+      0.064
+     ],
+     "color": [
+      0.4,
+      0.4,
+      0.41
+     ]
+    },
+    {
+     "name": "rim_hi_L2",
+     "pos": [
+      -0.035,
+      0.106,
+      0.0
+     ],
+     "size": [
+      0.006,
+      0.008,
+      0.044
+     ],
+     "color": [
+      0.4,
+      0.4,
+      0.41
+     ]
+    },
+    {
+     "name": "rim_hi_R1",
+     "pos": [
+      0.027,
+      0.106,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.008,
+      0.064
+     ],
+     "color": [
+      0.4,
+      0.4,
+      0.41
+     ]
+    },
+    {
+     "name": "rim_hi_R2",
+     "pos": [
+      0.035,
+      0.106,
+      0.0
+     ],
+     "size": [
+      0.006,
+      0.008,
+      0.044
+     ],
+     "color": [
+      0.4,
+      0.4,
+      0.41
+     ]
+    },
+    {
+     "name": "label_stripe",
+     "pos": [
+      0.0,
+      0.055,
+      0.03675
+     ],
+     "size": [
+      0.046,
+      0.03,
+      0.0015
+     ],
+     "color": [
+      0.75,
+      0.7,
+      0.55
+     ],
+     "on": "label_c"
+    },
+    {
+     "name": "pull_tab",
+     "pos": [
+      0.0,
+      0.111,
+      0.0
+     ],
+     "size": [
+      0.016,
+      0.002,
+      0.008
+     ],
+     "color": [
+      0.55,
+      0.55,
+      0.56
+     ],
+     "on": "rim_hi_c"
+    }
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "bottom centre: put this on the surface point"
+    },
+    {
+     "name": "grab",
+     "pos": [
+      0.0,
+      0.112,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "top centre: pickup prompt anchor / hand target"
+    }
+   ]
+  },
+  "Voxel_WaterBottle": {
+   "origin": "bottom centre (base): rests on a surface at y 0",
+   "facing": "+Z (front / label)",
+   "version": 1.0,
+   "v1_notes": "[3.0] loot pickup (3.2 consumable, no game data yet). water bottle (1 L): light-blue plastic, white label with a blue logo, blue cap; 82 x 275 x 84 mm (x y z).",
+   "item": {
+    "id": "water_bottle",
+    "kind": "loot",
+    "rest": "base",
+    "size_m": [
+     0.082,
+     0.275,
+     0.0835
+    ]
+   },
+   "parts": [
+    {
+     "name": "base_c",
+     "pos": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "size": [
+      0.044,
+      0.02,
+      0.076
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "base_L1",
+     "pos": [
+      -0.0275,
+      0.01,
+      0.0
+     ],
+     "size": [
+      0.011,
+      0.02,
+      0.066
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "base_L2",
+     "pos": [
+      -0.0355,
+      0.01,
+      0.0
+     ],
+     "size": [
+      0.005,
+      0.02,
+      0.044
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "base_R1",
+     "pos": [
+      0.0275,
+      0.01,
+      0.0
+     ],
+     "size": [
+      0.011,
+      0.02,
+      0.066
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "base_R2",
+     "pos": [
+      0.0355,
+      0.01,
+      0.0
+     ],
+     "size": [
+      0.005,
+      0.02,
+      0.044
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "body_lo_c",
+     "pos": [
+      0.0,
+      0.05,
+      0.0
+     ],
+     "size": [
+      0.048,
+      0.06,
+      0.08
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "body_lo_L1",
+     "pos": [
+      -0.029,
+      0.05,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.06,
+      0.068
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "body_lo_L2",
+     "pos": [
+      -0.037,
+      0.05,
+      0.0
+     ],
+     "size": [
+      0.006,
+      0.06,
+      0.048
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "body_lo_R1",
+     "pos": [
+      0.029,
+      0.05,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.06,
+      0.068
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "body_lo_R2",
+     "pos": [
+      0.037,
+      0.05,
+      0.0
+     ],
+     "size": [
+      0.006,
+      0.06,
+      0.048
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "label_c",
+     "pos": [
+      0.0,
+      0.115,
+      0.0
+     ],
+     "size": [
+      0.048,
+      0.07,
+      0.082
+     ],
+     "color": [
+      0.75,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "name": "label_L1",
+     "pos": [
+      -0.0295,
+      0.115,
+      0.0
+     ],
+     "size": [
+      0.011,
+      0.07,
+      0.07
+     ],
+     "color": [
+      0.75,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "name": "label_L2",
+     "pos": [
+      -0.038,
+      0.115,
+      0.0
+     ],
+     "size": [
+      0.006,
+      0.07,
+      0.048
+     ],
+     "color": [
+      0.75,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "name": "label_R1",
+     "pos": [
+      0.0295,
+      0.115,
+      0.0
+     ],
+     "size": [
+      0.011,
+      0.07,
+      0.07
+     ],
+     "color": [
+      0.75,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "name": "label_R2",
+     "pos": [
+      0.038,
+      0.115,
+      0.0
+     ],
+     "size": [
+      0.006,
+      0.07,
+      0.048
+     ],
+     "color": [
+      0.75,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "name": "body_hi_c",
+     "pos": [
+      0.0,
+      0.17,
+      0.0
+     ],
+     "size": [
+      0.048,
+      0.04,
+      0.08
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "body_hi_L1",
+     "pos": [
+      -0.029,
+      0.17,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.04,
+      0.068
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "body_hi_L2",
+     "pos": [
+      -0.037,
+      0.17,
+      0.0
+     ],
+     "size": [
+      0.006,
+      0.04,
+      0.048
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "body_hi_R1",
+     "pos": [
+      0.029,
+      0.17,
+      0.0
+     ],
+     "size": [
+      0.01,
+      0.04,
+      0.068
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "body_hi_R2",
+     "pos": [
+      0.037,
+      0.17,
+      0.0
+     ],
+     "size": [
+      0.006,
+      0.04,
+      0.048
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "shoulder_c",
+     "pos": [
+      0.0,
+      0.205,
+      0.0
+     ],
+     "size": [
+      0.034,
+      0.03,
+      0.056
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "shoulder_L1",
+     "pos": [
+      -0.0205,
+      0.205,
+      0.0
+     ],
+     "size": [
+      0.007,
+      0.03,
+      0.048
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "shoulder_L2",
+     "pos": [
+      -0.026,
+      0.205,
+      0.0
+     ],
+     "size": [
+      0.004,
+      0.03,
+      0.034
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "shoulder_R1",
+     "pos": [
+      0.0205,
+      0.205,
+      0.0
+     ],
+     "size": [
+      0.007,
+      0.03,
+      0.048
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "shoulder_R2",
+     "pos": [
+      0.026,
+      0.205,
+      0.0
+     ],
+     "size": [
+      0.004,
+      0.03,
+      0.034
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "neck_c",
+     "pos": [
+      0.0,
+      0.235,
+      0.0
+     ],
+     "size": [
+      0.018,
+      0.03,
+      0.03
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "neck_L1",
+     "pos": [
+      -0.011,
+      0.235,
+      0.0
+     ],
+     "size": [
+      0.004,
+      0.03,
+      0.026
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "neck_L2",
+     "pos": [
+      -0.014,
+      0.235,
+      0.0
+     ],
+     "size": [
+      0.002,
+      0.03,
+      0.018
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "neck_R1",
+     "pos": [
+      0.011,
+      0.235,
+      0.0
+     ],
+     "size": [
+      0.004,
+      0.03,
+      0.026
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "neck_R2",
+     "pos": [
+      0.014,
+      0.235,
+      0.0
+     ],
+     "size": [
+      0.002,
+      0.03,
+      0.018
+     ],
+     "color": [
+      0.35,
+      0.55,
+      0.7
+     ]
+    },
+    {
+     "name": "cap_c",
+     "pos": [
+      0.0,
+      0.2625,
+      0.0
+     ],
+     "size": [
+      0.02,
+      0.025,
+      0.034
+     ],
+     "color": [
+      0.03,
+      0.12,
+      0.45
+     ]
+    },
+    {
+     "name": "cap_L1",
+     "pos": [
+      -0.0125,
+      0.2625,
+      0.0
+     ],
+     "size": [
+      0.005,
+      0.025,
+      0.03
+     ],
+     "color": [
+      0.03,
+      0.12,
+      0.45
+     ]
+    },
+    {
+     "name": "cap_L2",
+     "pos": [
+      -0.016,
+      0.2625,
+      0.0
+     ],
+     "size": [
+      0.002,
+      0.025,
+      0.02
+     ],
+     "color": [
+      0.03,
+      0.12,
+      0.45
+     ]
+    },
+    {
+     "name": "cap_R1",
+     "pos": [
+      0.0125,
+      0.2625,
+      0.0
+     ],
+     "size": [
+      0.005,
+      0.025,
+      0.03
+     ],
+     "color": [
+      0.03,
+      0.12,
+      0.45
+     ]
+    },
+    {
+     "name": "cap_R2",
+     "pos": [
+      0.016,
+      0.2625,
+      0.0
+     ],
+     "size": [
+      0.002,
+      0.025,
+      0.02
+     ],
+     "color": [
+      0.03,
+      0.12,
+      0.45
+     ]
+    },
+    {
+     "name": "label_logo",
+     "pos": [
+      0.0,
+      0.115,
+      0.04175
+     ],
+     "size": [
+      0.028,
+      0.03,
+      0.0015
+     ],
+     "color": [
+      0.03,
+      0.12,
+      0.45
+     ],
+     "on": "label_c"
+    }
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "bottom centre: put this on the surface point"
+    },
+    {
+     "name": "grab",
+     "pos": [
+      0.0,
+      0.275,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "top centre: pickup prompt anchor / hand target"
+    }
+   ]
+  },
+  "Voxel_Loot_Bag": {
+   "origin": "bottom centre (base): rests on a surface at y 0",
+   "facing": "+Z (front / label)",
+   "version": 1.0,
+   "v1_notes": "[3.0] loot pickup (3.0 ground drop). ground drop bag (data/scavenge.json models.ground_drop): canvas drawstring sack, dropped items live in it; 360 x 260 x 222 mm (x y z).",
+   "item": {
+    "id": "loot_bag",
+    "kind": "loot",
+    "rest": "base",
+    "size_m": [
+     0.36,
+     0.26,
+     0.222
+    ]
+   },
+   "parts": [
+    {
+     "name": "sack",
+     "pos": [
+      0.0,
+      0.1,
+      0.0
+     ],
+     "size": [
+      0.36,
+      0.2,
+      0.22
+     ],
+     "color": [
+      0.18,
+      0.15,
+      0.09
+     ]
+    },
+    {
+     "name": "top",
+     "pos": [
+      0.0,
+      0.2175,
+      0.0
+     ],
+     "size": [
+      0.3,
+      0.035,
+      0.18
+     ],
+     "color": [
+      0.18,
+      0.15,
+      0.09
+     ]
+    },
+    {
+     "name": "neck",
+     "pos": [
+      0.0,
+      0.2475,
+      0.0
+     ],
+     "size": [
+      0.12,
+      0.025,
+      0.08
+     ],
+     "color": [
+      0.1,
+      0.08,
+      0.05
+     ]
+    },
+    {
+     "name": "cord",
+     "pos": [
+      0.0,
+      0.243,
+      0.0
+     ],
+     "size": [
+      0.13,
+      0.006,
+      0.09
+     ],
+     "color": [
+      0.03,
+      0.03,
+      0.03
+     ],
+     "on": "neck"
+    },
+    {
+     "name": "patch",
+     "pos": [
+      0.0,
+      0.105,
+      0.111
+     ],
+     "size": [
+      0.12,
+      0.07,
+      0.002
+     ],
+     "color": [
+      0.1,
+      0.08,
+      0.05
+     ],
+     "on": "sack"
+    }
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "bottom centre: put this on the surface point"
+    },
+    {
+     "name": "grab",
+     "pos": [
+      0.0,
+      0.26,
+      0.0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "top centre: pickup prompt anchor / hand target"
+    }
+   ]
   }
  },
  "poses": {
@@ -9493,6 +13639,109 @@
      "support hand wraps the side rails"
     ]
    ]
+  },
+  "hold_melee": {
+   "description": "[3.0] Third-person melee hold. The melee model's grip socket sits on Operator_Base.hand_R (standing hand centre), rotated yaw -90 deg about +Y so the business end (+X) points forward (+Z), with the business end pitched 30 deg down (R = rot_y(yaw_deg) * rot_z(pitch_deg), model space).",
+   "parent": "Operator_Base",
+   "parent_socket": "hand_R",
+   "child_socket": "grip",
+   "pitch_deg": -30,
+   "yaw_deg": -90,
+   "models": [
+    "Voxel_Crowbar",
+    "Voxel_Knife"
+   ],
+   "note": "verify_models.py check_melee poses each melee model like this and checks it clears the body (only the hand may touch)."
+  },
+  "melee_viewmodel": {
+   "description": "[3.0] First-person melee viewmodel (camera space, camera looks -Z, same convention as tuning.json viewmodel_hip). PROPOSED starting numbers for the melee code; tune in tuning.json.",
+   "models": [
+    "Voxel_Crowbar",
+    "Voxel_Knife"
+   ],
+   "idle": {
+    "pos": [
+     0.2,
+     -0.24,
+     -0.38
+    ],
+    "yaw_deg": 75,
+    "pitch_deg": 35,
+    "roll_deg": -10,
+    "note": "grip socket here; the bar rises toward the upper right, hook (crowbar) / tip (knife) in view"
+   },
+   "windup": {
+    "pos": [
+     0.28,
+     -0.12,
+     -0.3
+    ],
+    "yaw_deg": 60,
+    "pitch_deg": 70,
+    "roll_deg": -25,
+    "note": "melee.json windup_s"
+   },
+   "strike": {
+    "pos": [
+     -0.1,
+     -0.3,
+     -0.45
+    ],
+    "yaw_deg": 110,
+    "pitch_deg": -10,
+    "roll_deg": -60,
+    "note": "end of the swing; hit test along strike socket path"
+   },
+   "hand_R": {
+    "pos": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rot_deg": [
+     0,
+     0,
+     90
+    ],
+    "note": "Operator hand_R node on the grip socket, rolled 90 deg so the fingers wrap the bar"
+   },
+   "near_m": 0.05
+  },
+  "wear_backpack": {
+   "description": "[3.0] Third-person worn backpack: Voxel_Backpack.attach (wear socket on Operator_Base.backpack, identity rotation). The pack presses on the soft IFAK pouch on the operator's back (hidden under the pack while worn).",
+   "model": "Voxel_Backpack",
+   "intended_overlaps": [
+    [
+     "Operator_Base.ifak",
+     "Voxel_Backpack.back_panel",
+     "pack squeezes the IFAK pouch"
+    ],
+    [
+     "Operator_Base.ifak",
+     "Voxel_Backpack.body",
+     "pack squeezes the IFAK pouch"
+    ],
+    [
+     "Operator_Base.ifak",
+     "Voxel_Backpack.strap_L",
+     "strap edge over the IFAK"
+    ],
+    [
+     "Operator_Base.ifak",
+     "Voxel_Backpack.strap_R",
+     "strap edge over the IFAK"
+    ],
+    [
+     "Operator_Base.ifak_cross",
+     "Voxel_Backpack.body",
+     "IFAK cross patch under the pack"
+    ],
+    [
+     "Operator_Base.ifak_cross",
+     "Voxel_Backpack.back_panel",
+     "IFAK cross patch under the pack"
+    ]
+   ]
   }
  },
  "previous_version": {
@@ -9505,5 +13754,6 @@
  },
  "v32_notes": "v3.2 (web-2.6) adds Voxel_Pistol; every v3.1 model is unchanged.",
  "v33_notes": "web-2.7: no coplanar overlapping faces between parts of any weapon or attachment model, alone or mounted (tools/verify_models.py now fails the deploy on any). Fixed: 2x scope rear housing (eyepiece / ring / lens), suppressor end cap + index mark, rifle buttpad/stock, charging handle, magwell flare, trigger guard. Sizes, sockets and attach points unchanged.",
- "v34_notes": "v3.4 (web-2.8) adds Voxel_Sniper, Voxel_Shotgun, Voxel_Compensator, Voxel_RedDot, Voxel_DrumMag, Voxel_Flashlight and the slot sockets AR_Voxel_Rifle.mag_well / rail_side and Voxel_Pistol.mag_well; every older part is unchanged."
+ "v34_notes": "v3.4 (web-2.8) adds Voxel_Sniper, Voxel_Shotgun, Voxel_Compensator, Voxel_RedDot, Voxel_DrumMag, Voxel_Flashlight and the slot sockets AR_Voxel_Rifle.mag_well / rail_side and Voxel_Pistol.mag_well; every older part is unchanged.",
+ "v35_notes": "[3.0] v3.5 adds item models (every older part unchanged): Voxel_Crowbar + Voxel_Knife (melee, FAB-3) and the poses hold_melee / melee_viewmodel; Voxel_Ammo_9mm / _556 / _308 / _12g (ammo pickups, FAB-2). Voxel_Backpack (FAB-4) + socket Operator_Base.backpack; Voxel_Medkit / _FoodCan / _WaterBottle (3.2 loot) + Voxel_Loot_Bag (ground drop). Per-model `item` blocks document the item id, kind, hands / rest socket and size."
 }

@@ -16,6 +16,8 @@ import { DayNight } from './daynight.js';
 import { Noise } from './noise.js';
 import { Health } from './health.js';
 import { Hud } from './hud.js';
+import { loadScavenge, Scavenge } from './scavenge.js'; // [3.0] scavenging flow (data/scavenge.json flags.scavenging)
+import { Minimap } from './minimap.js'; // [3.0] minimap HUD (2D canvas, standalone)
 import { Sfx } from './audio.js';
 import { Settings } from './bindings.js';
 import { Menu } from './menu.js';
@@ -50,6 +52,7 @@ async function boot() {
     json('data/noise.json', 'noise'), // web-2.9 zombie hearing radii
   ]);
   const settings = new Settings();
+  const scavData = await loadScavenge(json); // [3.0] always reads data/scavenge.json (the flag); the rest only when it is on
 
   const canvas = $('game');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -185,12 +188,12 @@ async function boot() {
   const interactables = [
     (eye, fwd) => { for (const b of buildings) { const d = b.usableDoor(eye, fwd); if (d) { const open = b.isOpen(d);
       return { kind: 'door', door: d, building: b, label: open ? 'Close' : 'Open', touch: open ? 'CLOSE' : 'OPEN', use: () => b.toggleDoor(d) }; } } return null; },
-    (eye, fwd) => { const c = crates.usable(player.pos, fwd); return c && { kind: 'crate', crate: c, label: 'Open ammo crate', touch: 'CRATE', use: () => openCrate(c) }; }, // web-2.8
+    (eye, fwd) => { const c = crates.usable(player.pos, fwd); return c && { kind: 'crate', crate: c, label: c.mode === 'pick' ? 'Open ammo crate' : 'Open loot crate', touch: 'CRATE', use: () => openCrate(c) }; }, // web-2.8
     (eye, fwd) => { for (const v of vehicles) if (v.canEnter(player.pos, fwd)) return { kind: 'vehicle', vehicle: v, truck: v, label: `Enter ${v.label}`, touch: 'ENTER', use: () => enterTruck(v) }; return null; },
   ];
   const updateUsable = () => {
     usable = null;
-    if (!player.thirdPerson && !menu.isOpen) {
+    if (!menu.isOpen) { // [3.0] third person is playable: doors / crates / loot work there too
       player.eye.getWorldPosition(_eye); player.eye.getWorldDirection(_fwd);
       for (const f of interactables) if ((usable = f(_eye, _fwd))) break;
     }
@@ -200,10 +203,14 @@ async function boot() {
   const useThing = () => { if (!usable) return false; usable.use(); return true; };
   // ---- ammo crate (web-2.8): the lid opens, the menu shows the picker; the slot rule is data (weapons.json slots.rule) ----
   const WDEF = Object.fromEntries(weaponData.weapons.map(w => [w.id, w]));
+  // [3.0] loot crates (city.json crates mode 'loot' / 'random'): the lid opens for good and crates.onLoot(c) gets the crate (the scavenging
+  // flow sets it). Until a handler is set, this placeholder only tells the player what the crate is. Mode 'pick' = the 2.8 gun picker below.
+  crates.onLoot = c => hud.toast(`Loot crate (${c.buildingType}, ${c.rarity}): nothing to roll yet - the scavenging flow hands out its contents`, 3);
   // web-2.9: what the numbers mean, from weapons.json `ammo` (mag = with the attachments fitted, e.g. the drum mag)
   const ammoLine = id => { const A = WDEF[id].ammo || {}, m = weapon.magSizeOf(id), drum = m !== A.mag;
     return `Mag ${m}${drum ? ` (drum; ${A.mag} standard)` : ''} · Reserve ${A.reserve} · ${A.caliber} · Effective range ~${A.effective_m} m`; };
   const openCrate = c => {
+    if (c.mode !== 'pick') { crates.loot(c); return; }
     crates.open(c);
     const held = weapon.pending || weapon.active, other = weapon.slots[1 - weapon.slotIdx];
     const items = c.offers.filter(id => WDEF[id]).map(id => ({ id, label: WDEF[id].label,
@@ -211,14 +218,14 @@ async function boot() {
       stats: ammoLine(id), tag: id === held ? 'Refill' : id === other ? 'Switch' : 'Take' }));
     menu.openPicker({
       title: 'Ammo crate', items,
-      note: `Slots: <b>${WDEF[weapon.slots[0]].label}</b> · <b>${WDEF[weapon.slots[1]].label}</b> (${settings.label('switchWeapon')} switches). Pick a gun: it goes into your hands with a full magazine and a full reserve. <i>Mag</i> = rounds per magazine, <i>Reserve</i> = spare rounds you carry, <i>Effective range</i> = full damage up to there.`,
+      note: `Slots: ${weapon.slots.map(id => id ? `<b>${WDEF[id].label}</b>` : '<i>empty</i>').join(' · ')} (${settings.label('switchWeapon')} switches)./* [3.0] a slot can be empty (pistol-only start) */ Pick a gun: it goes into your hands with a full magazine and a full reserve. <i>Mag</i> = rounds per magazine, <i>Reserve</i> = spare rounds you carry, <i>Effective range</i> = full damage up to there.`,
       onPick: id => { const r = weapon.pick(id); hud.toast(r === 'refill' ? `${WDEF[id].label} refilled` : r === 'switch' ? `Switched to ${WDEF[id].label} (refilled)` : `${WDEF[id].label} picked up (replaces the gun in your hands)`); return r; },
       onClose: () => crates.close(c),
     }, input.prev.map(Boolean));
   };
   // ---- truck (web-2.7): enter / exit / reset; weapons are put away while driving ----
   const drivingNow = () => !!(truck && truck.driver === player);
-  const vLabel = id => input.lastSource === 'keyboard' ? ({ vExit: 'F', vReset: 'hold F', vCamera: 'V' }[id]) : input.lastSource === 'touch' ? 'EXIT btn' : settings.label(id);
+  const vLabel = id => input.lastSource === 'keyboard' ? ({ vExit: 'F', vReset: 'hold F', vCamera: 'V', vLights: 'L' }[id]) : input.lastSource === 'touch' ? 'EXIT btn' : settings.label(id);
   const enterTruck = (v = truck) => {
     truck = v; truck.driver = player; truck.camInit = false; truck.lookYaw = 0; truck.lookPitch = 0; truck.lightsOn = dayNight.isNight; // web-2.9: headlights on at night
     input.setMode('vehicle'); input.mouse.fire = input.mouse.aim = false;
@@ -294,11 +301,15 @@ async function boot() {
       else { lockPointer(); refreshTouch(); }
     },
   });
+  // [3.0] scavenging flow behind flags.scavenging (default off = the 2.8 game): pistol-only start, backpack, loot, stamina, jump, melee, rumble
+  const scav = scavData.on ? new Scavenge({ THREE, scene, data: scavData, specs, weapon, player, hud, menu, input, settings, world, zombies, crates, city, sfx, noise }) : null; // [3.0] merge: the 2.9 noise module (melee / glass / jump events)
+  if (scav) interactables.unshift(scav.provider); // a container in reach beats doors / crates / reload
+  else for (const c of crates.list) c.mode = 'pick'; // [3.0] merge: scavenging off (?scavenging=0) = the 2.9 game, street crates are the gun picker again
   menu.dayMinutes = dayNight.dayMinutes;
   const openMenu = () => menu.open(input.prev.map(Boolean));
   // web-2.8: the keyboard drives the menu like a controller: arrows / W S A D = D-pad, Enter / Space = A, Backspace = B,
   // 1-9 pick a row in the crate picker (Esc / H close it, as before).
-  const KB_PAD = { 12: ['ArrowUp', 'KeyW'], 13: ['ArrowDown', 'KeyS'], 14: ['ArrowLeft', 'KeyA'], 15: ['ArrowRight', 'KeyD'], 0: ['Enter', 'NumpadEnter', 'Space'], 1: ['Backspace'] };
+  const KB_PAD = { 12: ['ArrowUp', 'KeyW'], 13: ['ArrowDown', 'KeyS'], 14: ['ArrowLeft', 'KeyA'], 15: ['ArrowRight', 'KeyD'], 0: ['Enter', 'NumpadEnter', 'Space'], 1: ['Backspace'], 3: ['KeyG'] }; // [3.0] G = Y (drop, inside the backpack)
   const menuPad = pad => {
     const strong = pad ? [...pad.strong] : new Array(17).fill(false);
     for (const [b, codes] of Object.entries(KB_PAD)) if (codes.some(c => input.keys.has(c))) strong[b] = true;
@@ -397,10 +408,11 @@ async function boot() {
       if (drivingNow()) { // vehicle group (input.mode = 'vehicle')
         if (a === 'vExit') exitTruck();
         else if (a === 'vReset') { truck.reset(); hud.toast('Truck reset to its parking spot'); }
-        else if (a === 'vLights') { truck.lightsOn = !truck.lightsOn; hud.toast(truck.lightsOn ? 'Headlights on' : 'Headlights off'); }
+        else if (a === 'vLights') { truck.lightsOn = !truck.lightsOn; hud.toast(truck.lightsOn ? 'Headlights on' : 'Headlights off'); } // [3.0] View in the truck drives the 2.9 lamps (head / tail glow + the shared spot)
         else if (a === 'vCamera') { truck.camMode = truck.camMode === 'chase' ? 'cockpit' : 'chase'; truck.camInit = false; hud.toast(truck.camMode === 'chase' ? 'Chase camera' : 'First person (driver seat)'); }
         continue;
       }
+      if (scav?.action(a, st)) continue;                                // [3.0] jump / melee / backpack
       if (a === 'reload') { if (!useThing()) weapon.startReload(); }   // context: use door / enter truck / reload
       else if (a === 'reloadForce') weapon.startReload();
       else if (a === 'use') useThing();
@@ -408,8 +420,9 @@ async function boot() {
       else if (a === 'switchWeapon') weapon.switchWeapon();             // web-2.6: Y / wheel / touch: other weapon slot
       else if (a === 'weaponRifle') weapon.selectSlot(0);               // key 1 = slot 1 (web-2.8)
       else if (a === 'weaponPistol') weapon.selectSlot(1);              // key 2 = slot 2
-      else if (a === 'flashlight') weapon.toggleLight();                // web-2.8: D-pad up / L
-      else if (a === 'view') { player.thirdPerson = !player.thirdPerson; touch.setActive('view', player.thirdPerson); hud.toast(player.thirdPerson ? 'Third-person inspect view' : 'First person'); }
+      else if (a === 'flashlight') weapon.toggleLight();                // web-2.8; [3.0] View / L
+      else if (a === 'view') { player.thirdPerson = !player.thirdPerson; touch.setActive('view', player.thirdPerson); hud.toast(player.thirdPerson ? 'Third person' : 'First person'); } // [3.0] playable POV toggle (D-pad up / V)
+      else if (a === 'crafting') menu.openPicker({ title: 'Crafting', note: 'Crafting — coming in 3.3', items: [] }, st.pad?.strong); // [3.0] stub panel (D-pad left / J)
     }
     if (menu.isOpen) {
       hud.setPrompt('');
@@ -425,6 +438,7 @@ async function boot() {
       player.driveCam = truck.updateCamera(dt, st, player.eye);
       player.pos.copy(truck.pos); player.vel.set(0, 0, 0);
       weapon.update(dt, IDLE, player); weapon.view.visible = false; hud.setScoped(false); // in-flight rounds finish; no firing
+      scav?.driving(truck);
       const d = st.drive || {};
       sfx.engine(true, Math.min(1, Math.abs(truck.speed) / truck.T.max_speed), d.throttle || 0); sfx.horn(!!d.horn);
       noise.emitTruck(dt, truck.pos, Math.abs(truck.speed) / truck.T.max_speed, !!d.horn); // engine + horn (zombies hear it)
@@ -440,9 +454,10 @@ async function boot() {
     if (health.dead) { player.vel.set(0, 0, 0); weapon.update(dt, IDLE, player); updateUsable(); targets.update(dt); for (const b of buildings) b.update(dt); destruction.update(dt); cityUpdate(dt); hud.update(dt); draw(); return; }
     player.update(dt, st, weapon);
     weapon.update(dt, st, player);
+    scav?.update(dt, st);
     weapon.updateBeam(player); // web-2.9: the flashlight beam leaves the lens of the fitted flashlight, along the gun
     noise.emitMovement(dt, player.pos, { speed: Math.hypot(player.vel.x, player.vel.z), sprinting: player.sprinting, crouched: player.crouched, aiming: weapon.aim > 0.5 });
-    { const o = weapon.guns[weapon.slots[1 - weapon.slotIdx]]; touch.setLabel('weapon', (o.def.short || o.label).toUpperCase()); } // the other slot's gun
+    { const o = weapon.guns[weapon.slots[1 - weapon.slotIdx]]; touch.setLabel('weapon', o ? (o.def.short || o.label).toUpperCase() : '—'); } // the other slot's gun ([3.0] may be empty)
     updateUsable();
     if (player.thirdPerson) { weapon.view.visible = false; hud.setScoped(false); }
     targets.update(dt); for (const b of buildings) b.update(dt); destruction.update(dt); cityUpdate(dt);
@@ -452,7 +467,8 @@ async function boot() {
   };
   renderer.setAnimationLoop(() => { try { frame(); } catch (e) { reportError('frame', e); } });
 
-  window.__game = { THREE, scene, renderer, player, weapon, targets, house, buildings, destruction, get truck() { return truck; }, vehicles, enterTruck: v => enterTruck(v), exitTruck: () => exitTruck(), roadside, world, crates, zombies, city, spawn, command, draw, input, hud, specs, tuning, settings, menu, start, sfx, hemi, sun, applyWorld, dayNight, noise, health, claimHeadlights, releaseHeadlights, get usable() { return usable; }, get started() { return started; } };
+  Minimap.attach({ version: VERSION, player, vehicles, buildings, roadside: roadside.layout, city, settings }).catch(e => console.warn('minimap off:', e.message)); // [3.0] minimap HUD hook (js/minimap.js: own ~15 Hz loop, data/hud.json)
+  window.__game = { THREE, scene, renderer, player, weapon, targets, house, buildings, destruction, get truck() { return truck; }, vehicles, enterTruck: v => enterTruck(v), exitTruck: () => exitTruck(), roadside, world, crates, zombies, city, spawn, command, draw, input, hud, specs, tuning, settings, menu, start, sfx, hemi, sun, applyWorld, dayNight, noise, health, claimHeadlights, releaseHeadlights, get usable() { return usable; }, get started() { return started; }, scav };
 }
 
 boot().catch(err => {

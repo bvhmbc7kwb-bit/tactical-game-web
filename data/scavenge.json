@@ -1,0 +1,176 @@
+{
+ "format": "siege-scavenge",
+ "version": "3.0",
+ "note": "[3.0] Mechanic's wiring data for the Scavenging flow (js/scavenge.js). Game numbers are NOT here: they are Tactician's (data/loot/loot_tables.json, data/items/ammo.json, data/items/melee.json, data/player/stamina.json, data/player/backpack.json). flags.scavenging = the data flag for the whole web-3.0 flow (pistol-only start, backpack, ammo per type, loot containers, stamina, jumping, melee, rumble table); false = the 2.8 game, untouched. models = the modelId of every thing the flow draws: a key in data/specs.json `models` (Fabricator supplies them); until a key exists the game draws a placeholder box (placeholder.size_m / colors). Guns and attachments use their existing models (data/weapons.json `model`, data/attachments.json `model`), melee uses data/items/melee.json `model`.",
+ "flags": {
+  "scavenging": true
+ },
+ "seed": "run",
+ "models": {
+  "ammo": {
+   "ammo_9mm": "Voxel_Ammo_9mm",
+   "ammo_556": "Voxel_Ammo_556",
+   "ammo_308": "Voxel_Ammo_308",
+   "ammo_12g": "Voxel_Ammo_12g"
+  },
+  "backpack": "Voxel_Backpack",
+  "ground_drop": "Voxel_Loot_Bag"
+ },
+ "placeholder": {
+  "size_m": {
+   "ammo": [
+    0.16,
+    0.1,
+    0.12
+   ],
+   "gun": [
+    0.6,
+    0.08,
+    0.16
+   ],
+   "attachment": [
+    0.14,
+    0.07,
+    0.07
+   ],
+   "melee": [
+    0.32,
+    0.04,
+    0.06
+   ],
+   "bag": [
+    0.3,
+    0.2,
+    0.22
+   ]
+  },
+  "colors": {
+   "ammo": [
+    0.55,
+    0.42,
+    0.12
+   ],
+   "gun": [
+    0.08,
+    0.08,
+    0.09
+   ],
+   "attachment": [
+    0.15,
+    0.17,
+    0.2
+   ],
+   "melee": [
+    0.5,
+    0.5,
+    0.52
+   ],
+   "bag": [
+    0.22,
+    0.26,
+    0.14
+   ]
+  },
+  "melee_view": {
+   "pos": [
+    0.22,
+    -0.22,
+    -0.42
+   ],
+   "swing_deg": [
+    -35,
+    70
+   ]
+  }
+ },
+ "containers": {
+  "reach_m": 1.8,
+  "street_crates": true,
+  "note": "[3.0] Container spawns come ONLY from data/maps/loot_points.json (Cartographer) plus the street crates in data/maps/city.json (crates.mode 'loot', buildingType street_crate; mode 'random' = the mystery box, not a container). No furniture / prop scan."
+ },
+ "controls": {
+  "note": "[3.0] docs/design/3.0-scavenging.md section 8 (Tactician), controls FINAL v2 (developer). Gamepad = W3C standard button index (js/bindings.js BUTTON_NAMES) + gesture; keyboard = KeyboardEvent.code. Rebindable pad actions are added to js/bindings.js ACTIONS from this block (INPUT_VERSION 6). On foot: A jump, R3 melee (not aiming; R3 while aiming = lean right), RB unbound, D-pad up change POV, D-pad left crafting (stub until 3.3), D-pad right backpack, D-pad down clear paper holes (unchanged), View button flashlight. pickup reuses the existing context button (X tap / F); X hold stays Reload (always). drop works only while the backpack is open. In every menu and inventory: D-pad navigates, A selects, B closes / goes back.",
+  "jump": {
+   "pad": {
+    "b": 0,
+    "g": "press"
+   },
+   "key": "Space"
+  },
+  "melee": {
+   "pad": {
+    "b": 11,
+    "g": "press"
+   },
+   "key": "KeyZ",
+   "gate": "hip",
+   "note": "R3 (right-stick click) when NOT aiming; while aiming R3 stays Lean right (leanR gate 'ads'). RB stays unbound on foot. Keyboard Z unchanged."
+  },
+  "backpack": {
+   "pad": {
+    "b": 15,
+    "g": "press"
+   },
+   "key": "KeyI"
+  },
+  "drop": {
+   "pad": {
+    "b": 3,
+    "g": "press"
+   },
+   "key": "KeyG",
+   "only_in": "backpack"
+  },
+  "pickup": {
+   "pad": {
+    "b": 2,
+    "g": "tap"
+   },
+   "key": "KeyF",
+   "uses": "reload / use (context)"
+  },
+  "crafting": {
+   "pad": {
+    "b": 14,
+    "g": "press"
+   },
+   "key": "KeyJ",
+   "stub": "3.3",
+   "note": "no screen until 3.3; the press shows a 'Crafting: coming in 3.3' toast"
+  },
+  "view": {
+   "pad": {
+    "b": 12,
+    "g": "press"
+   },
+   "key": "KeyV",
+   "note": "existing action 'view' (first / third person), moved from the View button to D-pad up"
+  },
+  "flashlight": {
+   "pad": {
+    "b": 8,
+    "g": "press"
+   },
+   "key": "KeyL",
+   "note": "existing action, moved from D-pad up to the View button"
+  }
+ },
+ "loot": {
+  "note": "[3.0] Guarantees come from data/loot/loot_tables.json top-level `guarantees` (starter_long_gun: class long_gun on starter_loop points). classes maps a guarantee class to gun ids (Mechanic placeholder until Tactician defines classes: the same rifle / shotgun the old rule used). superseded = rules.guarantees ids no longer applied (long_gun_near, the old nearest-buildings rule). excluded_until_3_2 = consumable ids (data/props/pickups.json kind 'loot') that never roll or get guaranteed until 3.2.",
+  "classes": {
+   "long_gun": [
+    "rifle",
+    "shotgun"
+   ]
+  },
+  "superseded_guarantees": [
+   "long_gun_near"
+  ],
+  "excluded_until_3_2": [
+   "medkit",
+   "food_can",
+   "water_bottle",
+   "loot_bag"
+  ]
+ }
+}

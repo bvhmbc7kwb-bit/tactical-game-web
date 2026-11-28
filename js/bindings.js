@@ -26,11 +26,20 @@ export const ACTIONS = [
   { id: 'reloadForce', label: 'Reload (always)',   mode: 'tap',  def: { b: 2, g: 'hold' },   key: 'R' },
   { id: 'use',      label: 'Use door (only)',      mode: 'tap',  def: null,                  key: 'F' },
   { id: 'leanL',    label: 'Lean left',            mode: 'tap',  def: null, key: 'Q' }, // controller default: context button while aiming
-  { id: 'leanR',    label: 'Lean right',           mode: 'tap',  def: { b: 11, g: 'press' }, key: 'E' },
-  { id: 'view',     label: '3rd-person inspect',   mode: 'tap',  def: { b: 8, g: 'press' },  key: 'V' },
+  { id: 'leanR',    label: 'Lean right',           mode: 'tap',  def: { b: 11, g: 'press' }, key: 'E', gate: 'ads' }, // [3.0] R3 while aiming; at the hip R3 is Melee
+  { id: 'view',     label: 'Change POV (1st / 3rd person)', mode: 'tap',  def: { b: 12, g: 'press' }, key: 'V' }, // [3.0] was View (8): swapped with the flashlight
   { id: 'switchWeapon', label: 'Switch weapon (rifle / pistol)', mode: 'tap', def: { b: 3, g: 'press' }, key: '1 / 2 / wheel' }, // web-2.6
   { id: 'clearHoles', label: 'Clear paper holes',  mode: 'tap',  def: { b: 13, g: 'press' }, key: 'K' },  // web-2.6: Y -> D-pad down
-  { id: 'flashlight', label: 'Flashlight on / off', mode: 'tap', def: { b: 12, g: 'press' }, key: 'L' },  // web-2.8 (needs a flashlight fitted)
+  { id: 'flashlight', label: 'Flashlight on / off', mode: 'tap', def: { b: 8, g: 'press' }, key: 'L' },  // web-2.8 (needs a flashlight fitted); [3.0] was D-pad up (12): now the View button
+  // [3.0] Scavenging (docs/design/3.0-scavenging.md section 8; data/scavenge.json controls). Active with flags.scavenging only.
+  { id: 'jump',     label: 'Jump (3.0)',            mode: 'tap',  def: { b: 0, g: 'press' },  key: 'Space' },  // A (free on foot; the vehicle handbrake is another group)
+  { id: 'melee',    label: 'Melee (3.0)',           mode: 'tap',  def: { b: 11, g: 'press' }, key: 'Z', gate: 'hip', note: 'R3 when NOT aiming (while aiming R3 is Lean right); RB stays unbound' },
+  { id: 'crafting', label: 'Crafting menu (stub until 3.3)', mode: 'tap', def: { b: 14, g: 'press' }, key: 'J' }, // D-pad left; no screen yet (3.3)
+  { id: 'backpack', label: 'Backpack (3.0)',        mode: 'tap',  def: { b: 15, g: 'press' }, key: 'I', note: 'Y / G drops the selected item' },
+  // [3.0] context-only actions (own groups, so they never clash with or act as on-foot bindings; input.js polls only the live group):
+  // pickup = the X tap / F that already drives "use" (interactables: doors, loot); drop = Y / G, read by js/scavenge.js only while the backpack is open.
+  { id: 'pickup',   label: 'Pick up (3.0)',         mode: 'tap',  def: { b: 2, g: 'tap' },    key: 'F', group: 'interact', note: 'same X tap as Use / Reload; hold X still reloads' },
+  { id: 'drop',     label: 'Drop item (3.0)',       mode: 'tap',  def: { b: 3, g: 'press' },  key: 'G', group: 'backpack', note: 'only while the backpack is open' },
   // web-2.7 VEHICLE group: active only while driving, so they may reuse on-foot buttons (clashes are per group).
   // Steering is the left stick (or A / D), like walking. Analog actions read the trigger value when bound to LT / RT.
   { id: 'vThrottle',  group: 'vehicle', label: 'Throttle',               mode: 'hold', def: { b: 7, g: 'press' }, key: 'W / ↑', pressOnly: true, analog: true },
@@ -38,13 +47,15 @@ export const ACTIONS = [
   { id: 'vHandbrake', group: 'vehicle', label: 'Handbrake',              mode: 'hold', def: { b: 0, g: 'press' }, key: 'Space' },
   { id: 'vExit',      group: 'vehicle', label: 'Exit truck',             mode: 'tap',  def: { b: 2, g: 'tap' },   key: 'F (tap)' },
   { id: 'vReset',     group: 'vehicle', label: 'Reset truck (stuck / flipped)', mode: 'tap', def: { b: 2, g: 'hold' }, key: 'F (hold)' },
-  { id: 'vCamera',    group: 'vehicle', label: 'Camera: chase / first person', mode: 'tap', def: { b: 8, g: 'press' }, key: 'V' },
+  { id: 'vCamera',    group: 'vehicle', label: 'Camera: chase / first person', mode: 'tap', def: { b: 12, g: 'press' }, key: 'V' }, // [3.0] D-pad up, mirrors on-foot Change POV (2.8: View)
+  { id: 'vLights',    group: 'vehicle', label: 'Headlights on / off',    mode: 'tap', def: { b: 8, g: 'press' }, key: 'L' },  // [3.0] View, mirrors on-foot flashlight
   { id: 'vHorn',      group: 'vehicle', label: 'Horn',                   mode: 'hold', def: { b: 1, g: 'press' }, key: 'G' },
-  { id: 'vLights',    group: 'vehicle', label: 'Headlights on / off',    mode: 'tap',  def: { b: 12, g: 'press' }, key: 'L' }, // web-2.9
 ];
 export const GROUPS = { foot: 'On foot', vehicle: 'Vehicle (while driving)' };
 export const groupOf = a => a.group || 'foot';
-const same = (a, b) => groupOf(a) === groupOf(b);
+// [3.0] `gate`: 'hip' | 'ads' - two actions on the SAME button coexist when their gates differ (R3 = Melee at the hip, Lean right while aiming).
+// input.js applies the gate only while both are bound to one button; otherwise each action works as it always did.
+const same = (a, b) => groupOf(a) === groupOf(b) && !(a.gate && b.gate && a.gate !== b.gate);
 export const CONTINUOUS = new Set(['fire', 'aim', 'sprint', 'crouch', 'leanL', 'leanR', 'vThrottle', 'vBrake', 'vHandbrake', 'vHorn']); // have a held state (others are one-shots)
 const sameBinding = (x, y) => !!x && !!y && x.b === y.b && x.g === y.g;
 /** Do two gestures on the SAME button clash? (press clashes with everything; tap+hold can share a button) */
@@ -70,6 +81,8 @@ export const TOGGLES = [ // on/off switches shown in the menu (not controller-bo
   { key: 'unaimCancelsLean', label: 'Letting go of aim cancels a lean', section: 'adv', def: true },
   { key: 'fallDamage', label: 'Fall damage', section: 'adv', def: true },                            // web-2.9
   { key: 'noiseDebug', label: 'Show noise rings (zombie hearing)', section: 'debug', def: false },    // web-2.9
+  { key: 'minimapOn', label: 'Minimap + coordinates (top-right)', section: 'opt', def: true }, // [3.0] js/minimap.js
+  { key: 'minimapCoords', label: 'Minimap: coordinates only (no map)', section: 'opt', def: false }, // [3.0]
 ];
 
 // Menu sliders. section: look (Look & camera), world, audio, adv (Advanced: tap/hold), paper (Advanced: range targets)
@@ -99,7 +112,8 @@ export const CONTEXT_ACTIONS = ['sprint', 'crouch', 'leanL', 'leanR', 'reload', 
 export const DEFAULT_CONTEXT = { on: true, button: 10, hip: 'sprint', ads: 'leanL' }; // LS click: sprint / lean left
 
 const KEY = 'tactical-game-web-settings-v2'; // same key as web-2.0 so saved bindings/sensitivity carry over; new fields are optional
-export const INPUT_VERSION = 5;            // 3 = web-2.5 button+gesture bindings, 4 = web-2.6 Switch weapon on Y, 5 = web-2.7 vehicle group
+export const NEW30 = ['jump', 'melee', 'backpack', 'crafting', 'pickup', 'drop', 'vLights']; // [3.0] actions added in INPUT_VERSION 6
+export const INPUT_VERSION = 6;            // 3 = web-2.5 button+gesture bindings, 4 = web-2.6 Switch weapon on Y, 5 = web-2.7 vehicle group, 6 = [3.0] jump (A) / melee + backpack (D-pad)
 
 export class Settings {
   constructor() {
@@ -124,7 +138,10 @@ export class Settings {
           const v = normBinding(s.bindings[a.id]);
           if (v === null || (v && v.b >= 0 && v.b < BUTTON_COUNT && v.b !== MENU_BUTTON)) this.bindings[a.id] = v;
         }
-        if (s.bindings && (s.inputVersion || 0) < INPUT_VERSION) {
+        // [3.0] a pre-v6 save: the 3.0 actions start unbound (so the older migrations below see the pre-3.0 button map, and
+        // fresh-install defaults never replace a saved binding); the v6 step fills them in.
+        if (s.bindings && (s.inputVersion || 0) < 6) for (const id of NEW30) if (!(id in s.bindings)) this.bindings[id] = null;
+        if (s.bindings && (s.inputVersion || 0) < 5) { // [3.0] was `< INPUT_VERSION` (= 5): pinned so a v5 save is not re-migrated
           // web-2.4 and older saves: the reload button becomes "tap = use door / reload, hold = reload" (if its hold slot
           // is free); every other binding keeps working as a press. New actions keep their defaults unless they clash.
           const r = this.bindings.reload;
@@ -147,15 +164,44 @@ export class Settings {
           // web-2.6: Y becomes Switch weapon. Clear paper holes leaves Y for D-pad down (when that is free; K still
           // works). Switch weapon takes Y if nothing else of yours is on it, else the first free of RB / D-pad left /
           // D-pad right / D-pad up / A, else stays unbound (bind it in Menu > Controls).
-          const used = (b, except) => (this.context.on && this.context.button === b) || ACTIONS.some(a => !a.group && a.id !== except && this.bindings[a.id]?.b === b);
+          const used = (b, except) => (this.context.on && this.context.button === b) || ACTIONS.some(a => !a.group && a.id !== except && !['jump', 'melee', 'backpack', 'crafting'].includes(a.id) && this.bindings[a.id]?.b === b); // [3.0] the v6 actions are not yet in a pre-v4 save: the v6 step below leaves them unbound if their button is taken
           const ch = this.bindings.clearHoles;
           if (ch && ch.b === 3) this.bindings.clearHoles = used(13, 'clearHoles') ? null : { b: 13, g: 'press' };
           const free = [3, 5, 14, 15, 12, 0].find(b => !used(b, 'switchWeapon'));
           this.bindings.switchWeapon = free == null ? null : { b: free, g: 'press' };
           this.migratedWeapon = true;
         }
+        if (s.bindings && (s.inputVersion || 0) < 6) {
+          // [3.0] v6 (controls FINAL v2): Change POV moves from View to D-pad up and the flashlight from D-pad up to View, but only for an
+          // UNTOUCHED default pair (a customised layout is left alone; a 2.7-era save without a flashlight binding just gets POV moved).
+          const pv = this.bindings.view, fl = this.bindings.flashlight, flSaved = s.bindings.flashlight;
+          const on12 = (this.context.on && this.context.button === 12) || ACTIONS.some(a => groupOf(a) === 'foot' && !['view', 'flashlight'].includes(a.id) && this.bindings[a.id]?.b === 12);
+          if (pv && pv.b === 8 && pv.g === 'press' && !on12) {
+            if (!flSaved) this.bindings.view = { b: 12, g: 'press' };
+            else if (fl && fl.b === 12 && fl.g === 'press') { this.bindings.view = { b: 12, g: 'press' }; this.bindings.flashlight = { b: 8, g: 'press' }; }
+          }
+          // [3.0] v6 vehicle group mirrors on foot: Camera View -> D-pad up only if it is still the 2.8 default and D-pad up is
+          // free while driving; then Headlights (new) fills View if free. A customised vehicle layout is left alone.
+          const vc = this.bindings.vCamera;
+          if (s.bindings.vCamera !== undefined && vc && vc.b === 8 && vc.g === 'press' && !ACTIONS.some(a => a.group === 'vehicle' && a.id !== 'vCamera' && a.id !== 'vLights' && this.bindings[a.id]?.b === 12)) this.bindings.vCamera = { b: 12, g: 'press' };
+          // [3.0] merge: a web-2.9 save had Headlights on D-pad up (its default). Once Camera sits there, an untouched 2.9 Headlights
+          // binding moves to View (free now: Camera left it), so the two never share a button. A customised one is left alone.
+          const vl = this.bindings.vLights;
+          if (vl && vl.b === 12 && vl.g === 'press' && this.bindings.vCamera?.b === 12 && !ACTIONS.some(a => a.group === 'vehicle' && a.id !== 'vLights' && this.bindings[a.id]?.b === 8)) this.bindings.vLights = { b: 8, g: 'press' };
+          // [3.0] v6: then fills in the new actions (Jump A, Melee R3 (hip-gated), Backpack D-pad right, Crafting stub D-pad left; pickup / drop
+          // are context groups) and only where that button + gesture is free in the same group (and not the context button).
+          // No existing binding is changed. A taken target leaves the new action unbound (Menu > Controls).
+          for (const a of ACTIONS) {
+            if (!NEW30.includes(a.id) || (a.id in s.bindings) || !a.def) continue;
+            const v = a.def, grp = groupOf(a);
+            const taken = (grp === 'foot' && this.context.on && this.context.button === v.b)
+              || ACTIONS.some(o => o.id !== a.id && same(o, a) && this.bindings[o.id] && this.bindings[o.id].b === v.b && clashes(this.bindings[o.id].g, v.g));
+            if (!taken) this.bindings[a.id] = { ...v };
+          }
+          this.migratedScav = true;
+        }
         this.dedupe();
-        if (this.migratedFrom || this.migratedInput || this.migratedWeapon || this.migratedTime) this.save(); // write the migrated settings once (the toast still shows this session)
+        if (this.migratedFrom || this.migratedInput || this.migratedWeapon || this.migratedScav || this.migratedTime) this.save(); // write the migrated settings once (the toast still shows this session)
       }
     } catch { /* ignore corrupt storage */ }
   }
@@ -176,8 +222,8 @@ export class Settings {
       const v = this.bindings[a.id];
       if (!v) continue;
       if (a.pressOnly && v.g !== 'press') v.g = 'press';
-      if ((!a.group && this.context.on && v.b === this.context.button) || kept.some(k => k.grp === groupOf(a) && k.b === v.b && clashes(k.g, v.g))) this.bindings[a.id] = null;
-      else kept.push({ ...v, grp: groupOf(a) });
+      if ((!a.group && this.context.on && v.b === this.context.button) || kept.some(k => same(k.a, a) && k.b === v.b && clashes(k.g, v.g))) this.bindings[a.id] = null;
+      else kept.push({ ...v, a });
     }
   }
 

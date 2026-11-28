@@ -1,0 +1,19 @@
+{
+  "format": "siege-ammo",
+  "version": "3.0",
+  "note": "[3.0] Ammo types. One type per gun (data/weapons.json ids). Magazine rounds come from data/weapons.json ammo.mag, the one magazine size ([3.0] merge with 2.9; drum mag from data/attachments.json); `reserve` is what the backpack carries. Reloading moves rounds reserve -> magazine, so a gun is never refilled for free (no more ammo-crate refill). A stack is one backpack slot (data/player/backpack.json). `pickup_rounds` is the [min, max] a single loot pick gives (uniform integer); the pickup is clamped to the room left in the backpack. `loaded_on_find` is the fraction of the magazine a found gun comes with. All numbers are tuning starting points.",
+  "types": [
+    { "id": "ammo_9mm", "label": "9 mm", "short": "9mm", "guns": ["pistol"], "stack": 51, "pickup_rounds": [8, 17], "cap_total": 153 },
+    { "id": "ammo_556", "label": "5.56 mm", "short": "5.56", "guns": ["rifle"], "stack": 60, "pickup_rounds": [10, 30], "cap_total": 180 },
+    { "id": "ammo_308", "label": ".308 Win", "short": ".308", "guns": ["sniper"], "stack": 15, "pickup_rounds": [3, 5], "cap_total": 30 },
+    { "id": "ammo_12g", "label": "12 gauge", "short": "12ga", "guns": ["shotgun"], "stack": 18, "pickup_rounds": [2, 6], "cap_total": 36 }
+  ],
+  "start": {
+    "note": "Pistol only. Every other gun starts empty and absent (weapons.json slots.start becomes [\"pistol\"]).",
+    "guns": ["pistol"],
+    "loaded": { "pistol": 17 },
+    "reserve": { "ammo_9mm": 17, "ammo_556": 0, "ammo_308": 0, "ammo_12g": 0 }
+  },
+  "loaded_on_find": [0.4, 1.0],
+  "duplicate_gun_gives": { "mags": 1, "note": "Finding a gun you already carry gives one magazine of its ammo instead." }
+}

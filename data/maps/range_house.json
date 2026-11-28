@@ -16,7 +16,10 @@
   "yaw_deg": 0,
   "note": "house local origin = back-left corner of the wall centerlines; local +z = front (door). Placed left of the shooting lanes."
  },
- "props_file": "data/props/props.json",
+ "props_file": [
+  "data/props/props.json",
+  "data/props/interior_props.json"
+ ],
  "materials": {
   "wall": {
    "color": [0.8, 0.8, 0.78],
@@ -565,6 +568,54 @@
    "prop": "chest_bench",
    "pos": [8.45, 0.0, 8.45],
    "yaw_deg": 0
+  },
+  {
+   "id": "kitchen_1",
+   "prop": "kitchen_counter",
+   "pos": [7.95, 0.3, 0.44],
+   "yaw_deg": 0
+  },
+  {
+   "id": "kitchen_2",
+   "prop": "kitchen_counter",
+   "pos": [9.2, 0.3, 0.44],
+   "yaw_deg": 0
+  },
+  {
+   "id": "kitchen_bin",
+   "prop": "trash_bin",
+   "pos": [10.05, 0.3, 0.3],
+   "yaw_deg": 0
+  },
+  {
+   "id": "living_shelf",
+   "prop": "shelf_unit",
+   "pos": [4.7, 0.3, 0.36],
+   "yaw_deg": 0
+  },
+  {
+   "id": "box_pantry",
+   "prop": "cardboard_box",
+   "pos": [10.45, 0.3, 4.55],
+   "yaw_deg": 20
+  },
+  {
+   "id": "crate_front",
+   "prop": "crate_small",
+   "pos": [4.0, 0.3, 4.65],
+   "yaw_deg": 0
+  },
+  {
+   "id": "cabinet_2",
+   "prop": "side_cabinet",
+   "pos": [6.0, 0.3, 0.35],
+   "yaw_deg": 0
+  },
+  {
+   "id": "chest_bedroom",
+   "prop": "chest_bench",
+   "pos": [0.75, 0.3, 3.62],
+   "yaw_deg": 180
   }
  ],
  "lights": [

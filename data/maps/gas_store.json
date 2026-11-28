@@ -18,7 +18,8 @@
  },
  "props_file": [
   "data/props/props.json",
-  "data/props/store_props.json"
+  "data/props/store_props.json",
+  "data/props/interior_props.json"
  ],
  "materials": {
   "block": {
@@ -320,7 +321,7 @@
   {
    "id": "counter",
    "prop": "store_counter",
-   "pos": [-3.2, 0.15, -0.4],
+   "pos": [-3.2, 0.15, -1.2],
    "yaw_deg": 0
   },
   {
@@ -345,6 +346,60 @@
    "id": "ceiling_light",
    "prop": "store_ceiling_light",
    "pos": [0.6, 3.15, 0.6],
+   "yaw_deg": 0
+  },
+  {
+   "id": "back_shelf_0",
+   "prop": "shelf_unit",
+   "pos": [-4.32, 0.15, -3.54],
+   "yaw_deg": 0
+  },
+  {
+   "id": "back_shelf_1",
+   "prop": "shelf_unit",
+   "pos": [-3.39, 0.15, -3.54],
+   "yaw_deg": 0
+  },
+  {
+   "id": "back_shelf_2",
+   "prop": "shelf_unit",
+   "pos": [-2.46, 0.15, -3.54],
+   "yaw_deg": 0
+  },
+  {
+   "id": "back_shelf_3",
+   "prop": "shelf_unit",
+   "pos": [-1.53, 0.15, -3.54],
+   "yaw_deg": 0
+  },
+  {
+   "id": "store_cabinet",
+   "prop": "storage_cabinet",
+   "pos": [-4.54, 0.15, 2.2],
+   "yaw_deg": 90
+  },
+  {
+   "id": "crate_front",
+   "prop": "crate_wood",
+   "pos": [4.37, 0.15, 3.47],
+   "yaw_deg": 0
+  },
+  {
+   "id": "crate_front_s",
+   "prop": "crate_small",
+   "pos": [3.7, 0.15, 3.5],
+   "yaw_deg": 90
+  },
+  {
+   "id": "drum_1",
+   "prop": "jerry_drum",
+   "pos": [-4.45, 0.15, 3.6],
+   "yaw_deg": 0
+  },
+  {
+   "id": "drum_2",
+   "prop": "jerry_drum",
+   "pos": [-4.05, 0.15, 3.6],
    "yaw_deg": 0
   }
  ],
