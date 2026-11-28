@@ -55,4 +55,4 @@ js/audio.js    WebAudio-synthesized sounds (no audio files)
 ## Run locally / redeploy
 
 - Local: `cd web-prototype && python3 -m http.server 8000`, open http://localhost:8000.
-- Redeploy the public copy: `tools/deploy_web.sh` (syncs `docs/models/specs.json`, pushes this folder to the public `tactical-game-web` repo, enables GitHub Pages). This private repo stays the source of truth; never edit the public repo directly.
+- Redeploy the public copy: `tools/deploy_web.sh` (syncs `docs/models/specs.json`, pushes this folder to the public `tactical-game-web` repo on `main` + `gh-pages`; Pages serves `gh-pages`). This private repo stays the source of truth; never edit the public repo directly.
