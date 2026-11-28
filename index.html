@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tactical Test">
+<meta name="theme-color" content="#11151a">
+<meta name="format-detection" content="telephone=no">
+<title>Tactical Game - Web Test</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="ui">
+  <div id="hud" class="hidden">
+    <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="dot"></i></div>
+    <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+    <div id="scopeOverlay"><div class="lens"><i class="h"></i><i class="v"></i><i class="c"></i></div></div>
+    <div id="topLeft">
+      <div id="padStatus"></div>
+      <div id="fps">-- fps</div>
+    </div>
+    <div id="topCenter"><span id="viewTag"></span></div>
+    <div id="toast"></div>
+    <div id="bottomLeft">
+      <div id="stance">STAND</div>
+      <div id="lean"></div>
+    </div>
+    <div id="bottomRight">
+      <div class="atts">
+        <div id="attScope" class="att on">2x SCOPE <b>ON</b><small>Y / 1</small></div>
+        <div id="attSil" class="att">SUPPRESSOR <b>OFF</b><small>D-pad ↑ / 2</small></div>
+      </div>
+      <div class="ammoRow"><span id="reloadTag">RELOADING</span><span id="ammo">30</span><span id="mag">/ 30</span></div>
+      <div class="wname">AR_Voxel_Rifle</div>
+    </div>
+  </div>
+
+  <div id="start" class="overlay">
+    <div class="panel">
+      <h1>TACTICAL GAME <span>web test</span></h1>
+      <p class="sub">Throwaway sandbox for movement + gunplay feel. Models load from the v2 JSON specs.</p>
+      <div id="loading">Loading…</div>
+      <button id="startBtn" disabled>TAP TO START</button>
+      <p id="startPad" class="padhint">🎮 Xbox controller: press any button to connect and start (Safari only sees a controller after a press)</p>
+      <p class="small">Menu (☰) or H = controls &amp; settings · Best in landscape · Share → Add to Home Screen for full screen</p>
+    </div>
+  </div>
+
+  <div id="help" class="overlay">
+    <div class="panel wide">
+      <h2>Controls</h2>
+      <div class="cols">
+        <table>
+          <tr><th colspan="2">🎮 Xbox controller</th></tr>
+          <tr><td>Left stick</td><td>Move</td></tr>
+          <tr><td>Right stick</td><td>Look</td></tr>
+          <tr><td>LT (hold)</td><td>Aim (ADS) - 2x with scope</td></tr>
+          <tr><td>RT</td><td>Fire</td></tr>
+          <tr><td>B</td><td>Crouch (toggle)</td></tr>
+          <tr><td>X</td><td>Reload</td></tr>
+          <tr><td>LS click</td><td>Lean left (toggle)</td></tr>
+          <tr><td>RS click</td><td>Lean right (toggle)</td></tr>
+          <tr><td>Y / D-pad →</td><td>Scope on/off</td></tr>
+          <tr><td>D-pad ↑ / ←</td><td>Suppressor on/off</td></tr>
+          <tr><td>D-pad ↓</td><td>Cycle look sensitivity</td></tr>
+          <tr><td>View (⧉)</td><td>3rd-person inspect</td></tr>
+          <tr><td>Menu (☰)</td><td>This screen</td></tr>
+          <tr><td>A</td><td>Unused (no jump)</td></tr>
+        </table>
+        <table>
+          <tr><th colspan="2">⌨️ Keyboard / mouse</th></tr>
+          <tr><td>WASD</td><td>Move · Shift sprint</td></tr>
+          <tr><td>Mouse</td><td>Look (click to lock)</td></tr>
+          <tr><td>LMB / RMB</td><td>Fire / Aim</td></tr>
+          <tr><td>R</td><td>Reload</td></tr>
+          <tr><td>C</td><td>Crouch</td></tr>
+          <tr><td>Q / E</td><td>Lean L / R</td></tr>
+          <tr><td>1 / 2</td><td>Scope / Suppressor</td></tr>
+          <tr><td>3</td><td>Cycle sensitivity</td></tr>
+          <tr><td>V</td><td>3rd-person inspect</td></tr>
+          <tr><td>H / Esc</td><td>This screen</td></tr>
+          <tr><th colspan="2">👆 Touch</th></tr>
+          <tr><td>Left side</td><td>Drag = move stick</td></tr>
+          <tr><td>Right side</td><td>Drag = look</td></tr>
+          <tr><td>Buttons</td><td>FIRE (hold, drag to aim), AIM (toggle), RELOAD, CROUCH, LEAN L/R, SCOPE, SUPP, 3RD, ?</td></tr>
+        </table>
+      </div>
+      <div class="settings">
+        <label>Controller look speed <input id="sensPad" type="range" min="0" max="4" step="1"> <span id="sensPadVal"></span></label>
+        <label>Mouse look <input id="sensMouse" type="range" min="0.2" max="3" step="0.05"></label>
+        <label>Touch look <input id="sensTouch" type="range" min="0.2" max="3" step="0.05"></label>
+        <label><input id="invertY" type="checkbox"> Invert Y</label>
+        <button id="fsBtn" class="ghost">Full screen</button>
+      </div>
+      <p class="small">Targets: steel plates (10/25/45/60 m), voxel dummies (7/15/30 m, headshot = instant), crates. They knock down and reset. Yellow posts every 10 m.</p>
+      <button id="helpClose">RESUME</button>
+    </div>
+  </div>
+
+  <div id="rotate" class="overlay"><div class="panel"><div class="big">⟳</div>Rotate your iPad to landscape</div></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

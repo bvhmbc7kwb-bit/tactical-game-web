@@ -1,0 +1,104 @@
+// First-person player: movement (walk/sprint/crouch), R6-style toggle lean, look, recoil, third-person inspect camera.
+import * as THREE from 'three';
+import { buildOperator } from './models.js';
+
+const D2R = Math.PI / 180;
+const lerp = THREE.MathUtils.lerp;
+const clamp = THREE.MathUtils.clamp;
+
+export class Player {
+  constructor({ scene, specs, tuning, aspect }) {
+    this.p = tuning.player; this.cam = tuning.camera; this.look = tuning.look;
+    this.pos = new THREE.Vector3(0, 0, 0);
+    this.vel = new THREE.Vector3();
+    this.yaw = 0; this.pitch = 0;
+    this.crouched = false; this.crouchT = 0;
+    this.lean = 0; this.leanTarget = 0; // -1 left, +1 right
+    this.sprinting = false; this.sprintT = 0;
+    this.moveFactor = 0; this.bob = 0;
+    this.thirdPerson = false;
+    this.zoom = 1; this.cameraFovDeg = this.cam.fov_vertical_deg;
+
+    this.eye = new THREE.PerspectiveCamera(this.cam.fov_vertical_deg, aspect, 0.01, 400);
+    this.eye.rotation.order = 'YXZ';
+    scene.add(this.eye);
+    this.tpCam = new THREE.PerspectiveCamera(this.cam.fov_vertical_deg, aspect, 0.05, 400);
+    this.tpCam.rotation.order = 'YXZ';
+
+    // Own body (Operator_Base in hold_rifle pose), shown only in third-person inspect view
+    this.body = buildOperator(specs, 'hold_rifle');
+    this.body.visible = false;
+    scene.add(this.body);
+    this.eyeSocketY = specs.models.Operator_Base.sockets.find(s => s.name === 'eye_camera').pos[1];
+  }
+
+  get camera() { return this.thirdPerson ? this.tpCam : this.eye; }
+
+  toggleCrouch() { this.crouched = !this.crouched; }
+  toggleLean(dir) { this.leanTarget = this.leanTarget === dir ? 0 : dir; } // R6: same side again = stand straight
+  addRecoil(pitch, yaw) { this.pitch = clamp(this.pitch + pitch, -1.45, 1.45); this.yaw -= yaw; }
+
+  setAspect(a) { this.eye.aspect = this.tpCam.aspect = a; this.eye.updateProjectionMatrix(); this.tpCam.updateProjectionMatrix(); }
+
+  update(dt, st, weapon) {
+    const p = this.p;
+    const aim = weapon.aim;
+    // Look (gamepad rate already scaled by dt; mouse/touch are deltas). Slower while aiming / scoped.
+    const lm = lerp(1, weapon.scopeOn ? this.look.scope_look_mult : this.look.ads_look_mult, aim);
+    this.yaw -= ((st.lookX || 0) + (st.gpLookX || 0)) * lm;
+    this.pitch = clamp(this.pitch - ((st.lookY || 0) + (st.gpLookY || 0)) * lm, -1.45, 1.45);
+
+    // Movement relative to yaw
+    this.sprinting = st.sprint && st.moveY > 0.5 && !this.crouched && aim < 0.1;
+    this.sprintT += ((this.sprinting ? 1 : 0) - this.sprintT) * Math.min(1, dt * 8);
+    if (this.sprinting && this.leanTarget) this.leanTarget = 0;
+    let speed = this.sprinting ? p.sprint_speed : p.walk_speed;
+    if (this.crouched) speed = Math.min(speed, p.crouch_speed);
+    if (aim > 0.5) speed = Math.min(speed, p.ads_speed);
+    const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+    const fwd = new THREE.Vector3(-sin, 0, -cos), right = new THREE.Vector3(cos, 0, -sin);
+    const want = new THREE.Vector3().addScaledVector(fwd, st.moveY * speed).addScaledVector(right, st.moveX * speed);
+    this.vel.lerp(want, Math.min(1, dt * p.accel));
+    this.pos.addScaledVector(this.vel, dt);
+    const L = p.map_half_size;
+    this.pos.x = clamp(this.pos.x, -L, L); this.pos.z = clamp(this.pos.z, -L, L);
+    const hs = Math.hypot(this.vel.x, this.vel.z);
+    this.moveFactor = clamp(hs / p.walk_speed, 0, 1);
+    this.bob += hs * dt * 2.2;
+
+    // Stance + lean smoothing
+    this.crouchT += ((this.crouched ? 1 : 0) - this.crouchT) * Math.min(1, dt / p.stance_lerp_s * 2);
+    this.lean += (this.leanTarget - this.lean) * Math.min(1, dt / p.lean_lerp_s * 2);
+    const eyeH = lerp(p.eye_height_stand, p.eye_height_crouch, this.crouchT);
+
+    // Eye camera: position + lean (offset sideways and slightly down, roll toward the lean)
+    const leanOff = this.lean * p.lean_offset_m;
+    this.eye.position.set(this.pos.x, eyeH - Math.abs(this.lean) * 0.05 + Math.abs(Math.cos(this.bob)) * 0.015 * this.moveFactor * (1 - aim), this.pos.z)
+      .addScaledVector(right, leanOff);
+    this.eye.rotation.set(this.pitch, this.yaw, -this.lean * p.lean_angle_deg * D2R);
+
+    // FOV: ADS zooms 1.25x (irons) or 2x (scope); zoom is applied to tan(fov/2)
+    const zt = weapon.scopeOn ? this.cam.ads_zoom_scope : this.cam.ads_zoom_iron;
+    const a = aim * aim * (3 - 2 * aim);
+    this.zoom = lerp(1, zt, a) * lerp(1, 0.94, this.sprintT);
+    const base = this.cam.fov_vertical_deg * D2R;
+    this.cameraFovDeg = 2 * Math.atan(Math.tan(base / 2) / this.zoom) / D2R;
+    this.eye.fov = this.cameraFovDeg; this.eye.updateProjectionMatrix();
+
+    // Third-person inspect camera + body
+    this.body.visible = this.thirdPerson;
+    if (this.thirdPerson) {
+      this.body.position.set(this.pos.x, 0, this.pos.z);
+      this.body.rotation.set(0, this.yaw + Math.PI, this.lean * 10 * D2R);
+      const s = lerp(1, eyeH / p.eye_height_stand, this.crouchT);
+      this.body.scale.set(1, s, 1);
+      const o = this.cam.third_person_offset;
+      const q = this.eye.quaternion;
+      this.tpCam.position.copy(this.eye.position).add(new THREE.Vector3(o[0], o[1], o[2]).applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(this.pitch * 0.6, this.yaw, 0, 'YXZ'))));
+      this.tpCam.position.y = Math.max(0.3, this.tpCam.position.y);
+      this.tpCam.quaternion.copy(q);
+      this.tpCam.rotation.z = 0;
+      this.tpCam.fov = this.cameraFovDeg; this.tpCam.updateProjectionMatrix();
+    }
+  }
+}

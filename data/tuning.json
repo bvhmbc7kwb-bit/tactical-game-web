@@ -1,0 +1,158 @@
+{
+  "_note": "Gameplay tuning for the web test. Units: meters, seconds, degrees. Same values can seed the Swift build later.",
+  "player": {
+    "eye_height_stand": 1.45,
+    "eye_height_crouch": 1.0,
+    "stance_lerp_s": 0.18,
+    "walk_speed": 3.0,
+    "sprint_speed": 5.2,
+    "crouch_speed": 1.6,
+    "ads_speed": 1.9,
+    "accel": 14.0,
+    "lean_angle_deg": 14,
+    "lean_offset_m": 0.32,
+    "lean_lerp_s": 0.14,
+    "map_half_size": 60
+  },
+  "camera": {
+    "fov_vertical_deg": 62,
+    "ads_zoom_iron": 1.25,
+    "ads_zoom_scope": 2.0,
+    "ads_time_s": 0.18,
+    "third_person_offset": [
+      0.9,
+      0.3,
+      3.4
+    ]
+  },
+  "look": {
+    "gamepad_yaw_deg_s": 200,
+    "gamepad_pitch_deg_s": 150,
+    "gamepad_deadzone": 0.15,
+    "gamepad_curve_exponent": 2.0,
+    "trigger_threshold": 0.3,
+    "ads_look_mult": 0.6,
+    "scope_look_mult": 0.4,
+    "mouse_rad_per_px": 0.0022,
+    "touch_rad_per_px": 0.0055,
+    "sensitivity_steps": [
+      0.5,
+      0.75,
+      1.0,
+      1.35,
+      1.75
+    ]
+  },
+  "weapon": {
+    "name": "AR_Voxel_Rifle",
+    "rpm": 750,
+    "mag_size": 30,
+    "reload_s": 2.2,
+    "reload_empty_s": 2.7,
+    "range_m": 200,
+    "spread_hip_deg": 1.6,
+    "spread_ads_deg": 0.15,
+    "spread_scope_deg": 0.06,
+    "spread_move_add_deg": 1.0,
+    "spread_per_shot_deg": 0.12,
+    "spread_max_add_deg": 1.5,
+    "spread_recover_deg_s": 4.0,
+    "crouch_spread_mult": 0.8,
+    "recoil_pitch_deg": 0.38,
+    "recoil_yaw_deg": 0.16,
+    "ads_recoil_mult": 0.7,
+    "viewmodel_hip": {
+      "pos": [
+        0.2,
+        -0.3,
+        -0.48
+      ],
+      "yaw_deg": -4
+    },
+    "viewmodel_ads_iron": {
+      "pos": [
+        0.0,
+        -0.235,
+        -0.5
+      ],
+      "yaw_deg": 0
+    },
+    "viewmodel_ads_scope": {
+      "pos": [
+        0.0,
+        -0.282,
+        -0.12
+      ],
+      "yaw_deg": 0
+    },
+    "viewmodel_note": "The spec pose hold_rifle (socket weapon_hold) is the third-person/body pose. First person uses this camera-space viewmodel offset so the rifle shows in the lower right; values are AR_Voxel_Rifle origin (grip) relative to the eye camera."
+  },
+  "attachments": {
+    "Voxel_Silencer": {
+      "flash_scale": 0.0,
+      "volume": 0.28
+    },
+    "Voxel_2xScope": {
+      "zoom": 2.0
+    }
+  },
+  "targets": {
+    "reset_s": 2.5,
+    "plates": [
+      [
+        -3,
+        10
+      ],
+      [
+        2.5,
+        25
+      ],
+      [
+        -1.5,
+        45
+      ],
+      [
+        6,
+        60
+      ]
+    ],
+    "dummies": [
+      [
+        1.5,
+        7
+      ],
+      [
+        -4.5,
+        15
+      ],
+      [
+        4,
+        30
+      ]
+    ],
+    "crates": [
+      [
+        -7,
+        12
+      ],
+      [
+        8,
+        20
+      ]
+    ],
+    "display_operators": [
+      {
+        "x": -3.2,
+        "dist": 5,
+        "yaw_deg": 0,
+        "pose": "stand"
+      },
+      {
+        "x": -1.9,
+        "dist": 5,
+        "yaw_deg": 0,
+        "pose": "hold_rifle"
+      }
+    ]
+  }
+}

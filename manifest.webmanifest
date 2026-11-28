@@ -1,0 +1,13 @@
+{
+  "name": "Tactical Game - Web Test",
+  "short_name": "Tactical Test",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#11151a",
+  "theme_color": "#11151a",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

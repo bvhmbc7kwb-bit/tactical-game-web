@@ -1,0 +1,54 @@
+// DOM HUD: crosshair, hit markers, ammo, attachment + stance indicators, scope overlay, toasts, fps.
+const $ = id => document.getElementById(id);
+
+export class Hud {
+  constructor() {
+    this.el = {
+      cross: $('crosshair'), hit: $('hitmarker'), ammo: $('ammo'), mag: $('mag'), reload: $('reloadTag'),
+      scope: $('attScope'), sil: $('attSil'), stance: $('stance'), lean: $('lean'), scopeOverlay: $('scopeOverlay'),
+      toast: $('toast'), pad: $('padStatus'), fps: $('fps'), view: $('viewTag'),
+    };
+    this.hitT = 0; this.toastT = 0; this.frames = 0; this.fpsT = 0; this.lastCross = -1;
+  }
+  setAmmo(n, max) {
+    this.el.ammo.textContent = n; this.el.mag.textContent = `/ ${max}`;
+    this.el.ammo.classList.toggle('low', n <= Math.ceil(max * 0.2));
+  }
+  setReloading(on) { this.el.reload.classList.toggle('show', on); if (!on) this.el.ammo.classList.remove('low'); }
+  setAttachments(scope, sil) {
+    this.el.scope.classList.toggle('on', scope); this.el.scope.querySelector('b').textContent = scope ? 'ON' : 'OFF';
+    this.el.sil.classList.toggle('on', sil); this.el.sil.querySelector('b').textContent = sil ? 'ON' : 'OFF';
+  }
+  setStance(crouched, leanTarget, third) {
+    this.el.stance.textContent = crouched ? 'CROUCH' : 'STAND';
+    this.el.lean.textContent = leanTarget < 0 ? '◀ LEAN L' : leanTarget > 0 ? 'LEAN R ▶' : '';
+    this.el.view.textContent = third ? '3RD PERSON (inspect)' : '';
+  }
+  setScoped(on) {
+    if (this.scoped === on) return;
+    this.scoped = on;
+    this.el.scopeOverlay.classList.toggle('show', on);
+    this.el.cross.classList.toggle('hidden', on);
+  }
+  /** Crosshair gap follows the real spread cone: px = tan(spread) / tan(fov/2) * (h/2). */
+  setCrosshair(spreadDeg, fovDeg, aim) {
+    const h = innerHeight;
+    const gap = Math.max(3, Math.tan(spreadDeg * Math.PI / 180) / Math.tan(fovDeg * Math.PI / 360) * h / 2);
+    const g = Math.round(gap);
+    if (g !== this.lastCross) { this.el.cross.style.setProperty('--gap', `${g}px`); this.lastCross = g; }
+    this.el.cross.style.opacity = aim > 0.6 ? 0.35 : 1;
+  }
+  hitMarker(head, killed) {
+    const c = this.el.hit;
+    c.className = 'show' + (head ? ' head' : '') + (killed ? ' kill' : '');
+    this.hitT = 0.18;
+  }
+  toast(msg, s = 1.4) { this.el.toast.textContent = msg; this.el.toast.classList.add('show'); this.toastT = s; }
+  setPad(text, ok) { this.el.pad.textContent = text; this.el.pad.classList.toggle('ok', !!ok); }
+  update(dt) {
+    if (this.hitT > 0) { this.hitT -= dt; if (this.hitT <= 0) this.el.hit.className = ''; }
+    if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) this.el.toast.classList.remove('show'); }
+    this.frames++; this.fpsT += dt;
+    if (this.fpsT >= 0.5) { this.el.fps.textContent = `${Math.round(this.frames / this.fpsT)} fps`; this.frames = 0; this.fpsT = 0; }
+  }
+}
