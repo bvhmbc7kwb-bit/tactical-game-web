@@ -2,20 +2,22 @@
 import * as THREE from 'three';
 import { buildRifleKit, handOnSocket, silencerLength } from './models.js';
 import { Tracers, Dust } from './effects.js';
+import { reportError } from './report.js';
 
 const D2R = Math.PI / 180;
 const lerp = THREE.MathUtils.lerp;
 
 export class Weapon {
-  constructor({ specs, tuning, camera, scene, sfx, targets, hud, input }) {
-    Object.assign(this, { specs, camera, scene, sfx, targets, hud, input });
+  constructor({ specs, tuning, camera, scene, sfx, targets, hud, input, settings }) {
+    Object.assign(this, { specs, camera, scene, sfx, targets, hud, input, settings });
     this.w = tuning.weapon; this.att = tuning.attachments;
     this.ammo = this.w.mag_size;
     this.reloadT = 0; this.reloadDur = 0; this.reloadPhase = -1;
     this.bloom = 0; this.kick = 0; this.flashT = 0;
-    this.scopeOn = true; this.silencerOn = false;
+    this.scopeOn = settings.scopeOn; this.silencerOn = settings.silencerOn;
     this.aim = 0; // 0 hip .. 1 ADS
     this.ray = new THREE.Raycaster();
+    this._dir = new THREE.Vector3(); this._origin = new THREE.Vector3(); this._hit = { object: null, point: new THREE.Vector3(), ground: false };
 
     // Viewmodel: rifle kit + hands on rifle sockets (arm blocks hidden, per v2 spec note)
     const kit = buildRifleKit(specs);
@@ -46,14 +48,25 @@ export class Weapon {
     this.applyAttachments();
   }
 
+  /** Attachments are switched in the menu only; this mirrors settings onto the models and HUD. */
   applyAttachments() {
+    this.scopeOn = this.settings.scopeOn; this.silencerOn = this.settings.silencerOn;
     this.kit.scope.visible = this.scopeOn;
     this.kit.silencer.visible = this.silencerOn;
     this.flash.position.x = this.silencerOn ? this.silLen : 0;
     this.hud.setAttachments(this.scopeOn, this.silencerOn);
   }
-  toggleScope() { this.scopeOn = !this.scopeOn; this.applyAttachments(); this.sfx.ui(); this.hud.toast(`2x scope ${this.scopeOn ? 'ON' : 'OFF'}`); }
-  toggleSilencer() { this.silencerOn = !this.silencerOn; this.applyAttachments(); this.sfx.ui(); this.hud.toast(`Suppressor ${this.silencerOn ? 'ON' : 'OFF'}`); }
+
+  /** Make every pooled effect visible so renderer.compile() builds all shader programs at load, not on the first shot. */
+  prewarm(renderer, camera) {
+    const was = this.flash.visible;
+    this.flash.visible = true; this.tracers.setAllVisible(true); this.dust.setAllVisible(true);
+    this.kit.scope.visible = true; this.kit.silencer.visible = true;
+    renderer.compile(this.scene, camera);
+    renderer.render(this.scene, camera);
+    this.flash.visible = was; this.tracers.setAllVisible(false); this.dust.setAllVisible(false);
+    this.applyAttachments();
+  }
 
   get reloading() { return this.reloadT > 0; }
 
@@ -149,23 +162,23 @@ export class Weapon {
     }
     this.kick = 1;
 
-    // Hitscan from the eye along the view direction, jittered inside the spread cone
+    // Hitscan from the eye along the view direction, jittered inside the spread cone (no per-shot allocations)
     const spread = this.spreadDeg(player) * D2R;
     const r = spread * Math.sqrt(Math.random()), th = Math.random() * Math.PI * 2;
-    const dir = new THREE.Vector3(Math.tan(r) * Math.cos(th), Math.tan(r) * Math.sin(th), -1).normalize();
-    const origin = new THREE.Vector3();
-    player.eye.getWorldPosition(origin);
-    dir.applyQuaternion(player.eye.getWorldQuaternion(new THREE.Quaternion()));
+    const dir = this._dir.set(Math.tan(r) * Math.cos(th), Math.tan(r) * Math.sin(th), -1).normalize();
+    const origin = this._origin.copy(player.eye.position);
+    dir.applyQuaternion(player.eye.quaternion);
     this.ray.set(origin, dir); this.ray.far = w.range_m;
-    const hits = this.ray.intersectObjects([...this.targets.hitMeshes, player.ground], false);
-    const h = hits.find(x => x.object.visible && (x.object === player.ground || !x.object.userData.target?.down));
+    const h = this.targets.raycast(this.ray, w.range_m, this._hit);
     if (h) {
-      if (h.object !== player.ground) {
-        const res = this.targets.hit(h.object, 34, h.point, dir);
-        if (res) {
-          this.hud.hitMarker(res.head, res.killed);
-          if (res.kind === 'plate') this.sfx.steel(); else this.sfx.hit(res.head);
-        }
+      if (!h.ground) {
+        try { // a bad target can never kill the loop
+          const res = this.targets.hit(h.object, 34, h.point, dir);
+          if (res) {
+            this.hud.hitMarker(res.head, res.killed);
+            if (res.kind === 'plate') this.sfx.steel(); else this.sfx.hit(res.head);
+          }
+        } catch (e) { reportError('hit', e); }
       } else this.dust.mark(h.point);
     }
     // Tracer: from just ahead of the muzzle to the impact (or 120 m out on a miss)

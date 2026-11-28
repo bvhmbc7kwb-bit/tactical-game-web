@@ -2,17 +2,15 @@
 // Hidden automatically while a controller or keyboard is the active input.
 
 const BUTTONS = [
-  // id, label, action ('hold:fire' | 'toggle:aim' | one-shot action), css grid area
+  // id, label, action ('hold:fire' | 'toggle:<state>' latched on-screen toggle | one-shot action)
   ['fire', 'FIRE', 'hold:fire'],
   ['aim', 'AIM', 'toggle:aim'],
   ['reload', 'RELOAD', 'reload'],
-  ['crouch', 'CROUCH', 'crouch'],
-  ['leanL', 'LEAN L', 'leanL'],
-  ['leanR', 'LEAN R', 'leanR'],
-  ['scope', 'SCOPE', 'scope'],
-  ['silencer', 'SUPP', 'silencer'],
-  ['view', '3RD', 'view'],
+  ['crouch', 'CROUCH', 'toggle:crouch'],
+  ['leanL', 'LEAN L', 'toggle:leanL'],
+  ['leanR', 'LEAN R', 'toggle:leanR'],
   ['sprint', 'SPRINT', 'toggle:sprint'],
+  ['view', '3RD', 'view'],
   ['menu', '☰ MENU', 'menu'],
 ];
 
@@ -92,10 +90,11 @@ export function setupTouch(input, root) {
       if (action === 'hold:fire') {
         t.fire = true; input.queuedFire = true;
         for (const tc of e.changedTouches) lookTouches.set(tc.identifier, [tc.clientX, tc.clientY]);
-      } else if (action === 'toggle:aim') {
-        t.aim = !t.aim; el.classList.toggle('active', t.aim);
-      } else if (action === 'toggle:sprint') {
-        t.sprint = !t.sprint; el.classList.toggle('active', t.sprint);
+      } else if (action.startsWith('toggle:')) {
+        const k = action.slice(7);
+        t[k] = !t[k]; el.classList.toggle('active', t[k]);
+        const other = k === 'leanL' ? 'leanR' : k === 'leanR' ? 'leanL' : null; // leaning one way replaces the other
+        if (other && t[k]) { t[other] = false; layer.querySelector(`#tb-${other}`)?.classList.remove('active'); }
       } else input.queued.add(action);
     }, { passive: false });
     const up = e => {
@@ -109,6 +108,6 @@ export function setupTouch(input, root) {
   return {
     show(on) { layer.classList.toggle('hidden', !on); if (!on) { t.fire = false; t.moveX = t.moveY = 0; } },
     setActive(id, on) { layer.querySelector(`#tb-${id}`)?.classList.toggle('active', !!on); },
-    clearAim() { t.aim = false; t.sprint = false; for (const id of ['aim', 'sprint']) layer.querySelector(`#tb-${id}`)?.classList.remove('active'); },
+    clearAim() { for (const k of ['aim', 'sprint']) { t[k] = false; layer.querySelector(`#tb-${k}`)?.classList.remove('active'); } },
   };
 }

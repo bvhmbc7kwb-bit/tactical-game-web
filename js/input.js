@@ -4,21 +4,20 @@
 //   aim, fire, fireTap (a press that may be shorter than one frame), sprint (held),
 //   pressed:Set of one-shot actions, pad:{down,strong,ly} for the menu.
 
-import { ACTIONS, BUTTON_COUNT, MENU_BUTTON, TRIGGERS } from './bindings.js';
+import { ACTIONS, BUTTON_COUNT, MENU_BUTTON, TRIGGERS, MODEABLE } from './bindings.js';
 
-const KEY_ACTIONS = {
-  KeyR: 'reload', KeyC: 'crouch', ControlLeft: 'crouch', KeyQ: 'leanL', KeyE: 'leanR',
-  Digit1: 'scope', Digit2: 'silencer', KeyV: 'view', KeyH: 'menu', Escape: 'menuEsc',
-};
+const KEY_ACTIONS = { KeyR: 'reload', KeyV: 'view', KeyH: 'menu', Escape: 'menuEsc' };
 const MENU_ONLY = new Set(['menu', 'menuEsc']);
 
 export class Input {
   constructor(tuning, settings) {
     this.t = tuning.look;
     this.settings = settings;
-    this.keys = new Set();
+    this.keys = new Set(); this.keyTaps = new Set();
     this.mouse = { dx: 0, dy: 0, fire: false, aim: false };
-    this.touch = { moveX: 0, moveY: 0, dx: 0, dy: 0, fire: false, aim: false, sprint: false };
+    // touch aim/sprint/crouch/lean are latched on-screen toggles (always toggles, whatever the Hold/Toggle setting)
+    this.touch = { moveX: 0, moveY: 0, dx: 0, dy: 0, fire: false, aim: false, sprint: false, crouch: false, leanL: false, leanR: false };
+    this.rawPrev = {}; this.tog = {}; this.lastRumble = 0;
     this.queued = new Set();
     this.queuedFire = false;
     this.prev = new Array(BUTTON_COUNT).fill(false);
@@ -31,7 +30,7 @@ export class Input {
 
     addEventListener('keydown', e => {
       if (e.repeat) return;
-      this.keys.add(e.code);
+      this.keys.add(e.code); this.keyTaps.add(e.code); // keyTaps: a press shorter than one frame still registers
       if (KEY_ACTIONS[e.code]) this.queued.add(KEY_ACTIONS[e.code]);
       this.setSource('keyboard');
       if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault();
@@ -106,9 +105,9 @@ export class Input {
     const out = { pressed: new Set(), hold: {}, any: anyBtn, pad: { down, strong } };
     for (const a of ACTIONS) {
       const idx = this.settings.bindings[a.id];
-      if (idx == null) continue;
-      if (a.mode === 'hold') { out.hold[a.id] = down[idx]; if (down[idx] && !this.prev[idx] && a.id === 'fire') out.fireEdge = true; }
-      else if (down[idx] && !this.prev[idx]) out.pressed.add(a.id);
+      if (idx == null) { out.hold[a.id] = false; continue; }
+      if (a.mode === 'tap' && !MODEABLE.includes(a.id)) { if (down[idx] && !this.prev[idx]) out.pressed.add(a.id); }
+      else { out.hold[a.id] = down[idx]; if (a.id === 'fire' && down[idx] && !this.prev[idx]) out.fireEdge = true; }
     }
     if (down[MENU_BUTTON] && !this.prev[MENU_BUTTON]) out.pressed.add('menu');
     this.prev = down;
@@ -130,21 +129,23 @@ export class Input {
     const inv = S.invertY ? -1 : 1;
 
     // Keyboard / mouse
-    const k = c => this.keys.has(c);
+    const k = c => this.keys.has(c) || this.keyTaps.has(c);
     s.moveX += (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
     s.moveY += (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0);
-    s.sprint = k('ShiftLeft') || k('ShiftRight');
+    const raw = { sprint: k('ShiftLeft') || k('ShiftRight'), crouch: k('KeyC') || k('ControlLeft'), leanL: k('KeyQ'), leanR: k('KeyE'), aim: this.mouse.aim };
     const mr = this.t.mouse_rad_per_px;
     s.lookX += this.mouse.dx * mr * S.sensX; s.lookY += this.mouse.dy * mr * S.sensY * inv;
     this.mouse.dx = this.mouse.dy = 0;
-    s.fire ||= this.mouse.fire; s.aim ||= this.mouse.aim;
+    s.fire ||= this.mouse.fire;
+
+    this.keyTaps.clear();
 
     // Touch
     const tr = this.t.touch_rad_per_px;
     s.moveX += this.touch.moveX; s.moveY += this.touch.moveY;
     s.lookX += this.touch.dx * tr * S.sensX; s.lookY += this.touch.dy * tr * S.sensY * inv;
     this.touch.dx = this.touch.dy = 0;
-    s.fire ||= this.touch.fire; s.aim ||= this.touch.aim; s.sprint ||= this.touch.sprint;
+    s.fire ||= this.touch.fire;
 
     // A press that came and went between frames still counts as one tap
     if (this.queuedFire) { s.fireTap = true; this.queuedFire = false; }
@@ -158,20 +159,40 @@ export class Input {
       s.moveX += g.moveX; s.moveY += g.moveY;
       s.gpLookX = g.lookX * this.t.gamepad_yaw_deg_s * S.sensX * (Math.PI / 180) * dt;
       s.gpLookY = g.lookY * this.t.gamepad_pitch_deg_s * S.sensY * (Math.PI / 180) * dt * inv;
-      s.fire ||= !!g.hold.fire; s.aim ||= !!g.hold.aim; s.sprint ||= !!g.hold.sprint;
+      s.fire ||= !!g.hold.fire;
+      for (const id of MODEABLE) raw[id] ||= !!g.hold[id];
       if (g.fireEdge) s.fireTap = true;
       for (const a of g.pressed) s.pressed.add(a);
+    }
+    // Hold vs Toggle per action (settings.modes). While the menu is open nothing flips, so menu presses (e.g. B = back) can't toggle crouch.
+    for (const id of MODEABLE) {
+      const down = !!raw[id], edge = down && !this.rawPrev[id];
+      this.rawPrev[id] = down;
+      let active;
+      if (this.settings.modes[id] === 'toggle') {
+        if (edge && this.enabled) {
+          this.tog[id] = !this.tog[id];
+          if (this.tog[id] && id === 'leanL') this.tog.leanR = false;   // R6: leaning the other way replaces the lean
+          if (this.tog[id] && id === 'leanR') this.tog.leanL = false;
+        }
+        active = !!this.tog[id];
+      } else { this.tog[id] = false; active = down; }
+      s[id] = active || !!this.touch[id];
     }
     const m = Math.hypot(s.moveX, s.moveY);
     if (m > 1) { s.moveX /= m; s.moveY /= m; }
     if (!this.enabled) { // menu open: gameplay input is paused, only menu keys pass
-      s.fire = s.aim = s.sprint = s.fireTap = false; s.moveX = s.moveY = s.lookX = s.lookY = s.gpLookX = s.gpLookY = 0;
+      s.fire = s.aim = s.sprint = s.fireTap = false; s.crouch = s.leanL = s.leanR = false; s.moveX = s.moveY = s.lookX = s.lookY = s.gpLookX = s.gpLookY = 0;
       for (const a of [...s.pressed]) if (!MENU_ONLY.has(a)) s.pressed.delete(a);
     }
     return s;
   }
 
-  rumble(strength = 0.25, ms = 40) {
+  rumble(strength = 0.25, ms = 90) {
+    if (!this.settings.vibration) return;
+    const now = performance.now();
+    if (now - this.lastRumble < 130) return; // never hammer the haptics engine at full-auto rates
+    this.lastRumble = now;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const gp = this.gamepadIndex != null ? pads[this.gamepadIndex] : null;
     try { gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }); } catch {}

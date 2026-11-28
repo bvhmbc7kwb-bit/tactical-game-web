@@ -20,6 +20,8 @@ export class Player {
     this.thirdPerson = false;
     this.zoom = 1; this.cameraFovDeg = this.cam.fov_vertical_deg;
 
+    this._fwd = new THREE.Vector3(); this._right = new THREE.Vector3(); this._want = new THREE.Vector3();
+    this._off = new THREE.Vector3(); this._qy = new THREE.Quaternion(); this._eu = new THREE.Euler(0, 0, 0, 'YXZ');
     this.eye = new THREE.PerspectiveCamera(this.cam.fov_vertical_deg, aspect, 0.01, 400);
     this.eye.rotation.order = 'YXZ';
     scene.add(this.eye);
@@ -35,8 +37,6 @@ export class Player {
 
   get camera() { return this.thirdPerson ? this.tpCam : this.eye; }
 
-  toggleCrouch() { this.crouched = !this.crouched; }
-  toggleLean(dir) { this.leanTarget = this.leanTarget === dir ? 0 : dir; } // R6: same side again = stand straight
   addRecoil(pitch, yaw) { this.pitch = clamp(this.pitch + pitch, -1.45, 1.45); this.yaw -= yaw; }
 
   setAspect(a) { this.eye.aspect = this.tpCam.aspect = a; this.eye.updateProjectionMatrix(); this.tpCam.updateProjectionMatrix(); }
@@ -44,6 +44,8 @@ export class Player {
   update(dt, st, weapon) {
     const p = this.p;
     const aim = weapon.aim;
+    // Stance comes straight from input (already resolved as Hold or Toggle per the menu setting)
+    this.crouched = !!st.crouch;
     // Look (gamepad rate already scaled by dt; mouse/touch are deltas). Slower while aiming / scoped.
     // ADS look speed = adsMult setting, divided by zoom^k so the 2x scope slows the view on its own.
     const sa = aim * aim * (3 - 2 * aim);
@@ -54,13 +56,13 @@ export class Player {
     // Movement relative to yaw
     this.sprinting = st.sprint && st.moveY > 0.5 && !this.crouched && !st.aim && !st.fire && !weapon.reloading;
     this.sprintT += ((this.sprinting ? 1 : 0) - this.sprintT) * Math.min(1, dt * 8);
-    if (this.sprinting && this.leanTarget) this.leanTarget = 0;
+    this.leanTarget = this.sprinting ? 0 : (st.leanL && !st.leanR ? -1 : st.leanR && !st.leanL ? 1 : 0);
     let speed = this.sprinting ? p.sprint_speed : p.walk_speed;
     if (this.crouched) speed = Math.min(speed, p.crouch_speed);
     if (aim > 0.5) speed = Math.min(speed, p.ads_speed);
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
-    const fwd = new THREE.Vector3(-sin, 0, -cos), right = new THREE.Vector3(cos, 0, -sin);
-    const want = new THREE.Vector3().addScaledVector(fwd, st.moveY * speed).addScaledVector(right, st.moveX * speed);
+    const fwd = this._fwd.set(-sin, 0, -cos), right = this._right.set(cos, 0, -sin);
+    const want = this._want.set(0, 0, 0).addScaledVector(fwd, st.moveY * speed).addScaledVector(right, st.moveX * speed);
     this.vel.lerp(want, Math.min(1, dt * p.accel));
     this.pos.addScaledVector(this.vel, dt);
     const L = p.map_half_size;
@@ -97,7 +99,8 @@ export class Player {
       this.body.scale.set(1, s, 1);
       const o = this.cam.third_person_offset;
       const q = this.eye.quaternion;
-      this.tpCam.position.copy(this.eye.position).add(new THREE.Vector3(o[0], o[1], o[2]).applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(this.pitch * 0.6, this.yaw, 0, 'YXZ'))));
+      this._qy.setFromEuler(this._eu.set(this.pitch * 0.6, this.yaw, 0, 'YXZ'));
+      this.tpCam.position.copy(this.eye.position).add(this._off.set(o[0], o[1], o[2]).applyQuaternion(this._qy));
       this.tpCam.position.y = Math.max(0.3, this.tpCam.position.y);
       this.tpCam.quaternion.copy(q);
       this.tpCam.rotation.z = 0;

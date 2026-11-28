@@ -10,11 +10,26 @@
 <meta name="theme-color" content="#11151a">
 <meta name="format-detection" content="telephone=no">
 <title>Tactical Game - Web Test</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest?v=web-2.1">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<link rel="stylesheet" href="style.css">
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<link rel="stylesheet" href="style.css?v=web-2.1">
+<script type="importmap">{ "imports": {
+    "three": "./vendor/three.module.min.js?v=web-2.1",
+    "./js/models.js": "./js/models.js?v=web-2.1",
+    "./js/input.js": "./js/input.js?v=web-2.1",
+    "./js/touch.js": "./js/touch.js?v=web-2.1",
+    "./js/player.js": "./js/player.js?v=web-2.1",
+    "./js/weapon.js": "./js/weapon.js?v=web-2.1",
+    "./js/targets.js": "./js/targets.js?v=web-2.1",
+    "./js/hud.js": "./js/hud.js?v=web-2.1",
+    "./js/audio.js": "./js/audio.js?v=web-2.1",
+    "./js/bindings.js": "./js/bindings.js?v=web-2.1",
+    "./js/menu.js": "./js/menu.js?v=web-2.1",
+    "./js/effects.js": "./js/effects.js?v=web-2.1",
+    "./js/version.js": "./js/version.js?v=web-2.1",
+    "./js/report.js": "./js/report.js?v=web-2.1"
+  } }</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -37,8 +52,8 @@
     </div>
     <div id="bottomRight">
       <div class="atts">
-        <div id="attScope" class="att on">2x SCOPE <b>ON</b><small id="attScopeKey">Y / 1</small></div>
-        <div id="attSil" class="att">SUPPRESSOR <b>OFF</b><small id="attSilKey">D-pad ↑ / 2</small></div>
+        <div id="attScope" class="att on">2x SCOPE <b>ON</b></div>
+        <div id="attSil" class="att">SUPPRESSOR <b>OFF</b></div>
       </div>
       <div class="ammoRow"><span id="reloadTag">RELOADING</span><span id="ammo">30</span><span id="mag">/ 30</span></div>
       <div class="wname">AR_Voxel_Rifle</div>
@@ -59,9 +74,11 @@
 
   <div id="menu" class="overlay"></div>
 
+  <div id="gfxLost" class="overlay"><div class="panel"><div class="big">⚠</div><p id="gfxMsg">Graphics were reset by iPadOS (it ran low on memory). Recovering…</p><button id="gfxReload" class="mbtn" style="display:none">Reload page</button></div></div>
+
   <div id="rotate" class="overlay"><div class="panel"><div class="big">⟳</div>Rotate your iPad to landscape</div></div>
 </div>
 
-<script type="module" src="js/main.js?v=web-2.0"></script>
+<script type="module" src="js/main.js?v=web-2.1"></script>
 </body>
 </html>

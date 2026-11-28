@@ -8,6 +8,7 @@ const FLASH_S = 0.08;
 class Target {
   constructor(kind, root, pivot, meshes, hp) {
     this.kind = kind; this.root = root; this.pivot = pivot; this.meshes = meshes;
+    this.sphere = new THREE.Sphere(); // cheap broad-phase for the hitscan ray
     this.maxHp = hp; this.hp = hp; this.down = false; this.downT = 0; this.flash = 0; this.fall = 0;
     for (const m of meshes) { m.userData.target = this; m.userData.baseEmissive = m.material.emissive.clone(); }
   }
@@ -23,7 +24,32 @@ export class Targets {
     this.addDistanceMarkers();
   }
 
-  register(t) { this.list.push(t); this.hitMeshes.push(...t.meshes); }
+  register(t, cy, r) {
+    t.sphere.set(new THREE.Vector3(t.root.position.x, cy, t.root.position.z), r);
+    this.list.push(t); this.hitMeshes.push(...t.meshes);
+  }
+
+  /**
+   * Nearest hit along `raycaster` among standing targets, or the ground (analytic - no 400 m plane raycast).
+   * Fills and returns `out` ({ object, point, ground }) or null. Broad-phase sphere test first, so only
+   * the few meshes near the ray are tested.
+   */
+  raycast(raycaster, far, out) {
+    let best = null, bestD = far;
+    for (const t of this.list) {
+      if (t.down || !raycaster.ray.intersectsSphere(t.sphere)) continue;
+      const hits = raycaster.intersectObjects(t.meshes, false);
+      if (hits.length && hits[0].distance < bestD) { best = hits[0]; bestD = best.distance; }
+    }
+    const o = raycaster.ray.origin, d = raycaster.ray.direction;
+    if (d.y < -1e-6) {
+      const gd = -o.y / d.y;
+      if (gd > 0 && gd < bestD) { out.object = null; out.ground = true; raycaster.ray.at(gd, out.point); return out; }
+    }
+    if (!best) return null;
+    out.object = best.object; out.ground = false; out.point.copy(best.point);
+    return out;
+  }
 
   addPlate(x, z) {
     const root = new THREE.Group(); root.position.set(x, 0, z);
@@ -36,7 +62,7 @@ export class Targets {
     bull.scale.set(0.14, 0.14, 0.01); bull.position.set(0, 0.3, 0.025); pivot.add(bull);
     bull.userData.bull = true;
     this.scene.add(root);
-    this.register(new Target('plate', root, pivot, [plate, bull], 1));
+    this.register(new Target('plate', root, pivot, [plate, bull], 1), 1.3, 0.9);
   }
 
   addDummy(x, z) {
@@ -47,7 +73,7 @@ export class Targets {
     this.scene.add(root);
     const meshes = Object.values(op.userData.parts);
     for (const m of meshes) m.userData.head = /^(head|hair|eye|pupil)/.test(m.name);
-    this.register(new Target('dummy', root, pivot, meshes, 100));
+    this.register(new Target('dummy', root, pivot, meshes, 100), 0.9, 1.2);
   }
 
   addCrate(x, z) {
@@ -61,7 +87,7 @@ export class Targets {
       c.scale.setScalar(0.6); c.position.set(px, py, 0); pivot.add(c); meshes.push(c);
     }
     this.scene.add(root);
-    this.register(new Target('crate', root, pivot, meshes, 4));
+    this.register(new Target('crate', root, pivot, meshes, 4), 0.7, 1.1);
   }
 
   addDistanceMarkers() {

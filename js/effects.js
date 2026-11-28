@@ -16,6 +16,7 @@ export class Tracers {
       this.pool.push({ m, start: new THREE.Vector3(), dir: new THREE.Vector3(), len: 0, age: 0, live: false });
     }
   }
+  setAllVisible(v) { for (const t of this.pool) { t.m.visible = v; if (v) { t.m.scale.set(0.012, 0.012, 1); t.m.position.set(0, 1, -2); } } }
   spawn(from, to) {
     const t = this.pool[this.idx++ % this.pool.length];
     t.start.copy(from); t.dir.subVectors(to, from); t.len = t.dir.length();
@@ -46,5 +47,6 @@ export class Dust {
     const mat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
     for (let i = 0; i < size; i++) { const m = new THREE.Mesh(CUBE, mat); m.scale.setScalar(0.05); m.visible = false; scene.add(m); this.pool.push(m); }
   }
+  setAllVisible(v) { for (const m of this.pool) { m.visible = v; if (v) m.position.set(0, 0.05, -3); } }
   mark(point) { const m = this.pool[this.idx++ % this.pool.length]; m.position.copy(point); m.visible = true; }
 }

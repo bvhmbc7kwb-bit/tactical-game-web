@@ -1,7 +1,7 @@
 // Menu: live control bindings with press-to-bind remapping, sensitivity sliders, reset.
 // Fully usable with the Xbox controller (D-pad / left stick move focus, A select, B back, X clear,
 // left/right adjust sliders) and with touch. While open, gameplay input is paused (see main.js).
-import { ACTIONS, BUTTON_NAMES, BUTTON_COUNT, MENU_BUTTON, SLIDERS } from './bindings.js';
+import { ACTIONS, BUTTON_NAMES, BUTTON_COUNT, MENU_BUTTON, SLIDERS, TOGGLES, MODEABLE } from './bindings.js';
 import { BUILD } from './version.js';
 
 const LISTEN_SECONDS = 8;
@@ -21,6 +21,7 @@ export class Menu {
       <div class="row bind" data-nav data-action="${a.id}" tabindex="-1">
         <span class="lbl">${a.label}</span>
         <span class="alt">${a.key}</span>
+        ${MODEABLE.includes(a.id) ? '<b class="mode" data-mode title="Hold or Toggle">HOLD</b>' : `<b class="mode fixed">${a.mode === 'hold' ? 'HOLD' : 'TAP'}</b>`}
         <b class="btn" data-binding></b>
         <button class="clr" data-clear title="Clear binding" aria-label="Clear ${a.label} binding">✕</button>
       </div>`).join('');
@@ -30,13 +31,15 @@ export class Menu {
         <input type="range" min="${sl.min}" max="${sl.max}" step="${sl.step}">
         <span class="val"></span>
       </div>`).join('');
+    const toggleRow = t => `
+      <div class="row toggle" data-nav data-key="${t.key}" tabindex="-1"><span class="lbl">${t.label}</span><b class="btn" data-tval></b></div>`;
     this.root.innerHTML = `
       <div class="panel wide menu">
         <div class="mhead"><h2>Menu</h2><span class="ver">${BUILD}</span></div>
-        <p class="navhint">🎮 D-pad / left stick: move · <b>A</b> select · <b>X</b> clear binding · <b>B</b> or <b>Menu</b>: back · ◀ ▶ adjust sliders &nbsp;|&nbsp; touch: tap a row to rebind it</p>
+        <p class="navhint">🎮 D-pad / left stick: move · <b>A</b> select · <b>X</b> clear binding · <b>B</b> or <b>Menu</b>: back · ◀ ▶ adjust sliders / hold-toggle &nbsp;|&nbsp; touch: tap a row to rebind it</p>
         <div class="mcols">
           <section>
-            <h3>Controller bindings <small>(tap / A on a row, then press the new button)</small></h3>
+            <h3>Controller bindings <small>(A / tap row = rebind · ◀ ▶ or tap HOLD/TOGGLE chip = hold vs toggle)</small></h3>
             ${rows}
             <div class="row fixed"><span class="lbl">Menu</span><span class="alt">H / Esc</span><b class="btn">Menu</b><span class="lock">fixed</span></div>
             <div class="row fixed"><span class="lbl">Move / Look</span><span class="alt">WASD / mouse</span><b class="btn">L / R stick</b><span class="lock">fixed</span></div>
@@ -44,11 +47,13 @@ export class Menu {
           <section>
             <h3>Look &amp; aim</h3>
             ${sliders}
-            <div class="row toggle" data-nav data-key="invertY" tabindex="-1"><span class="lbl">Invert look Y</span><b class="btn" data-invert></b></div>
+            ${TOGGLES.filter(t => t.section === 'opt').map(toggleRow).join('')}
+            <h3>Attachments <small>(only switched here)</small></h3>
+            ${TOGGLES.filter(t => t.section === 'att').map(toggleRow).join('')}
             <p class="small">ADS speed = ADS multiplier ÷ zoom, so the 2x scope automatically turns slower than the iron sights. Saved on this device.</p>
             <h3>Keyboard &amp; touch</h3>
-            <p class="small"><b>Keyboard:</b> WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · C crouch · Q/E lean · 1 scope · 2 suppressor · V inspect · H/Esc menu.<br>
-            <b>Touch:</b> drag left side = move, right side = look; buttons FIRE (hold; drag to look), AIM, SPRINT, RELOAD, CROUCH, LEAN L/R, SCOPE, SUPP, 3RD, ☰ MENU.</p>
+            <p class="small"><b>Keyboard:</b> WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · C crouch · Q/E lean · V inspect · H/Esc menu. Hold/Toggle applies to keys, mouse and controller.<br>
+            <b>Touch:</b> drag left side = move, right side = look; buttons FIRE (hold; drag to look), RELOAD and 3RD (taps); AIM, SPRINT, CROUCH, LEAN L/R and ☰ MENU. On touch, AIM/SPRINT/CROUCH/LEAN are always on-screen toggles. Scope and suppressor are in this menu.</p>
           </section>
         </div>
         <div id="mStatus" class="status"></div>
@@ -70,6 +75,7 @@ export class Menu {
       const row = e.target.closest('[data-nav]');
       if (!row) return;
       this.focus(this.navs.indexOf(row), false);
+      if (e.target.closest('[data-mode]')) { e.stopPropagation(); this.flipMode(row.dataset.action); return; }
       if (e.target.closest('[data-clear]')) { e.stopPropagation(); this.clearAction(row.dataset.action); return; }
       if (e.target.matches('input[type=range]')) return;
       this.activate(row);
@@ -95,7 +101,22 @@ export class Menu {
       if (document.activeElement !== inp) inp.value = S[k];
       row.querySelector('.val').textContent = `${(+S[k]).toFixed(2)}x`;
     }
-    this.root.querySelector('[data-invert]').textContent = S.invertY ? 'ON' : 'OFF';
+    for (const row of this.root.querySelectorAll('.bind')) {
+      const chip = row.querySelector('[data-mode]');
+      if (chip) { const m = S.modes[row.dataset.action]; chip.textContent = m === 'toggle' ? 'TOGGLE' : 'HOLD'; chip.classList.toggle('tg', m === 'toggle'); }
+    }
+    for (const row of this.root.querySelectorAll('.row.toggle')) {
+      const on = !!S[row.dataset.key], b = row.querySelector('[data-tval]');
+      b.textContent = on ? 'ON' : 'OFF'; b.classList.toggle('unbound', !on);
+    }
+  }
+
+  flipMode(actionId) {
+    if (!MODEABLE.includes(actionId)) return;
+    const m = this.settings.modes[actionId] === 'hold' ? 'toggle' : 'hold';
+    this.settings.setMode(actionId, m);
+    this.say(`${ACTIONS.find(a => a.id === actionId).label}: ${m === 'toggle' ? 'Toggle (press to switch on/off)' : 'Hold (active while held)'}.`);
+    this.sfx.ui();
   }
 
   say(msg) { this.status.textContent = msg; }
@@ -155,10 +176,10 @@ export class Menu {
 
   activate(row) {
     if (row.dataset.action) this.startListen(row.dataset.action);
-    else if (row.dataset.key === 'invertY') this.settings.set('invertY', !this.settings.invertY);
+    else if (row.classList.contains('toggle')) this.settings.set(row.dataset.key, !this.settings[row.dataset.key]);
     else if (row.id === 'mResume') this.close();
     else if (row.id === 'mReset') {
-      if (this.resetArmed > 0) { this.settings.resetAll(); this.resetArmed = 0; row.textContent = 'Reset to defaults'; this.say('Everything reset to defaults.'); this.sfx.ui(); }
+      if (this.resetArmed > 0) { this.settings.resetAll(); this.input.tog = {}; this.resetArmed = 0; row.textContent = 'Reset to defaults'; this.say('Everything reset to defaults.'); this.sfx.ui(); }
       else { this.resetArmed = 3; row.textContent = 'Press again to confirm'; this.say('Reset bindings, sensitivity and invert to defaults?'); }
     }
   }
@@ -204,8 +225,11 @@ export class Menu {
     const cur = this.navs[this.fi];
     if (fire.down) this.focus(this.fi + 1);
     if (fire.up) this.focus(this.fi - 1);
-    if (fire.left && cur.classList.contains('slider')) this.adjust(cur, -1);
-    if (fire.right && cur.classList.contains('slider')) this.adjust(cur, 1);
+    if ((fire.left || fire.right) && cur.classList.contains('slider')) this.adjust(cur, fire.right ? 1 : -1);
+    else if ((fire.left || fire.right) && cur.dataset.action && fire.edgeOnly !== false) {
+      if (!this.rep.modeLock) { this.flipMode(cur.dataset.action); }
+    }
+    this.rep.modeLock = dirs.left || dirs.right;   // one flip per press (no auto-repeat) on hold/toggle
     if (edge(0)) this.activate(cur);                                   // A
     if (edge(2) && cur.dataset.action) this.clearAction(cur.dataset.action); // X
     if (edge(1)) this.close();                                         // B

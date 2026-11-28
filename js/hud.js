@@ -6,9 +6,9 @@ export class Hud {
     this.el = {
       cross: $('crosshair'), hit: $('hitmarker'), ammo: $('ammo'), mag: $('mag'), reload: $('reloadTag'),
       scope: $('attScope'), sil: $('attSil'), stance: $('stance'), lean: $('lean'), scopeOverlay: $('scopeOverlay'),
-      toast: $('toast'), keyScope: $('attScopeKey'), keySil: $('attSilKey'), pad: $('padStatus'), fps: $('fps'), view: $('viewTag'),
+      toast: $('toast'), pad: $('padStatus'), fps: $('fps'), view: $('viewTag'),
     };
-    this.hitT = 0; this.toastT = 0; this.frames = 0; this.fpsT = 0; this.lastCross = -1;
+    this.hitT = 0; this.toastT = 0; this.frames = 0; this.fpsT = 0; this.worst = 0; this.lastCross = -1;
   }
   setAmmo(n, max) {
     this.el.ammo.textContent = n; this.el.mag.textContent = `/ ${max}`;
@@ -19,7 +19,6 @@ export class Hud {
     this.el.scope.classList.toggle('on', scope); this.el.scope.querySelector('b').textContent = scope ? 'ON' : 'OFF';
     this.el.sil.classList.toggle('on', sil); this.el.sil.querySelector('b').textContent = sil ? 'ON' : 'OFF';
   }
-  setAttHints(scope, sil) { this.el.keyScope.textContent = scope; this.el.keySil.textContent = sil; }
   setStance(crouched, leanTarget, third) {
     this.el.stance.textContent = crouched ? 'CROUCH' : 'STAND';
     this.el.lean.textContent = leanTarget < 0 ? '◀ LEAN L' : leanTarget > 0 ? 'LEAN R ▶' : '';
@@ -50,6 +49,6 @@ export class Hud {
     if (this.hitT > 0) { this.hitT -= dt; if (this.hitT <= 0) this.el.hit.className = ''; }
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) this.el.toast.classList.remove('show'); }
     this.frames++; this.fpsT += dt;
-    if (this.fpsT >= 0.5) { this.el.fps.textContent = `${Math.round(this.frames / this.fpsT)} fps`; this.frames = 0; this.fpsT = 0; }
+    if (this.fpsT >= 0.5) { this.el.fps.textContent = `${Math.round(this.frames / this.fpsT)} fps`; this.frames = 0; this.fpsT = 0; this.worst = 0; }
   }
 }
