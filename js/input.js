@@ -1,29 +1,27 @@
-// Unified input: Xbox controller (Gamepad API, standard mapping) first, then keyboard/mouse and touch.
-// Each frame call poll(dt) -> state { moveX, moveY, lookX, lookY (radians), aim, fire, sprint, pressed:Set }.
-// Actions in `pressed` are one-shot: reload, crouch, leanL, leanR, scope, silencer, view, help, sens.
+// Unified input: Xbox controller (Gamepad API, standard mapping) with remappable bindings,
+// plus keyboard/mouse and touch. Each frame call poll(dt) -> state.
+//   moveX, moveY (-1..1), lookX/lookY (radians; mouse+touch deltas), gpLookX/gpLookY (radians this frame),
+//   aim, fire, fireTap (a press that may be shorter than one frame), sprint (held),
+//   pressed:Set of one-shot actions, pad:{down,strong,ly} for the menu.
 
-export const GP = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, LS: 10, RS: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+import { ACTIONS, BUTTON_COUNT, MENU_BUTTON, TRIGGERS } from './bindings.js';
 
-// Gamepad button -> one-shot action (A intentionally unused, no jump in this game).
-const GP_ACTIONS = {
-  [GP.B]: 'crouch', [GP.X]: 'reload', [GP.LS]: 'leanL', [GP.RS]: 'leanR',
-  [GP.Y]: 'scope', [GP.UP]: 'silencer', [GP.LEFT]: 'silencer', [GP.RIGHT]: 'scope',
-  [GP.DOWN]: 'sens', [GP.VIEW]: 'view', [GP.MENU]: 'help',
-};
 const KEY_ACTIONS = {
   KeyR: 'reload', KeyC: 'crouch', ControlLeft: 'crouch', KeyQ: 'leanL', KeyE: 'leanR',
-  Digit1: 'scope', Digit2: 'silencer', KeyV: 'view', KeyH: 'help', Escape: 'helpClose', Digit3: 'sens',
+  Digit1: 'scope', Digit2: 'silencer', KeyV: 'view', KeyH: 'menu', Escape: 'menuEsc',
 };
+const MENU_ONLY = new Set(['menu', 'menuEsc']);
 
 export class Input {
   constructor(tuning, settings) {
     this.t = tuning.look;
-    this.settings = settings; // { sensIndex, mouseSens, touchSens, invertY }
+    this.settings = settings;
     this.keys = new Set();
     this.mouse = { dx: 0, dy: 0, fire: false, aim: false };
-    this.touch = { moveX: 0, moveY: 0, dx: 0, dy: 0, fire: false, aim: false };
+    this.touch = { moveX: 0, moveY: 0, dx: 0, dy: 0, fire: false, aim: false, sprint: false };
     this.queued = new Set();
-    this.prevButtons = [];
+    this.queuedFire = false;
+    this.prev = new Array(BUTTON_COUNT).fill(false);
     this.gamepadIndex = null;
     this.gamepadId = '';
     this.lastSource = 'none'; // 'gamepad' | 'keyboard' | 'touch'
@@ -45,7 +43,7 @@ export class Input {
     });
     addEventListener('mousedown', e => {
       if (!document.pointerLockElement) return;
-      if (e.button === 0) this.mouse.fire = true;
+      if (e.button === 0) { this.mouse.fire = true; this.queuedFire = true; }
       if (e.button === 2) this.mouse.aim = true;
       this.setSource('keyboard');
     });
@@ -64,7 +62,7 @@ export class Input {
     if (this.gamepadIndex === gp.index) return;
     this.gamepadIndex = gp.index;
     this.gamepadId = gp.id;
-    this.prevButtons = gp.buttons.map(b => b.pressed); // don't fire actions for the wake-up press
+    this.prev = this.snapshotDown(gp); // don't fire actions for the wake-up press
     this.onGamepad?.(gp);
   }
 
@@ -72,7 +70,9 @@ export class Input {
     if (this.lastSource !== s) { this.lastSource = s; this.onSourceChange?.(s); }
   }
 
-  sensMult() { return this.t.sensitivity_steps[this.settings.sensIndex] ?? 1; }
+  snapshotDown(gp) {
+    return Array.from({ length: BUTTON_COUNT }, (_, i) => { const b = gp.buttons[i]; return !!b && (b.pressed || b.value > 0.5); });
+  }
 
   deadzone2(x, y) {
     const dz = this.t.gamepad_deadzone;
@@ -89,66 +89,85 @@ export class Input {
     }
     const gp = this.gamepadIndex != null ? pads[this.gamepadIndex] : null;
     if (!gp || !gp.connected) return null;
-    const b = i => gp.buttons[i] || { pressed: false, value: 0 };
-    const val = i => Math.max(b(i).value || 0, b(i).pressed ? 1 : 0);
-    const out = { pressed: new Set(), any: false };
-    gp.buttons.forEach((btn, i) => {
-      const was = this.prevButtons[i];
-      const now = btn.pressed;
-      if (now && !was && GP_ACTIONS[i]) out.pressed.add(GP_ACTIONS[i]);
-      if (now) out.any = true;
-      this.prevButtons[i] = now;
-    });
+    const t = this.t;
+    const down = new Array(BUTTON_COUNT).fill(false);   // gameplay state (light threshold on triggers, with hysteresis)
+    const strong = new Array(BUTTON_COUNT).fill(false); // menu / rebind state (firm press)
+    let anyBtn = false;
+    for (let i = 0; i < BUTTON_COUNT; i++) {
+      const b = gp.buttons[i];
+      if (!b) continue;
+      const v = Math.max(b.value || 0, b.pressed ? 1 : 0);
+      const trig = TRIGGERS.includes(i);
+      const on = trig ? t.trigger_threshold : 0.5, off = trig ? t.trigger_release : 0.4;
+      down[i] = v >= on || (this.prev[i] && v > off);
+      strong[i] = v >= 0.5;
+      if (strong[i]) anyBtn = true;
+    }
+    const out = { pressed: new Set(), hold: {}, any: anyBtn, pad: { down, strong } };
+    for (const a of ACTIONS) {
+      const idx = this.settings.bindings[a.id];
+      if (idx == null) continue;
+      if (a.mode === 'hold') { out.hold[a.id] = down[idx]; if (down[idx] && !this.prev[idx] && a.id === 'fire') out.fireEdge = true; }
+      else if (down[idx] && !this.prev[idx]) out.pressed.add(a.id);
+    }
+    if (down[MENU_BUTTON] && !this.prev[MENU_BUTTON]) out.pressed.add('menu');
+    this.prev = down;
     const [mx, my] = this.deadzone2(gp.axes[0] || 0, gp.axes[1] || 0);
     const [lx, ly, ln] = this.deadzone2(gp.axes[2] || 0, gp.axes[3] || 0);
-    const curve = ln > 0 ? Math.pow(ln, this.t.gamepad_curve_exponent) / ln : 0; // exponential response
+    const curve = ln > 0 ? Math.pow(ln, t.gamepad_curve_exponent) / ln : 0; // exponential response
     out.moveX = mx; out.moveY = -my;
     out.lookX = lx * curve; out.lookY = ly * curve;
-    out.aim = val(GP.LT) > this.t.trigger_threshold;
-    out.fire = val(GP.RT) > this.t.trigger_threshold;
-    if (Math.abs(mx) + Math.abs(my) + Math.abs(lx) + Math.abs(ly) > 0 || out.aim || out.fire) out.any = true;
-    out.gp = gp;
+    out.pad.lx = gp.axes[0] || 0; out.pad.ly = gp.axes[1] || 0;
+    if (Math.abs(mx) + Math.abs(my) + Math.abs(lx) + Math.abs(ly) > 0) out.any = true;
     return out;
   }
 
-  /** Returns merged input for this frame. lookX/lookY are radians to apply this frame (+X = turn right, +Y = look down). */
+  /** lookX/lookY are radians this frame (+X = turn right, +Y = look down). */
   poll(dt) {
-    const s = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, aim: false, fire: false, sprint: false, pressed: new Set(this.queued), lookMult: 1 };
+    const S = this.settings;
+    const s = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, gpLookX: 0, gpLookY: 0, aim: false, fire: false, fireTap: false, sprint: false, pressed: new Set(this.queued), pad: null };
     this.queued.clear();
-    const sens = this.sensMult();
-    const inv = this.settings.invertY ? -1 : 1;
+    const inv = S.invertY ? -1 : 1;
 
     // Keyboard / mouse
     const k = c => this.keys.has(c);
     s.moveX += (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
     s.moveY += (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0);
     s.sprint = k('ShiftLeft') || k('ShiftRight');
-    const mr = this.t.mouse_rad_per_px * this.settings.mouseSens;
-    s.lookX += this.mouse.dx * mr; s.lookY += this.mouse.dy * mr * inv;
+    const mr = this.t.mouse_rad_per_px;
+    s.lookX += this.mouse.dx * mr * S.sensX; s.lookY += this.mouse.dy * mr * S.sensY * inv;
     this.mouse.dx = this.mouse.dy = 0;
     s.fire ||= this.mouse.fire; s.aim ||= this.mouse.aim;
 
     // Touch
-    const tr = this.t.touch_rad_per_px * this.settings.touchSens;
+    const tr = this.t.touch_rad_per_px;
     s.moveX += this.touch.moveX; s.moveY += this.touch.moveY;
-    s.lookX += this.touch.dx * tr; s.lookY += this.touch.dy * tr * inv;
+    s.lookX += this.touch.dx * tr * S.sensX; s.lookY += this.touch.dy * tr * S.sensY * inv;
     this.touch.dx = this.touch.dy = 0;
-    s.fire ||= this.touch.fire; s.aim ||= this.touch.aim;
+    s.fire ||= this.touch.fire; s.aim ||= this.touch.aim; s.sprint ||= this.touch.sprint;
+
+    // A press that came and went between frames still counts as one tap
+    if (this.queuedFire) { s.fireTap = true; this.queuedFire = false; }
 
     // Gamepad (rate-based look)
     const g = this.readGamepad();
     s.gamepad = !!g;
     if (g) {
       if (g.any) this.setSource('gamepad');
+      s.pad = g.pad;
       s.moveX += g.moveX; s.moveY += g.moveY;
-      s.gpLookX = g.lookX * this.t.gamepad_yaw_deg_s * sens * (Math.PI / 180) * dt;
-      s.gpLookY = g.lookY * this.t.gamepad_pitch_deg_s * sens * (Math.PI / 180) * dt * inv;
-      s.fire ||= g.fire; s.aim ||= g.aim;
+      s.gpLookX = g.lookX * this.t.gamepad_yaw_deg_s * S.sensX * (Math.PI / 180) * dt;
+      s.gpLookY = g.lookY * this.t.gamepad_pitch_deg_s * S.sensY * (Math.PI / 180) * dt * inv;
+      s.fire ||= !!g.hold.fire; s.aim ||= !!g.hold.aim; s.sprint ||= !!g.hold.sprint;
+      if (g.fireEdge) s.fireTap = true;
       for (const a of g.pressed) s.pressed.add(a);
     }
     const m = Math.hypot(s.moveX, s.moveY);
     if (m > 1) { s.moveX /= m; s.moveY /= m; }
-    if (!this.enabled) { s.fire = false; s.moveX = s.moveY = s.lookX = s.lookY = 0; s.gpLookX = s.gpLookY = 0; }
+    if (!this.enabled) { // menu open: gameplay input is paused, only menu keys pass
+      s.fire = s.aim = s.sprint = s.fireTap = false; s.moveX = s.moveY = s.lookX = s.lookY = s.gpLookX = s.gpLookY = 0;
+      for (const a of [...s.pressed]) if (!MENU_ONLY.has(a)) s.pressed.delete(a);
+    }
     return s;
   }
 

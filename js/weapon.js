@@ -1,6 +1,7 @@
 // AR_Voxel_Rifle viewmodel + gunplay: hitscan, fire rate, magazine/reload, spread, recoil, flash, attachments.
 import * as THREE from 'three';
-import { CUBE, buildRifleKit, handOnSocket, silencerLength } from './models.js';
+import { buildRifleKit, handOnSocket, silencerLength } from './models.js';
+import { Tracers, Dust } from './effects.js';
 
 const D2R = Math.PI / 180;
 const lerp = THREE.MathUtils.lerp;
@@ -10,7 +11,7 @@ export class Weapon {
     Object.assign(this, { specs, camera, scene, sfx, targets, hud, input });
     this.w = tuning.weapon; this.att = tuning.attachments;
     this.ammo = this.w.mag_size;
-    this.cooldown = 0; this.reloadT = 0; this.reloadDur = 0; this.reloadPhase = -1;
+    this.reloadT = 0; this.reloadDur = 0; this.reloadPhase = -1;
     this.bloom = 0; this.kick = 0; this.flashT = 0;
     this.scopeOn = true; this.silencerOn = false;
     this.aim = 0; // 0 hip .. 1 ADS
@@ -37,11 +38,11 @@ export class Weapon {
     kit.rifle.userData.sockets.muzzle_tip.add(this.flash);
     this.silLen = silencerLength(specs);
 
-    // Bullet impacts: small pooled cubes
-    this.impacts = [];
-    const impMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
-    for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(CUBE, impMat); m.scale.setScalar(0.05); m.visible = false; scene.add(m); this.impacts.push(m); }
-    this.impIdx = 0;
+    // Pooled effects
+    this.tracers = new Tracers(scene);
+    this.dust = new Dust(scene);
+    this._v = new THREE.Vector3(); this._end = new THREE.Vector3();
+    this.nextShot = 0; this.nextDry = 0; this.wasFiring = false;
     this.applyAttachments();
   }
 
@@ -76,9 +77,8 @@ export class Weapon {
 
   update(dt, st, player) {
     const w = this.w;
-    const wantAim = st.aim && !this.reloading && !player.sprinting;
+    const wantAim = st.aim && !this.reloading;
     this.aim = THREE.MathUtils.clamp(this.aim + (wantAim ? 1 : -1) * dt / player.cam.ads_time_s, 0, 1);
-    this.cooldown -= dt;
     this.bloom = Math.max(0, this.bloom - w.spread_recover_deg_s * dt * (st.fire ? 0.25 : 1));
 
     // Reload timeline: 0 mag out @15%, 1 mag in @55%, 2 charge @80% (only when empty)
@@ -92,16 +92,25 @@ export class Weapon {
       if (this.reloadT <= 0) { this.ammo = w.mag_size; this.reloadT = 0; this.hud.setReloading(false); this.kit.rifle.userData.parts.magazine.visible = true; }
     }
 
-    if (st.fire && !player.sprinting) {
-      if (this.ammo <= 0 && !this.reloading) {
-        if (this.cooldown <= 0) { this.sfx.dryFire(); this.cooldown = 0.25; this.hud.toast('Reload: X / R'); }
-      } else if (!this.reloading && this.cooldown <= 0) {
-        this.fire(player);
-        this.cooldown += 60 / w.rpm;
-        if (this.cooldown < 0) this.cooldown = 60 / w.rpm;
+    // Trigger: full auto at the cyclic rate only. A press fires on the same frame (no extra cooldown);
+    // fireTap catches taps shorter than a frame. Several rounds can be caught up in one long frame.
+    const want = (st.fire || st.fireTap) && !this.reloading;
+    const now = performance.now() / 1000, iv = 60 / w.rpm;
+    if (want) {
+      if (this.ammo <= 0) {
+        if (now >= this.nextDry && (st.fireTap || !this.wasFiring || now - this.nextDry > 0.3)) { this.sfx.dryFire(); this.nextDry = now + 0.3; this.hud.toast('Reload'); }
+      } else {
+        let shots = 0;
+        while (now >= this.nextShot && this.ammo > 0 && shots < 3) {
+          this.fire(player);
+          shots++;
+          this.nextShot = (now - this.nextShot > iv) ? now + iv : this.nextShot + iv;
+        }
+        if (shots === 3 && now >= this.nextShot) this.nextShot = now + iv;
       }
     }
-    if (this.cooldown < 0) this.cooldown = 0;
+    this.wasFiring = want;
+    this.tracers.update(dt);
 
     // Flash timer
     if (this.flashT > 0) { this.flashT -= dt; if (this.flashT <= 0) this.flash.visible = false; }
@@ -157,12 +166,12 @@ export class Weapon {
           this.hud.hitMarker(res.head, res.killed);
           if (res.kind === 'plate') this.sfx.steel(); else this.sfx.hit(res.head);
         }
-      }
-      if (h.object === player.ground) { // dust mark on the ground (targets flash instead)
-        const imp = this.impacts[this.impIdx++ % this.impacts.length];
-        imp.position.copy(h.point); imp.visible = true;
-      }
+      } else this.dust.mark(h.point);
     }
+    // Tracer: from just ahead of the muzzle to the impact (or 120 m out on a miss)
+    this.flash.getWorldPosition(this._v).addScaledVector(dir, 0.4);
+    if (h) this._end.copy(h.point); else this._end.copy(origin).addScaledVector(dir, 120);
+    this.tracers.spawn(this._v, this._end);
 
     // Recoil: camera climbs (player pulls down to compensate), bloom grows
     const rm = lerp(1, w.ads_recoil_mult, this.aim) * (player.crouched ? 0.85 : 1);

@@ -30,22 +30,16 @@
     "gamepad_pitch_deg_s": 150,
     "gamepad_deadzone": 0.15,
     "gamepad_curve_exponent": 2.0,
-    "trigger_threshold": 0.3,
-    "ads_look_mult": 0.6,
-    "scope_look_mult": 0.4,
+    "trigger_threshold": 0.15,
     "mouse_rad_per_px": 0.0022,
     "touch_rad_per_px": 0.0055,
-    "sensitivity_steps": [
-      0.5,
-      0.75,
-      1.0,
-      1.35,
-      1.75
-    ]
+    "trigger_release": 0.08,
+    "ads_zoom_look_exponent": 0.9,
+    "_note": "trigger_threshold: a light pull (>15%) fires. ADS look speed = adsMult setting / zoom^exponent, so the 2x scope slows the view automatically."
   },
   "weapon": {
     "name": "AR_Voxel_Rifle",
-    "rpm": 750,
+    "rpm": 800,
     "mag_size": 30,
     "reload_s": 2.2,
     "reload_empty_s": 2.7,
@@ -85,7 +79,8 @@
       ],
       "yaw_deg": 0
     },
-    "viewmodel_note": "The spec pose hold_rifle (socket weapon_hold) is the third-person/body pose. First person uses this camera-space viewmodel offset so the rifle shows in the lower right; values are AR_Voxel_Rifle origin (grip) relative to the eye camera."
+    "viewmodel_note": "The spec pose hold_rifle (socket weapon_hold) is the third-person/body pose. First person uses this camera-space viewmodel offset so the rifle shows in the lower right; values are AR_Voxel_Rifle origin (grip) relative to the eye camera.",
+    "_rpm_note": "800 rpm = 75 ms between shots (full auto). Cyclic rate is the only delay; a tap fires instantly."
   },
   "attachments": {
     "Voxel_Silencer": {

@@ -7,7 +7,8 @@ const lerp = THREE.MathUtils.lerp;
 const clamp = THREE.MathUtils.clamp;
 
 export class Player {
-  constructor({ scene, specs, tuning, aspect }) {
+  constructor({ scene, specs, tuning, aspect, settings }) {
+    this.settings = settings;
     this.p = tuning.player; this.cam = tuning.camera; this.look = tuning.look;
     this.pos = new THREE.Vector3(0, 0, 0);
     this.vel = new THREE.Vector3();
@@ -44,12 +45,14 @@ export class Player {
     const p = this.p;
     const aim = weapon.aim;
     // Look (gamepad rate already scaled by dt; mouse/touch are deltas). Slower while aiming / scoped.
-    const lm = lerp(1, weapon.scopeOn ? this.look.scope_look_mult : this.look.ads_look_mult, aim);
+    // ADS look speed = adsMult setting, divided by zoom^k so the 2x scope slows the view on its own.
+    const sa = aim * aim * (3 - 2 * aim);
+    const lm = lerp(1, this.settings.adsMult, sa) / Math.pow(this.zoom, this.look.ads_zoom_look_exponent);
     this.yaw -= ((st.lookX || 0) + (st.gpLookX || 0)) * lm;
     this.pitch = clamp(this.pitch - ((st.lookY || 0) + (st.gpLookY || 0)) * lm, -1.45, 1.45);
 
     // Movement relative to yaw
-    this.sprinting = st.sprint && st.moveY > 0.5 && !this.crouched && aim < 0.1;
+    this.sprinting = st.sprint && st.moveY > 0.5 && !this.crouched && !st.aim && !st.fire && !weapon.reloading;
     this.sprintT += ((this.sprinting ? 1 : 0) - this.sprintT) * Math.min(1, dt * 8);
     if (this.sprinting && this.leanTarget) this.leanTarget = 0;
     let speed = this.sprinting ? p.sprint_speed : p.walk_speed;

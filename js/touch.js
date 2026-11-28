@@ -12,7 +12,8 @@ const BUTTONS = [
   ['scope', 'SCOPE', 'scope'],
   ['silencer', 'SUPP', 'silencer'],
   ['view', '3RD', 'view'],
-  ['help', '?', 'help'],
+  ['sprint', 'SPRINT', 'toggle:sprint'],
+  ['menu', '☰ MENU', 'menu'],
 ];
 
 export function setupTouch(input, root) {
@@ -89,10 +90,12 @@ export function setupTouch(input, root) {
       input.setSource('touch');
       el.classList.add('down');
       if (action === 'hold:fire') {
-        t.fire = true;
+        t.fire = true; input.queuedFire = true;
         for (const tc of e.changedTouches) lookTouches.set(tc.identifier, [tc.clientX, tc.clientY]);
       } else if (action === 'toggle:aim') {
         t.aim = !t.aim; el.classList.toggle('active', t.aim);
+      } else if (action === 'toggle:sprint') {
+        t.sprint = !t.sprint; el.classList.toggle('active', t.sprint);
       } else input.queued.add(action);
     }, { passive: false });
     const up = e => {
@@ -106,6 +109,6 @@ export function setupTouch(input, root) {
   return {
     show(on) { layer.classList.toggle('hidden', !on); if (!on) { t.fire = false; t.moveX = t.moveY = 0; } },
     setActive(id, on) { layer.querySelector(`#tb-${id}`)?.classList.toggle('active', !!on); },
-    clearAim() { t.aim = false; layer.querySelector('#tb-aim')?.classList.remove('active'); },
+    clearAim() { t.aim = false; t.sprint = false; for (const id of ['aim', 'sprint']) layer.querySelector(`#tb-${id}`)?.classList.remove('active'); },
   };
 }

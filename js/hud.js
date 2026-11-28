@@ -6,7 +6,7 @@ export class Hud {
     this.el = {
       cross: $('crosshair'), hit: $('hitmarker'), ammo: $('ammo'), mag: $('mag'), reload: $('reloadTag'),
       scope: $('attScope'), sil: $('attSil'), stance: $('stance'), lean: $('lean'), scopeOverlay: $('scopeOverlay'),
-      toast: $('toast'), pad: $('padStatus'), fps: $('fps'), view: $('viewTag'),
+      toast: $('toast'), keyScope: $('attScopeKey'), keySil: $('attSilKey'), pad: $('padStatus'), fps: $('fps'), view: $('viewTag'),
     };
     this.hitT = 0; this.toastT = 0; this.frames = 0; this.fpsT = 0; this.lastCross = -1;
   }
@@ -19,6 +19,7 @@ export class Hud {
     this.el.scope.classList.toggle('on', scope); this.el.scope.querySelector('b').textContent = scope ? 'ON' : 'OFF';
     this.el.sil.classList.toggle('on', sil); this.el.sil.querySelector('b').textContent = sil ? 'ON' : 'OFF';
   }
+  setAttHints(scope, sil) { this.el.keyScope.textContent = scope; this.el.keySil.textContent = sil; }
   setStance(crouched, leanTarget, third) {
     this.el.stance.textContent = crouched ? 'CROUCH' : 'STAND';
     this.el.lean.textContent = leanTarget < 0 ? '◀ LEAN L' : leanTarget > 0 ? 'LEAN R ▶' : '';

@@ -8,11 +8,11 @@ import { Weapon } from './weapon.js';
 import { Targets } from './targets.js';
 import { Hud } from './hud.js';
 import { Sfx } from './audio.js';
+import { Settings } from './bindings.js';
+import { Menu } from './menu.js';
+import { BUILD } from './version.js';
 
 const $ = id => document.getElementById(id);
-const SETTINGS_KEY = 'tactical-game-web-settings-v1';
-const settings = Object.assign({ sensIndex: 2, mouseSens: 1, touchSens: 1, invertY: false }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
-const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 
 function makeGround() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -33,6 +33,7 @@ async function boot() {
     loadSpecs('data/specs.json'),
     fetch('data/tuning.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`tuning ${r.status}`); return r.json(); }),
   ]);
+  const settings = new Settings();
 
   const canvas = $('game');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -47,7 +48,6 @@ async function boot() {
 
   const ground = makeGround(); scene.add(ground);
 
-  // Display operators near spawn so the developer can see the models
   for (const d of tuning.targets.display_operators) {
     const op = buildOperator(specs, d.pose);
     op.position.set(d.x, 0, -d.dist); op.rotation.y = THREE.MathUtils.degToRad(d.yaw_deg);
@@ -58,56 +58,48 @@ async function boot() {
   const sfx = new Sfx();
   const input = new Input(tuning, settings);
   const targets = new Targets(scene, specs, tuning);
-  const player = new Player({ scene, specs, tuning, aspect: innerWidth / innerHeight });
+  const player = new Player({ scene, specs, tuning, aspect: innerWidth / innerHeight, settings });
   player.ground = ground;
   const weapon = new Weapon({ specs, tuning, camera: player.eye, scene, sfx, targets, hud, input });
   hud.setAmmo(weapon.ammo, tuning.weapon.mag_size);
   const touch = setupTouch(input, $('ui'));
   touch.setActive('scope', weapon.scopeOn);
   const coarse = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+  let started = false;
+
+  const syncHints = () => hud.setAttHints(`${settings.label('scope')} / 1`, `${settings.label('silencer')} / 2`);
+  settings.onChange(syncHints); syncHints();
 
   // ---- input source / controller status ----
-  const refreshTouch = () => touch.show(started && !helpOpen && (input.lastSource === 'touch' || (input.lastSource === 'none' && coarse && input.gamepadIndex == null)));
-  input.onSourceChange = refreshTouch;
+  const refreshTouch = () => touch.show(started && !menu.isOpen && (input.lastSource === 'touch' || (input.lastSource === 'none' && coarse && input.gamepadIndex == null)));
+  input.onSourceChange = () => refreshTouch();
   input.onGamepad = gp => {
-    if (gp) { hud.setPad('🎮 Controller connected', true); hud.toast('Controller connected'); $('startPad').textContent = '🎮 Controller connected - press A or tap Start'; }
+    if (gp) { hud.setPad('🎮 Controller connected', true); hud.toast('Controller connected'); $('startPad').textContent = '🎮 Controller connected - press any button to start'; }
     else hud.setPad('🎮 Press any controller button to connect', false);
     refreshTouch();
   };
   hud.setPad('🎮 Press any controller button to connect', false);
 
-  // ---- help overlay + settings ----
-  let helpOpen = false, started = false;
-  const help = $('help');
-  const setHelp = open => {
-    helpOpen = open; help.classList.toggle('show', open); input.enabled = !open;
-    if (open && document.pointerLockElement) document.exitPointerLock();
-    refreshTouch();
-  };
-  $('helpClose').addEventListener('click', () => { setHelp(false); lockPointer(); });
-  const sens = $('sensPad'), sensMouse = $('sensMouse'), sensTouch = $('sensTouch'), inv = $('invertY');
-  const syncSettingsUI = () => {
-    sens.value = settings.sensIndex; $('sensPadVal').textContent = `${settings.sensIndex + 1}/${tuning.look.sensitivity_steps.length}`;
-    sensMouse.value = settings.mouseSens; sensTouch.value = settings.touchSens; inv.checked = settings.invertY;
-  };
-  sens.max = tuning.look.sensitivity_steps.length - 1;
-  sens.oninput = () => { settings.sensIndex = +sens.value; saveSettings(); syncSettingsUI(); };
-  sensMouse.oninput = () => { settings.mouseSens = +sensMouse.value; saveSettings(); };
-  sensTouch.oninput = () => { settings.touchSens = +sensTouch.value; saveSettings(); };
-  inv.onchange = () => { settings.invertY = inv.checked; saveSettings(); };
-  syncSettingsUI();
-  $('fsBtn').addEventListener('click', () => {
-    const el = document.documentElement;
-    (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {});
-  });
-
   function lockPointer() {
-    if (!coarse && started && !helpOpen && !document.pointerLockElement) canvas.requestPointerLock?.()?.catch?.(() => {});
+    if (!coarse && started && !menu.isOpen && !document.pointerLockElement) canvas.requestPointerLock?.()?.catch?.(() => {});
   }
   canvas.addEventListener('click', lockPointer);
-  document.addEventListener('pointerlockchange', () => {
-    if (!document.pointerLockElement && started && !helpOpen && input.lastSource === 'keyboard') setHelp(true); // Esc pauses
+
+  // ---- menu ----
+  const menu = new Menu({
+    root: $('menu'), settings, input, sfx,
+    onToggle: open => {
+      input.enabled = !open;
+      input.mouse.fire = input.mouse.aim = false;
+      if (open) { if (document.pointerLockElement) document.exitPointerLock(); touch.clearAim(); touch.show(false); }
+      else { lockPointer(); refreshTouch(); }
+    },
   });
+  const openMenu = () => menu.open(input.prev.map(Boolean));
+  document.addEventListener('pointerlockchange', () => {
+    if (!document.pointerLockElement && started && !menu.isOpen && input.lastSource === 'keyboard') openMenu(); // Esc releases the mouse -> menu
+  });
+  $('fsBtn')?.addEventListener('click', () => { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {}); });
 
   // ---- start ----
   const start = () => {
@@ -121,11 +113,11 @@ async function boot() {
     if (!sfx.ctx || sfx.ctx.state !== 'running') hud.toast('Tap the screen once to enable sound', 3);
   };
   $('startBtn').addEventListener('click', start);
-  // Any later tap also (re)unlocks audio on iOS
   addEventListener('touchend', () => sfx.unlock(), { passive: true });
   addEventListener('click', () => started && sfx.unlock());
   $('loading').classList.add('hidden');
   $('startBtn').disabled = false;
+  $('buildTag').textContent = BUILD;
 
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); player.setAspect(innerWidth / innerHeight); });
 
@@ -141,20 +133,23 @@ async function boot() {
       return;
     }
     for (const a of st.pressed) {
-      if (a === 'help') { setHelp(!helpOpen); continue; }
-      if (a === 'helpClose') { if (helpOpen) setHelp(false); continue; }
-      if (helpOpen) continue;
+      if (a === 'menu') { if (menu.isOpen && menu.listening) menu.cancelListen(); else if (menu.isOpen) menu.close(); else openMenu(); continue; }
+      if (a === 'menuEsc') { if (menu.isOpen) { menu.listening ? menu.cancelListen() : menu.close(); } else if (!document.pointerLockElement) openMenu(); continue; }
+      if (menu.isOpen) continue;
       if (a === 'reload') weapon.startReload();
       else if (a === 'crouch') player.toggleCrouch();
       else if (a === 'leanL') player.toggleLean(-1);
       else if (a === 'leanR') player.toggleLean(1);
-      else if (a === 'scope') { weapon.toggleScope(); touch.setActive("scope", weapon.scopeOn); }
+      else if (a === 'scope') { weapon.toggleScope(); touch.setActive('scope', weapon.scopeOn); }
       else if (a === 'silencer') { weapon.toggleSilencer(); touch.setActive('silencer', weapon.silencerOn); }
       else if (a === 'view') { player.thirdPerson = !player.thirdPerson; touch.setActive('view', player.thirdPerson); hud.toast(player.thirdPerson ? 'Third-person inspect view' : 'First person'); }
-      else if (a === 'sens') {
-        settings.sensIndex = (settings.sensIndex + 1) % tuning.look.sensitivity_steps.length; saveSettings(); syncSettingsUI();
-        hud.toast(`Look sensitivity ${settings.sensIndex + 1}/${tuning.look.sensitivity_steps.length}`);
-      }
+    }
+    if (menu.isOpen) {
+      menu.update(dt, st.pad);   // gameplay is paused: no player/weapon update, no firing, no movement
+      targets.update(dt);
+      hud.update(dt);
+      renderer.render(scene, player.camera);
+      return;
     }
     player.update(dt, st, weapon);
     weapon.update(dt, st, player);
@@ -165,7 +160,7 @@ async function boot() {
     renderer.render(scene, player.camera);
   });
 
-  window.__game = { THREE, scene, renderer, player, weapon, targets, input, hud, specs, tuning, start, get started() { return started; } };
+  window.__game = { THREE, scene, renderer, player, weapon, targets, input, hud, specs, tuning, settings, menu, start, get started() { return started; } };
 }
 
 boot().catch(err => {
