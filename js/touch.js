@@ -11,6 +11,7 @@ const BUTTONS = [
   ['leanR', 'LEAN R', 'toggle:leanR'],
   ['sprint', 'SPRINT', 'toggle:sprint'],
   ['view', '3RD', 'view'],
+  ['weapon', 'PISTOL', 'switchWeapon'], // web-2.6: label shows the gun you switch TO
   ['menu', '☰ MENU', 'menu'],
 ];
 

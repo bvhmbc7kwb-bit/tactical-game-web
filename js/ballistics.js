@@ -41,7 +41,9 @@ export function offsetAt(x, h, th, v0, g, k, dt = 1 / 240) {
 export class Projectiles {
   /**
    * cfg: muzzle_velocity_mps, gravity_mps2, drag_k_per_m, max_time_s, max_range_m, pool, tracer_*.
-   * targets: Targets (swept raycast); onHit(hit, dir, speed) is called for target and ground impacts.
+   * targets: Targets (swept raycast); onHit(hit, dir, speed, payload) is called for target and ground impacts.
+   * web-2.6: each round can carry its own muzzle velocity, drag and payload (the gun that fired it), so the
+   * rifle and the pistol share one pool.
    */
   constructor(scene, targets, cfg, onHit) {
     Object.assign(this, { targets, cfg, onHit });
@@ -54,25 +56,25 @@ export class Projectiles {
       const m = new THREE.Mesh(CUBE, mat);
       m.visible = false; m.frustumCulled = false;
       scene.add(m);
-      this.pool.push({ m, live: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), start: new THREE.Vector3(), age: 0, dist: 0, tracer: true, dying: false, end: new THREE.Vector3() });
+      this.pool.push({ m, live: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), start: new THREE.Vector3(), age: 0, dist: 0, tracer: true, dying: false, end: new THREE.Vector3(), k: 0, payload: null });
     }
   }
 
   setAllVisible(v) { for (const b of this.pool) { b.m.visible = v; if (v) { b.m.scale.set(0.012, 0.012, 1); b.m.position.set(0, 1, -2); } } }
 
   /** Fire one round. When the pool is full the oldest round is recycled (cap = cfg.pool). */
-  spawn(origin, dir, tracer = true) {
+  spawn(origin, dir, tracer = true, v0 = this.cfg.muzzle_velocity_mps, k = this.cfg.drag_k_per_m, payload = null) {
     const b = this.pool[this.next]; this.next = (this.next + 1) % this.pool.length;
     if (!b.live) this.live++;
     b.live = true; b.dying = false; b.age = 0; b.dist = 0; b.tracer = tracer;
     b.pos.copy(origin); b.start.copy(origin);
-    b.vel.copy(dir).multiplyScalar(this.cfg.muzzle_velocity_mps);
+    b.vel.copy(dir).multiplyScalar(v0); b.k = k; b.payload = payload;
     b.m.visible = false;
     return b;
   }
 
   update(dt) {
-    const c = this.cfg, g = c.gravity_mps2, k = c.drag_k_per_m;
+    const c = this.cfg, g = c.gravity_mps2;
     const steps = Math.max(1, Math.ceil(dt / (1 / 120))); // <= 8.3 ms integration steps, each swept
     const h = dt / steps;
     for (const b of this.pool) {
@@ -81,7 +83,7 @@ export class Projectiles {
       let hit = null;
       for (let s = 0; s < steps && !hit; s++) {
         const np = this._np.copy(b.pos);
-        stepBallistic(np, b.vel, h, g, k);
+        stepBallistic(np, b.vel, h, g, b.k);
         const seg = this._seg.subVectors(np, b.pos), len = seg.length();
         if (len > 1e-6) {
           this.ray.set(b.pos, seg.divideScalar(len)); this.ray.far = len;
@@ -92,7 +94,7 @@ export class Projectiles {
           b.end.copy(hit.point);
           const speed = b.vel.length();
           this._a.copy(b.vel).divideScalar(speed || 1);
-          try { this.onHit(hit, this._a, speed); } catch (e) { console.warn(e); }
+          try { this.onHit(hit, this._a, speed, b.payload); } catch (e) { console.warn(e); }
         } else { b.dist += len; b.pos.copy(np); }
         b.age += h;
       }

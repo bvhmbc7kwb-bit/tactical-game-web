@@ -7,6 +7,7 @@ import { Player } from './player.js';
 import { Weapon } from './weapon.js';
 import { Targets } from './targets.js';
 import { House, loadMap } from './house.js';
+import { loadRoadside, WorldSet } from './roadside.js';
 import { Hud } from './hud.js';
 import { Sfx } from './audio.js';
 import { Settings } from './bindings.js';
@@ -31,10 +32,11 @@ function makeGround() {
 }
 
 async function boot() {
-  const [specs, tuning, houseData] = await Promise.all([
+  const [specs, tuning, houseData, roadside] = await Promise.all([
     loadSpecs(`data/specs.json?v=${VERSION}`),
     fetch(`data/tuning.json?v=${VERSION}`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`tuning ${r.status}`); return r.json(); }),
     loadMap('data/maps/range_house.json', VERSION),
+    loadRoadside(VERSION), // web-2.6: road, gas station, pickup, zombie (static, merged)
   ]);
   const settings = new Settings();
 
@@ -94,6 +96,8 @@ async function boot() {
   const input = new Input(tuning, settings);
   const targets = new Targets(scene, specs, tuning);
   const house = new House(scene, houseData);
+  scene.add(roadside.root);
+  const world = new WorldSet(house, roadside); // player collision, bullets and impacts see the house + the roadside props
   // ---- world lighting (web-2.5): dusk by default, a Time-of-day slider blends toward afternoon. Only colors,
   // intensities and the sun direction change (uniforms), so no shader is ever rebuilt.
   const WL = tuning.world;
@@ -105,12 +109,12 @@ async function boot() {
     bakeGround(); house.setAmbient(N('interior_lift'));
   };
   applyWorld((settings.timeOfDay ?? WL.default_time ?? 0) / 100);
-  targets.world = house;
+  targets.world = world;
   const player = new Player({ scene, specs, tuning, aspect: innerWidth / innerHeight, settings });
   player.ground = ground;
-  player.world = house;
+  player.world = world;
   const weapon = new Weapon({ specs, tuning, camera: player.eye, scene, sfx, targets, hud, input, settings });
-  weapon.world = house;
+  weapon.world = world;
   hud.setAmmo(weapon.ammo, tuning.weapon.mag_size);
   const touch = setupTouch(input, $('ui'));
   input.onTouchSync = () => touch.sync();
@@ -201,7 +205,8 @@ async function boot() {
     lockPointer();
     refreshTouch();
     if (!sfx.ctx || sfx.ctx.state !== 'running') hud.toast('Tap the screen once to enable sound', 3);
-    else if (settings.migratedFrom || settings.migratedInput) hud.toast([
+    else if (settings.migratedFrom || settings.migratedInput || settings.migratedWeapon) hud.toast([
+      settings.migratedWeapon && `New: ${settings.label('switchWeapon')} = switch rifle / pistol (keys 1 / 2) · clear paper holes is now ${settings.label('clearHoles')} (or K)`,
       settings.migratedFrom && 'New: LS click = sprint, or lean left while aiming (Menu > Context button)',
       settings.migratedInput && 'New: tap X = open/close doors (or reload) · hold X = reload · Menu > Controls'].filter(Boolean).join(' · '), 6);
   };
@@ -250,6 +255,9 @@ async function boot() {
       else if (a === 'reloadForce') weapon.startReload();
       else if (a === 'use') { if (usable) house.toggleDoor(usable); }
       else if (a === 'clearHoles') command('clearHoles');
+      else if (a === 'switchWeapon') weapon.switchWeapon();             // web-2.6: Y / wheel / touch: rifle <-> pistol
+      else if (a === 'weaponRifle') weapon.switchWeapon('rifle');       // key 1
+      else if (a === 'weaponPistol') weapon.switchWeapon('pistol');     // key 2
       else if (a === 'view') { player.thirdPerson = !player.thirdPerson; touch.setActive('view', player.thirdPerson); hud.toast(player.thirdPerson ? 'Third-person inspect view' : 'First person'); }
     }
     if (menu.isOpen) {
@@ -262,6 +270,7 @@ async function boot() {
     }
     player.update(dt, st, weapon);
     weapon.update(dt, st, player);
+    touch.setLabel('weapon', (weapon.pending || weapon.active) === 'rifle' ? 'PISTOL' : 'RIFLE');
     updateUsable();
     if (player.thirdPerson) { weapon.view.visible = false; hud.setScoped(false); }
     targets.update(dt); house.update(dt);
@@ -271,7 +280,7 @@ async function boot() {
   };
   renderer.setAnimationLoop(() => { try { frame(); } catch (e) { reportError('frame', e); } });
 
-  window.__game = { THREE, scene, renderer, player, weapon, targets, house, command, draw, input, hud, specs, tuning, settings, menu, start, sfx, hemi, sun, applyWorld, get usable() { return usable; }, get started() { return started; } };
+  window.__game = { THREE, scene, renderer, player, weapon, targets, house, roadside, world, command, draw, input, hud, specs, tuning, settings, menu, start, sfx, hemi, sun, applyWorld, get usable() { return usable; }, get started() { return started; } };
 }
 
 boot().catch(err => {

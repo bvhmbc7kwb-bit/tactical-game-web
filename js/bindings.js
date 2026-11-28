@@ -28,7 +28,8 @@ export const ACTIONS = [
   { id: 'leanL',    label: 'Lean left',            mode: 'tap',  def: null, key: 'Q' }, // controller default: context button while aiming
   { id: 'leanR',    label: 'Lean right',           mode: 'tap',  def: { b: 11, g: 'press' }, key: 'E' },
   { id: 'view',     label: '3rd-person inspect',   mode: 'tap',  def: { b: 8, g: 'press' },  key: 'V' },
-  { id: 'clearHoles', label: 'Clear paper holes',  mode: 'tap',  def: { b: 3, g: 'press' },  key: 'K' },
+  { id: 'switchWeapon', label: 'Switch weapon (rifle / pistol)', mode: 'tap', def: { b: 3, g: 'press' }, key: '1 / 2 / wheel' }, // web-2.6
+  { id: 'clearHoles', label: 'Clear paper holes',  mode: 'tap',  def: { b: 13, g: 'press' }, key: 'K' },  // web-2.6: Y -> D-pad down
 ];
 export const CONTINUOUS = new Set(['fire', 'aim', 'sprint', 'crouch', 'leanL', 'leanR']); // have a held state (others are one-shots)
 const sameBinding = (x, y) => !!x && !!y && x.b === y.b && x.g === y.g;
@@ -75,7 +76,7 @@ export const CONTEXT_ACTIONS = ['sprint', 'crouch', 'leanL', 'leanR', 'reload', 
 export const DEFAULT_CONTEXT = { on: true, button: 10, hip: 'sprint', ads: 'leanL' }; // LS click: sprint / lean left
 
 const KEY = 'tactical-game-web-settings-v2'; // same key as web-2.0 so saved bindings/sensitivity carry over; new fields are optional
-export const INPUT_VERSION = 3;            // 3 = web-2.5 button+gesture bindings
+export const INPUT_VERSION = 4;            // 3 = web-2.5 button+gesture bindings, 4 = web-2.6 Switch weapon on Y
 
 export class Settings {
   constructor() {
@@ -111,8 +112,19 @@ export class Settings {
           // (by default Lean left). Everything else - other bindings, modes, sensitivity, toggles - is kept.
           this.migratedFrom = this.actionOn(this.context.button)?.id || 'none';
         }
+        if (s.bindings && (s.inputVersion || 0) < 4) {
+          // web-2.6: Y becomes Switch weapon. Clear paper holes leaves Y for D-pad down (when that is free; K still
+          // works). Switch weapon takes Y if nothing else of yours is on it, else the first free of RB / D-pad left /
+          // D-pad right / D-pad up / A, else stays unbound (bind it in Menu > Controls).
+          const used = (b, except) => (this.context.on && this.context.button === b) || ACTIONS.some(a => a.id !== except && this.bindings[a.id]?.b === b);
+          const ch = this.bindings.clearHoles;
+          if (ch && ch.b === 3) this.bindings.clearHoles = used(13, 'clearHoles') ? null : { b: 13, g: 'press' };
+          const free = [3, 5, 14, 15, 12, 0].find(b => !used(b, 'switchWeapon'));
+          this.bindings.switchWeapon = free == null ? null : { b: free, g: 'press' };
+          this.migratedWeapon = true;
+        }
         this.dedupe();
-        if (this.migratedFrom || this.migratedInput) this.save(); // write the migrated settings once (the toast still shows this session)
+        if (this.migratedFrom || this.migratedInput || this.migratedWeapon) this.save(); // write the migrated settings once (the toast still shows this session)
       }
     } catch { /* ignore corrupt storage */ }
   }

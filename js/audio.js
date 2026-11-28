@@ -9,7 +9,7 @@ export class Sfx {
   constructor() {
     this.ctx = null; this.master = null; this.noise = null;
     this.vol = { master: 0.8, gun: 1, world: 1, ui: 1 }; this.bus = {};
-    this.shots = { loud: [], supp: [] }; this.shotIdx = 0; this.voices = 0; this.misc = 0; this.lastHit = 0; this.blipped = false; this.prerendered = false;
+    this.shots = { loud: [], supp: [], pistol: [] }; this.shotIdx = 0; this.voices = 0; this.misc = 0; this.lastHit = 0; this.blipped = false; this.prerendered = false;
   }
 
   unlock() {
@@ -77,9 +77,12 @@ export class Sfx {
     o.start(t); o.stop(t + dur + 0.02);
   }
 
-  _shotGraph(c, dest, noise, suppressed, volume) {
-    const t = 0;
-    if (suppressed) {
+  _shotGraph(c, dest, noise, suppressed, volume, t = 0) {
+    if (suppressed === 'pistol') { // web-2.6: 9 mm pistol - sharper crack, shorter and lighter low end than the rifle
+      this._noise(c, dest, noise, t, 0.04, { type: 'highpass', f0: 3800, f1: 1500, q: 0.6, gain: 1.0 * volume });
+      this._noise(c, dest, noise, t, 0.24, { type: 'lowpass', f0: 6500, f1: 300, q: 0.9, gain: 0.75 * volume });
+      this._tone(c, dest, t, 0.1, { f0: 230, f1: 70, gain: 0.55 * volume });
+    } else if (suppressed) {
       this._noise(c, dest, noise, t, 0.09, { type: 'bandpass', f0: 2200, f1: 700, q: 1.2, gain: 0.9 * volume * 3 });
       this._tone(c, dest, t, 0.06, { f0: 220, f1: 90, gain: 0.35 * volume * 3 });
       this._noise(c, dest, noise, t + 0.03, 0.03, { type: 'highpass', f0: 5000, f1: 3000, q: 0.5, gain: 0.25 });
@@ -96,13 +99,13 @@ export class Sfx {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!OAC) return;
     const rate = this.ctx.sampleRate;
-    for (const kind of ['loud', 'supp']) {
+    for (const kind of ['loud', 'supp', 'pistol']) {
       for (let v = 0; v < 3; v++) {
         try {
           const oc = new OAC(1, Math.floor(rate * 0.45), rate);
           const n = oc.createBuffer(1, Math.floor(rate * 0.6), rate);
           const d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-          this._shotGraph(oc, oc.destination, n, kind === 'supp', kind === 'supp' ? SUPP_BAKED_VOLUME : 1);
+          this._shotGraph(oc, oc.destination, n, kind === 'pistol' ? 'pistol' : kind === 'supp', kind === 'supp' ? SUPP_BAKED_VOLUME : 1);
           const p = oc.startRendering();
           p.then?.(buf => this.shots[kind].push(buf)).catch?.(() => {});
           if (!p.then) oc.oncomplete = e => this.shots[kind].push(e.renderedBuffer);
@@ -111,15 +114,16 @@ export class Sfx {
     }
   }
 
+  /** suppressed: false (rifle), true (rifle + suppressor) or 'pistol' (web-2.6). */
   shot(suppressed, volume = 1) {
     if (!this.live || this.muted || this.vol.gun <= 0) return; // muted: don't even start voices
-    const bank = this.shots[suppressed ? 'supp' : 'loud'];
+    const bank = this.shots[suppressed === 'pistol' ? 'pistol' : suppressed ? 'supp' : 'loud'];
     if (bank.length) {
       if (this.voices >= MAX_SHOT_VOICES) return;
       const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
       src.buffer = bank[this.shotIdx++ % bank.length];
       src.playbackRate.value = 0.96 + Math.random() * 0.08;
-      g.gain.value = suppressed ? volume / SUPP_BAKED_VOLUME : volume;
+      g.gain.value = suppressed === true ? volume / SUPP_BAKED_VOLUME : volume;
       src.connect(g).connect(this.bus.gun);
       this.voices++; src.onended = () => { this.voices--; src.disconnect(); g.disconnect(); };
       src.start();
@@ -130,6 +134,7 @@ export class Sfx {
 
   _liveShot(t, suppressed, volume) {
     const c = this.ctx, d = this.bus.gun;
+    if (suppressed === 'pistol') { this._shotGraph(c, d, this.noise, 'pistol', volume, t); return; }
     if (suppressed) {
       this._noise(c, d, this.noise, t, 0.09, { type: 'bandpass', f0: 2200, f1: 700, q: 1.2, gain: 0.9 * volume * 3 });
       this._tone(c, d, t, 0.06, { f0: 220, f1: 90, gain: 0.35 * volume * 3 });

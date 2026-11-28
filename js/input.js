@@ -7,7 +7,8 @@
 import { ACTIONS, BUTTON_COUNT, MENU_BUTTON, TRIGGERS, MODEABLE, CONTINUOUS } from './bindings.js';
 const LEANS = ['leanL', 'leanR'];
 
-const KEY_ACTIONS = { KeyR: 'reloadForce', KeyF: 'use', KeyV: 'view', KeyK: 'clearHoles', KeyH: 'menu', Escape: 'menuEsc' };
+const KEY_ACTIONS = { KeyR: 'reloadForce', KeyF: 'use', KeyV: 'view', KeyK: 'clearHoles', KeyH: 'menu', Escape: 'menuEsc',
+  Digit1: 'weaponRifle', Digit2: 'weaponPistol', Numpad1: 'weaponRifle', Numpad2: 'weaponPistol' }; // web-2.6: 1 rifle, 2 pistol (wheel toggles)
 const MENU_ONLY = new Set(['menu', 'menuEsc']);
 
 export class Input {
@@ -59,6 +60,12 @@ export class Input {
       if (e.button === 2) this.mouse.aim = false;
     });
     addEventListener('contextmenu', e => e.preventDefault());
+    let wheelT = 0; // web-2.6: mouse wheel toggles rifle / pistol (one switch per wheel gesture)
+    addEventListener('wheel', e => {
+      if (!document.pointerLockElement || Math.abs(e.deltaY) < 1) return;
+      const now = performance.now(); if (now - wheelT > 250) this.queued.add('switchWeapon'); wheelT = now;
+      this.setSource('keyboard');
+    }, { passive: true });
     addEventListener('gamepadconnected', e => this.useGamepad(e.gamepad));
     addEventListener('gamepaddisconnected', e => {
       if (e.gamepad.index === this.gamepadIndex) { this.gamepadIndex = null; this.onGamepad?.(null); }

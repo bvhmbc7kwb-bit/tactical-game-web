@@ -83,13 +83,14 @@ export class Menu {
         ${page('att', `
           <h3>Attachments <small>(only switched here)</small></h3>
           ${TOGGLES.filter(t => t.section === 'att').map(toggleRow).join('')}
-          <p class="small">2x scope = 2x zoom with a scope overlay (irons are 1.25x). Suppressor = quieter shot, no muzzle flash. Both zeroed at 50 m.</p>`)}
+          <p class="small">2x scope = 2x zoom with a scope overlay (irons are 1.25x). Suppressor = quieter shot, no muzzle flash. Both zeroed at 50 m.</p>
+          <p class="small"><b>Rifle only.</b> The pistol (Switch weapon) has fixed iron sights and no suppressor: these switches keep their setting and simply do nothing while the pistol is out (the HUD chips hide).</p>`)}
         ${page('range', `
           <h3>Paper targets <small>(◀ ▶ = 1 m · saved on this device)</small></h3>
           ${sl('paper')}
           ${cmdRow('clearHoles', 'Clear paper holes')}
           ${cmdRow('resetPaper', 'Reset paper distances (10 / 25 / 50 m)')}
-          <p class="small"><b>Ballistics:</b> every round is a real projectile (880 m/s, gravity, light drag). Irons and scope are zeroed at <b>50 m</b>: up close the round lands below the dot by the sight height (irons ~6 cm, scope ~10 cm at 7 m), dead on at 50 m, ~4 cm high at 100 m. White lines + signs mark the distances; the Texas star (20 m) spins as plates fall. Paper targets keep every hole (Y / K clears them); moving a target keeps its holes.</p>`)}
+          <p class="small"><b>Ballistics:</b> every round is a real projectile (880 m/s, gravity, light drag). Irons and scope are zeroed at <b>50 m</b>: up close the round lands below the dot by the sight height (irons ~6 cm, scope ~10 cm at 7 m), dead on at 50 m, ~4 cm high at 100 m. White lines + signs mark the distances; the Texas star (20 m) spins as plates fall. <b>Pistol:</b> 375 m/s, semi-auto, 17 rounds, irons zeroed at <b>25 m</b>. Paper targets keep every hole (<span data-holekey></span> clears them); moving a target keeps its holes.</p>`)}
         ${page('world', `
           <h3>Building</h3>
           ${cmdRow('resetBuilding', 'Reset building damage <small>(walls, glass, lights, doors closed)</small>')}
@@ -104,11 +105,11 @@ export class Menu {
           <p class="small">Master scales everything. Gunfire + weapon = shots, reload, dry fire. Impacts + world = hit ticks, steel, glass, light bulbs, doors. Menu / UI = these clicks.</p>`)}
         ${page('help', `
           <h3>Controller (defaults)</h3>
-          <p class="small">RT fire · LT aim · <b>LS click = sprint, or lean left while aiming</b> · RS click lean right · LB sprint · B crouch · <b>X tap = open/close a door you face, otherwise reload · X hold = reload</b> · View inspect · Y clear paper holes · Menu = this menu. Letting go of aim cancels a lean (Sensitivity tab).</p>
+          <p class="small">RT fire · LT aim · <b>LS click = sprint, or lean left while aiming</b> · RS click lean right · LB sprint · B crouch · <b>X tap = open/close a door you face, otherwise reload · X hold = reload</b> · View inspect · <b>Y switch rifle / pistol</b> · D-pad ↓ clear paper holes · Menu = this menu. Letting go of aim cancels a lean (Sensitivity tab).</p>
           <h3>Keyboard &amp; mouse</h3>
-          <p class="small">WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · F open/close door · C crouch · Q/E lean · V inspect · K clear paper holes · H/Esc menu. Hold/Toggle applies to keys, mouse and controller.</p>
+          <p class="small">WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · F open/close door · C crouch · Q/E lean · V inspect · <b>1 rifle · 2 pistol · mouse wheel switch</b> · K clear paper holes · H/Esc menu. Hold/Toggle applies to keys, mouse and controller.</p>
           <h3>Touch</h3>
-          <p class="small">Drag left side = move, right side = look; FIRE (hold; drag to look), RELOAD (turns into OPEN / CLOSE next to a door), 3RD; AIM, SPRINT, CROUCH, LEAN L/R are on-screen toggles; ☰ MENU.</p>
+          <p class="small">Drag left side = move, right side = look; FIRE (hold; drag to look), RELOAD (turns into OPEN / CLOSE next to a door), 3RD, PISTOL / RIFLE (switch weapon); AIM, SPRINT, CROUCH, LEAN L/R are on-screen toggles; ☰ MENU.</p>
           <h3>The range</h3>
           <p class="small">Steel plates, dummies, a Texas star, paper grid targets (5–100 m) and a breakable house on the far left at dusk. Shoot walls, windows and lights; walk in through the front door.</p>`)}
         <div id="mStatus" class="status"></div>

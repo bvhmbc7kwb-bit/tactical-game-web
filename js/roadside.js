@@ -1,0 +1,161 @@
+// web-2.6 roadside world: road, gas station, parked pickup, zombie - static voxel props from data/maps/roadside.json +
+// data/props/world_props.json (generated + validated by tools/gen_world_props.py).
+// Rendering: every prop group (road / station / truck / zombie) is ONE merged mesh with the shared vertex-colored voxel
+// material, plus one merged unlit mesh for all glow parts (canopy lights, sign letters, head/tail lights, pump digits)
+// - 5 draw calls, no new shader programs, no lights. Physics: walk-blocking boxes, walkable tops (curbs, islands, lot),
+// and bullet boxes with a material (impact sound + chips) - all static world AABBs with a per-placement broad phase.
+import * as THREE from 'three';
+import { mergeBoxes, concatGeometries, voxelMaterial } from './models.js';
+
+const STEP_UP = 0.35;
+const CHIPS = { concrete: [0.42, 0.41, 0.39], asphalt: [0.08, 0.08, 0.085], metal: [0.7, 0.62, 0.4], flesh: [0.12, 0.2, 0.06], glass: [0.5, 0.55, 0.6] };
+
+/** Prop-space box -> world box for a yaw that is a multiple of 90 deg (three.js rotation.y; same as tools/coplanar.py rot_box). */
+function rotBox(b, pos, yawDeg) {
+  const k = ((Math.round(yawDeg / 90) % 4) + 4) % 4;
+  const xs = [], zs = [];
+  for (const [x0, z0] of [[b[0], b[2]], [b[3], b[2]], [b[0], b[5]], [b[3], b[5]]]) {
+    let x = x0, z = z0;
+    for (let i = 0; i < k; i++) { const t = x; x = z; z = -t; }
+    xs.push(x); zs.push(z);
+  }
+  return [pos[0] + Math.min(...xs), pos[1] + b[1], pos[2] + Math.min(...zs), pos[0] + Math.max(...xs), pos[1] + b[4], pos[2] + Math.max(...zs)];
+}
+const partBox = p => [0, 1, 2].map(i => p.pos[i] - p.size[i] / 2).concat([0, 1, 2].map(i => p.pos[i] + p.size[i] / 2));
+const boxPart = (name, b, color) => ({ name, pos: [0, 1, 2].map(i => (b[i] + b[i + 3]) / 2), size: [0, 1, 2].map(i => b[i + 3] - b[i]), color });
+
+export async function loadRoadside(version = '', base = 'data/') {
+  const get = async u => { const r = await fetch(`${base}${u}?v=${version}`, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${u} ${r.status}`); return r.json(); };
+  const layout = await get('maps/roadside.json');
+  const props = (await get(layout.props_file)).props;
+  return new Roadside(layout, props);
+}
+
+export class Roadside {
+  constructor(layout, props) {
+    this.layout = layout; this.props = props;
+    this.root = new THREE.Group(); this.root.name = 'roadside';
+    this.colliders = []; this.walk = []; this.placed = [];
+    const groups = new Map(), glow = [];
+    for (const pl of layout.placements) {
+      const spec = props[pl.prop]; if (!spec) continue;
+      const g = spec.group || pl.prop;
+      if (!groups.has(g)) groups.set(g, []);
+      const list = groups.get(g);
+      for (const p of spec.parts) {
+        const b = rotBox(partBox(p), pl.pos, pl.yaw_deg || 0);
+        (p.glow ? glow : list).push(boxPart(p.name, b, p.color));
+      }
+      const W = b => rotBox(b, pl.pos, pl.yaw_deg || 0);
+      for (const b of spec.collide || []) this.colliders.push(W(b));
+      for (const b of spec.walk || []) this.walk.push(W(b));
+      const bullets = (spec.bullets || []).map(x => ({ b: W(x.box), mat: x.mat || 'concrete', zone: x.zone || null }));
+      if (bullets.length) {
+        const all = bullets.map(x => x.b);
+        const bb = [0, 1, 2].map(i => Math.min(...all.map(b => b[i]))).concat([3, 4, 5].map(i => Math.max(...all.map(b => b[i]))));
+        this.placed.push({ id: pl.id, prop: pl.prop, bullets, box: new THREE.Box3(new THREE.Vector3(bb[0], bb[1], bb[2]), new THREE.Vector3(bb[3], bb[4], bb[5])) });
+      }
+    }
+    this.meshes = [];
+    for (const [name, list] of groups) {
+      const m = new THREE.Mesh(mergeBoxes(list), voxelMaterial()); m.name = `roadside:${name}`;
+      this.root.add(m); this.meshes.push(m);
+    }
+    if (glow.length) { // unlit (same program as the house glow parts)
+      const m = new THREE.Mesh(mergeBoxes(glow), new THREE.MeshBasicMaterial({ vertexColors: true })); m.name = 'roadside:glow';
+      this.root.add(m); this.meshes.push(m);
+    }
+    this.tris = this.meshes.reduce((n, m) => n + m.geometry.index.count / 3, 0);
+    const all = [...this.colliders, ...this.walk, ...this.placed.map(p => [p.box.min.x, p.box.min.y, p.box.min.z, p.box.max.x, p.box.max.y, p.box.max.z])];
+    this.aabb = new THREE.Box3(new THREE.Vector3(...[0, 1, 2].map(i => Math.min(...all.map(b => b[i])))), new THREE.Vector3(...[3, 4, 5].map(i => Math.max(...all.map(b => b[i])))));
+    this._inv = new THREE.Vector3(); this._tb = new THREE.Vector3();
+    this.hits = 0;
+  }
+
+  stats() { return { groups: this.meshes.length, tris: Math.round(this.tris), colliders: this.colliders.length, walk: this.walk.length, placements: this.layout.placements.length }; }
+
+  /** True when (x, z) is near the roadside props (the player then collides with them instead of the house). */
+  near(x, z) { const A = this.aabb; return x > A.min.x - 1 && x < A.max.x + 1 && z > A.min.z - 1 && z < A.max.z + 1; }
+
+  supportAt(x, z, y) {
+    let s = 0;
+    for (const b of this.walk) if (x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] && b[4] <= y + STEP_UP + 1e-4 && b[4] > s) s = b[4];
+    return s;
+  }
+
+  /** Same rules as the house: circle-vs-box push-out in XZ, step up onto curbs / islands / the lot, no jumping. */
+  collide(pos, radius, height, dt, state) {
+    for (let it = 0; it < 2; it++) {
+      for (const b of this.colliders) {
+        if (b[4] <= pos.y + STEP_UP || b[1] >= pos.y + height) continue;
+        const cx = Math.max(b[0], Math.min(pos.x, b[3])), cz = Math.max(b[2], Math.min(pos.z, b[5]));
+        const dx = pos.x - cx, dz = pos.z - cz, d2 = dx * dx + dz * dz;
+        if (d2 >= radius * radius) continue;
+        if (d2 > 1e-10) { const d = Math.sqrt(d2), k = (radius - d) / d; pos.x += dx * k; pos.z += dz * k; }
+        else {
+          const o = [[pos.x - b[0] + radius, -1, 0], [b[3] - pos.x + radius, 1, 0], [pos.z - b[2] + radius, 0, -1], [b[5] - pos.z + radius, 0, 1]].sort((p, q) => p[0] - q[0]);
+          pos.x += o[0][1] * o[0][0]; pos.z += o[0][2] * o[0][0];
+        }
+      }
+    }
+    const s = this.supportAt(pos.x, pos.z, pos.y);
+    if (s >= pos.y) { pos.y = Math.min(s, pos.y + Math.max(0.02, s - pos.y) * Math.min(1, dt * 18) + 1e-4); if (s - pos.y < 0.003) pos.y = s; state.vy = 0; }
+    else { state.vy = (state.vy || 0) + 9.8 * dt; pos.y = Math.max(s, pos.y - state.vy * dt); if (pos.y === s) state.vy = 0; }
+  }
+
+  /** Nearest bullet box along the ray within `far` (slab test, per-placement broad phase). Fills `out` and returns the distance, or -1. */
+  raycast(ray, far, out) {
+    if (!this.aabb.containsPoint(ray.origin)) { const e = ray.intersectBox(this.aabb, this._tb); if (!e || ray.origin.distanceTo(e) > far) return -1; }
+    const o = ray.origin, d = ray.direction, inv = this._inv.set(1 / d.x, 1 / d.y, 1 / d.z);
+    let best = far, ax = -1, hitP = null, hitB = null;
+    for (const p of this.placed) {
+      if (!p.box.containsPoint(o)) { const e = ray.intersectBox(p.box, this._tb); if (!e || o.distanceTo(e) > best) continue; }
+      for (const x of p.bullets) {
+        const b = x.b; let t0 = -Infinity, t1 = Infinity, a = -1, ok = true;
+        for (let i = 0; i < 3 && ok; i++) {
+          const oi = i === 0 ? o.x : i === 1 ? o.y : o.z, ii = i === 0 ? inv.x : i === 1 ? inv.y : inv.z;
+          let u = (b[i] - oi) * ii, w = (b[i + 3] - oi) * ii;
+          if (u > w) { const t = u; u = w; w = t; }
+          if (u > t0) { t0 = u; a = i; }
+          if (w < t1) t1 = w;
+          if (t0 > t1) ok = false;
+        }
+        if (ok && t0 >= 0 && t0 < best) { best = t0; ax = a; hitP = p; hitB = x; }
+      }
+    }
+    if (ax < 0) return -1;
+    out.house = true; out.ground = false; out.object = null; out.panel = null; out.fixture = null; out.door = null;
+    out.prop = hitP; out.propBox = hitB;
+    ray.at(best, out.point);
+    out.normal.set(0, 0, 0).setComponent(ax, -Math.sign(ax === 0 ? d.x : ax === 1 ? d.y : d.z));
+    return best;
+  }
+
+  /** Impact on a static prop: chips from the shared debris pool (the house's), kind = the box material. */
+  hit(h, debris) {
+    this.hits++;
+    const x = h.propBox, c = CHIPS[x.mat] || CHIPS.concrete;
+    if (debris) debris.emit(h.point, h.normal, _c.setRGB(c[0], c[1], c[2]), x.mat === 'flesh' ? 5 : 3, 1.5, x.mat === 'metal' ? 0.015 : 0.025, Math.max(0, h.point.y - 2));
+    return { kind: x.mat === 'flesh' ? 'zombie' : x.mat, broken: false, head: x.zone === 'head', prop: h.prop.prop };
+  }
+}
+const _c = new THREE.Color();
+
+/**
+ * The static world the player, bullets and impacts see: the range house + the roadside props.
+ * Both are far apart, so each query goes to the one that is near (collision) or to the nearest hit (bullets).
+ */
+export class WorldSet {
+  constructor(house, roadside) { this.house = house; this.roadside = roadside; }
+  raycast(ray, far, out) {
+    out.prop = null;
+    const dh = this.house.raycast(ray, far, out);
+    const dr = this.roadside ? this.roadside.raycast(ray, dh >= 0 ? dh : far, out) : -1; // only nearer than the house hit
+    return dr >= 0 ? dr : dh;
+  }
+  hit(h, damage) { return h.prop ? this.roadside.hit(h, this.house.debris) : this.house.hit(h, damage); }
+  collide(pos, radius, height, dt, state) {
+    if (this.roadside && this.roadside.near(pos.x, pos.z)) this.roadside.collide(pos, radius, height, dt, state);
+    else this.house.collide(pos, radius, height, dt, state);
+  }
+}

@@ -6,7 +6,7 @@ export class Hud {
     this.el = {
       cross: $('crosshair'), hit: $('hitmarker'), ammo: $('ammo'), mag: $('mag'), reload: $('reloadTag'),
       scope: $('attScope'), sil: $('attSil'), stance: $('stance'), lean: $('lean'), scopeOverlay: $('scopeOverlay'),
-      toast: $('toast'), pad: $('padStatus'), fps: $('fps'), view: $('viewTag'), prompt: $('usePrompt'),
+      toast: $('toast'), pad: $('padStatus'), atts: $('atts'), wname: $('wname'), fps: $('fps'), view: $('viewTag'), prompt: $('usePrompt'),
     };
     this.hitT = 0; this.toastT = 0; this.frames = 0; this.fpsT = 0; this.worst = 0; this.lastCross = -1;
   }
@@ -18,6 +18,11 @@ export class Hud {
   setAttachments(scope, sil) {
     this.el.scope.classList.toggle('on', scope); this.el.scope.querySelector('b').textContent = scope ? 'ON' : 'OFF';
     this.el.sil.classList.toggle('on', sil); this.el.sil.querySelector('b').textContent = sil ? 'ON' : 'OFF';
+  }
+  /** web-2.6: active gun name; the scope / suppressor chips are rifle-only and hidden while the pistol is out. */
+  setWeapon(label, rifle) {
+    if (this.el.wname) this.el.wname.textContent = label;
+    if (this.el.atts) this.el.atts.style.visibility = rifle ? '' : 'hidden';
   }
   setStance(crouched, leanTarget, third) {
     this.el.stance.textContent = crouched ? 'CROUCH' : 'STAND';

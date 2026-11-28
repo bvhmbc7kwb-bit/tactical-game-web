@@ -302,5 +302,81 @@
   "input": {
     "hold_ms_default": 260,
     "_note": "tap vs hold threshold default; the player can change it (Menu > Controls, 150-600 ms)"
+  },
+  "pistol": {
+    "name": "Voxel_Pistol",
+    "fire_mode": "semi",
+    "min_interval_s": 0.13,
+    "mag_size": 17,
+    "reload_s": 1.6,
+    "reload_empty_s": 2.0,
+    "muzzle_velocity_mps": 375,
+    "drag_k_per_m": 0.0012,
+    "bullet_mass_kg": 0.008,
+    "damage": 25,
+    "zero_m": 25,
+    "spread_hip_deg": 2.2,
+    "spread_ads_deg": 0.35,
+    "spread_move_add_deg": 1.2,
+    "spread_per_shot_deg": 0.35,
+    "spread_max_add_deg": 1.8,
+    "spread_recover_deg_s": 5.0,
+    "crouch_spread_mult": 0.85,
+    "recoil_pitch_deg": 1.3,
+    "recoil_yaw_deg": 0.35,
+    "ads_recoil_mult": 0.75,
+    "slide_travel_m": 0.026,
+    "viewmodel_hip": {
+      "pos": [
+        0.17,
+        -0.2,
+        -0.43
+      ],
+      "yaw_deg": 7
+    },
+    "viewmodel_ads_iron": {
+      "pos": [
+        0.0,
+        -0.0825,
+        -0.45
+      ],
+      "yaw_deg": 0
+    },
+    "viewmodel_near_m": {
+      "hip": 0.03,
+      "ads_iron": 0.05
+    },
+    "_note": "web-2.6 Glock-style 9 mm pistol (models.Voxel_Pistol, origin = grip). Semi-auto: one round per trigger press (press edge or a tap), at most every 0.13 s. 375 m/s, 8 g, zeroed at 25 m from 22.5 mm under the sight line (rear/front sight tops at model y 0.0825, bore 0.06). ADS: the sight line is on the eye (pos y = -0.0825) and the rear sight 0.40 m ahead (pos z = -(0.40 + 0.05), the rear sight sits 5 cm behind the grip). Scope and suppressor are rifle-only and are ignored while the pistol is out.",
+    "hands": {
+      "hand_R": {
+        "pos": [
+          -0.008,
+          -0.024,
+          0.0
+        ],
+        "rot_deg": [
+          0,
+          0,
+          100
+        ]
+      },
+      "hand_L": {
+        "pos": [
+          0.004,
+          -0.032,
+          -0.042
+        ],
+        "rot_deg": [
+          -12,
+          0,
+          100
+        ]
+      },
+      "_note": "Operator glove nodes on the pistol (offsets from the grip / support sockets, model space). The 9 cm rifle glove is rolled 100 deg so the cuff points back toward the wrist, and sits under the frame (glove top y ~0.03 < frame bottom 0.034), so the slide and sights stay clear in ADS."
+    }
+  },
+  "weapon_switch": {
+    "time_s": 0.45,
+    "_note": "Lower the current gun for the first half, raise the other for the second half. No firing, aiming or reloading while switching; switching cancels a reload (the magazine keeps its rounds)."
   }
 }

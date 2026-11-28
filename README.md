@@ -1,10 +1,36 @@
 # Web test build (throwaway sandbox)
 
-A super simple HTML / Three.js first-person test for checking **movement and gunplay feel** on the iPad (Safari, landscape, Xbox controller) before the Swift Playgrounds build exists. Approved by the developer as a one-off build; it is **not** the game and its code does not carry to Swift. What carries over is the data: models load at runtime from `data/specs.json` (a copy of `docs/models/specs.json`, v3.1) and feel numbers from `data/tuning.json`.
+A super simple HTML / Three.js first-person test for checking **movement and gunplay feel** on the iPad (Safari, landscape, Xbox controller) before the Swift Playgrounds build exists. Approved by the developer as a one-off build; it is **not** the game and its code does not carry to Swift. What carries over is the data: models load at runtime from `data/specs.json` (a copy of `docs/models/specs.json`, v3.2) and feel numbers from `data/tuning.json`.
 
 **Play:** https://bvhmbc7kwb-bit.github.io/tactical-game-web/ (public static copy of this folder; tip: Share → Add to Home Screen for full screen).
 
 ## What's in it
+
+**New in web-2.6**
+- **Roadside area** behind the firing line (turn around from the spawn), built from the reference images. Every item is a data-driven voxel prop in `data/props/world_props.json`, placed by `data/maps/roadside.json`, generated and validated by `tools/gen_world_props.py`:
+  - **Road**: 10 tileable 12 m segments (120 m, x −60…60 at z 30). Each has asphalt, a yellow dashed center line (3 m dash per 12 m tile, so the pattern continues across tiles), white edge lines, curbs and a sidewalk. One tile has a curb cut + apron into the gas station.
+  - **Gas station**: store (10 × 8 m, awning, sign, door, window, vending machine, AC unit); a 13 × 12 m canopy on 4 pillars with 9 glowing downlights and a "GAS" sign; 2 pump islands with 2 double-sided pumps each (screens, glowing digits, nozzles, hoses); bollards, trash cans; a 28 × 20 m tiled lot.
+  - **Black pickup**: 5.84 m long, 2.00 m body (2.28 m with mirrors), 1.95 m high, parked under the canopy in the middle lane. Glowing head and tail lights.
+  - **Zombie**: 1.80 m, 7.5 cm voxels, mid-stride, with the reference's colours (green skin, torn grey-brown tee, dark jeans, brown boots, one pale eye, teeth).
+  - **Static and solid.** You collide with the store, pillars, pumps, bollards, trash cans, truck and zombie. You step up onto curbs, the lot and the pump islands. Rounds stop on all of them, with chips and a sound by material: concrete / asphalt "tick", metal "ping", zombie flesh with a hit marker (head shots show the head marker).
+  - **Cost.** 5 merged meshes (road, station, truck, zombie + one unlit mesh for every glowing part) and no new lights or shader programs (still 11).
+- **Clearance + overlap checks that block the deploy.** `tools/world_check.py` (run by the generator and by `tools/verify_props.py`, which `deploy_web.sh` runs) rejects:
+  - coplanar faces in any new prop, or between placed props;
+  - props intersecting each other, the house (+2 m) or the range (all targets + 3 m);
+  - a broken road run;
+  - canopy failures: underside clearance under truck height + 0.3 m, any drive lane narrower than truck width (incl. mirrors) + 0.5 m, or the parked truck not inside a lane.
+
+  Current numbers: **underside 4.60 m over the 0.05 m lot = 4.55 m clearance (needs ≥ 2.25 m)**; **lanes 3.38 / 3.76 / 3.38 m (need ≥ 2.78 m)**. The parked truck has 0.74 m to each island and 2.6 m of headroom.
+- **Pistol + weapon switching.**
+  - **Y** (controller), **1 / 2** (keyboard: rifle / pistol), the **mouse wheel**, or the touch **PISTOL / RIFLE** button switches between the rifle and a Glock-style pistol (`Voxel_Pistol`, 186.6 mm long, 142.5 mm tall, specs v3.2).
+  - The switch takes 0.45 s: lower, swap, raise. No firing or aiming during the switch; switching cancels a reload, and each gun keeps its own magazine.
+  - "Switch weapon" is a normal remappable action (Menu > Controls) with press / tap / hold gestures.
+  - **Clear paper holes moved from Y to D-pad ↓** (still remappable; K unchanged).
+  - Older saves migrate once with a toast. Clear holes leaves Y for D-pad ↓ if that is free. Switch weapon takes Y if nothing of yours is on it, else the first free of RB / D-pad ← / D-pad → / D-pad ↑ / A.
+  - **Pistol**: semi-auto (one round per trigger press, at most every 0.13 s; a press slightly early is buffered), 17-round magazine. Reload is 1.6 s, or 2.0 s from empty; the slide locks back on the last round and is released by the reload.
+  - **Pistol ballistics**: 375 m/s, 8 g, 25 damage, from the same projectile pool as the rifle (each round carries its own velocity, drag and damage). Irons are zeroed at **25 m** from 22.5 mm below the sight line: −1.2 cm at 7 m, 0 at 25 m, −2.4 cm at 50 m.
+  - **Viewmodel**: its own model in the viewmodel pass, with the slide cycling on each shot. In ADS the rear and front sight tops sit exactly on the screen center (checked automatically to < 3 px), with the eye 0.40 m behind the rear sight. It has its own lighter, sharper shot sound and a smaller flash.
+  - **Attachments**: the scope and suppressor are rifle-only. They keep their menu setting but do nothing while the pistol is out; their HUD chips hide and the Attachments tab says so. The scope overlay never shows with the pistol, which uses the 1.25x iron zoom.
 
 **New in web-2.5**
 - **Z-fighting / overlap fixes (data level).** The flicker at the bed, the window sills and the door frame came from coplanar faces (two boxes sharing a face plane) and from wall panels poking into the frame openings. Now:
@@ -116,7 +142,8 @@ Default Xbox bindings (every one except Menu can be remapped in the in-game menu
 |---|---|---|---|---|
 | Move | Left stick | | WASD | Left side: drag stick |
 | Look | Right stick | | Mouse (click to lock) | Right side: drag (also while holding FIRE) |
-| Fire (full auto, ~800 rpm) | RT (light pull > 15%) | hold (fixed) | LMB | FIRE (hold) |
+| Fire (rifle full auto ~800 rpm; pistol semi-auto) | RT (light pull > 15%) | hold (fixed) | LMB | FIRE (hold) |
+| **Switch weapon** (rifle ↔ pistol, web-2.6) | **Y** | press | **1** rifle · **2** pistol · mouse wheel | PISTOL / RIFLE |
 | Aim (ADS) | LT | **hold** | RMB | AIM (on-screen toggle) |
 | Sprint (forward) | LB, **and LS click when not aiming** (context) | **hold** | Shift | SPRINT (on-screen toggle) |
 | Crouch | B | **toggle** | C | CROUCH (on-screen toggle) |
@@ -127,8 +154,8 @@ Default Xbox bindings (every one except Menu can be remapped in the in-game menu
 | Use door (only) | unbound (optional) | | F | |
 | 3rd-person inspect | View | tap | V | 3RD |
 | Menu (fixed) | Menu | | H / Esc | ☰ MENU |
-| Clear paper holes | Y | press | K | menu row |
-| (free) | A, RB, D-pad | | | |
+| Clear paper holes | **D-pad ↓** (was Y before web-2.6) | press | K | menu row |
+| (free) | A, RB, D-pad ↑ ← → | | | |
 
 **Gestures (web-2.5):** each binding is a button plus a gesture: PRESS (instant), TAP (released before the hold threshold) or HOLD (held past it). One button can carry a TAP action and a HOLD action (default: X). Continuous actions (fire, aim, sprint, crouch, lean) use PRESS; their Hold/Toggle mode is separate. In the menu: **Y** on a row (or tap the gesture chip) cycles the gesture; the threshold slider is at the top of the Controls tab. Menu tabs: **LB / RB**.
 
@@ -181,16 +208,19 @@ Safari only exposes a controller after a button press, so the start screen says 
 ```
 index.html  style.css  manifest.webmanifest  icon-*.png
 vendor/three.module.min.js   three.js r170 (MIT, vendored - no CDN needed)
-data/specs.json              copy of docs/models/specs.json (v3.1) - do not edit here
-data/tuning.json             movement / weapon / camera / ballistics / Texas star / paper target numbers
+data/specs.json              copy of docs/models/specs.json (v3.2, adds Voxel_Pistol) - do not edit here
+data/tuning.json             movement / weapon / pistol / weapon_switch / camera / ballistics / Texas star / paper target numbers
 data/maps/range_house.json   range house map (siege-map v0.2, profile voxel-3d; see maps/schema/SCHEMA-v0.2-voxel3d.md in the private repo)
 data/props/props.json        reusable voxel prop specs for maps (bed, couch, fan, lamp, frames, ...)
+data/maps/roadside.json      roadside layout (profile props-layout): road tiles, gas station, pickup, zombie (web-2.6)
+data/props/world_props.json  roadside voxel props + their collide / walk / bullet boxes and the canopy clearance block (web-2.6)
 js/main.js     boot, scene, loop
 js/models.js   voxel models from JSON: merged per node (one draw call each), hidden faces culled, sockets, attach
 js/input.js    gamepad (standard mapping) + keyboard/mouse merge
 js/touch.js    touch stick, look drag, buttons
 js/player.js   movement, crouch, lean, look, recoil, 3rd-person camera, house collision / step-up
-js/weapon.js   viewmodel, firing (spawns projectiles), sight zero, mag/reload, spread, flash, attachments
+js/weapon.js   rifle + pistol viewmodels, weapon switch, firing (spawns projectiles), sight zeros, mag/reload, spread, flash, attachments
+js/roadside.js roadside props: merged meshes, collision / step-up, bullet raycast, impacts; WorldSet = house + roadside
 js/ballistics.js  projectile pool, integrator, swept hit tests, tracers, zero solver
 js/targets.js  plates, dummies, crates, Texas star physics, paper targets + hole decals, distance markers
 js/house.js    map loader: breakable wall panels, props, lights, fan, breakable fixtures, doors, collision, bullet raycast, debris
@@ -206,5 +236,6 @@ js/audio.js    WebAudio-synthesized sounds (no audio files); gun / world / UI bu
 ## Run locally / redeploy
 
 - Local: `cd web-prototype && python3 -m http.server 8000`, open http://localhost:8000.
+- Regenerate and validate the roadside props + layout: `python3 tools/gen_world_props.py` (private repo; prints the canopy clearance numbers and exits non-zero on any overlap / coplanar / clearance failure). The pistol model: `python3 tools/gen_pistol.py` then `python3 tools/verify_models.py`.
 - Regenerate and validate the house map and props: `python3 tools/gen_range_house.py` (private repo; checks area, openings, props vs walls, the door walk path, the light budget and the overlap / coplanar rules). Check any map + props pair alone: `python3 tools/verify_props.py [map.json]` (also run by `deploy_web.sh`).
 - Redeploy the public copy: `tools/deploy_web.sh` (syncs `docs/models/specs.json`, pushes this folder to the public `tactical-game-web` repo on `main` + `gh-pages`; Pages serves `gh-pages`). This private repo stays the source of truth; never edit the public repo directly.
