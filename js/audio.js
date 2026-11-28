@@ -145,13 +145,14 @@ export class Sfx {
     this.lastHit = t;
     this._tone(this.ctx, this.master, t, head ? 0.12 : 0.07, { f0: head ? 1800 : 1200, f1: head ? 1400 : 900, type: 'square', gain: 0.12 });
   }
-  steel() {
+  steel(pitch = 1) { // steel 'ping': two detuned partials with a short ring; pitch varies per target type
     if (!this.live) return;
     const t = this.ctx.currentTime;
     if (t - this.lastHit < 0.03) return;
     this.lastHit = t;
-    this._tone(this.ctx, this.master, t, 0.4, { f0: 1650, f1: 1500, type: 'triangle', gain: 0.25 });
-    this._tone(this.ctx, this.master, t, 0.3, { f0: 2480, f1: 2300, type: 'sine', gain: 0.12 });
+    const p = pitch * (0.97 + Math.random() * 0.06);
+    this._tone(this.ctx, this.master, t, 0.45, { f0: 1650 * p, f1: 1500 * p, type: 'triangle', gain: 0.25 });
+    this._tone(this.ctx, this.master, t, 0.32, { f0: 2480 * p, f1: 2300 * p, type: 'sine', gain: 0.12 });
   }
   ui() { this.click(3000, 0.15); }
 }

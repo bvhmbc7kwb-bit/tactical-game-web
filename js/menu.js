@@ -57,6 +57,7 @@ export class Menu {
             <h3>Attachments <small>(only switched here)</small></h3>
             ${TOGGLES.filter(t => t.section === 'att').map(toggleRow).join('')}
             <p class="small">ADS speed = ADS multiplier ÷ zoom, so the 2x scope automatically turns slower than the iron sights. Saved on this device.</p>
+            <p class="small"><b>Ballistics:</b> every round is a real projectile (880 m/s, gravity, light drag; ~70 ms to 60 m). Irons and scope are zeroed at <b>50 m</b>: up close the round lands below the dot by the sight height (irons ~6 cm, scope ~10 cm at 7 m), dead on at 50 m, ~1–2 cm high at 60 m. <b>Range:</b> white lines + signs mark every target distance; the Texas star (20 m, left of center) spins as plates fall off.</p>
             <h3>Keyboard &amp; touch</h3>
             <p class="small"><b>Controller (defaults):</b> RT fire · LT aim · <b>LS click = sprint, or lean left while aiming</b> · RS click lean right · LB sprint · B crouch · X reload · View inspect · Menu = this menu. Letting go of aim cancels a lean (option above).<br>
             <b>Keyboard:</b> WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · C crouch · Q/E lean · V inspect · H/Esc menu. Hold/Toggle applies to keys, mouse and controller.<br>

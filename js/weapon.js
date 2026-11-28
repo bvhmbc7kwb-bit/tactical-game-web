@@ -1,7 +1,8 @@
-// AR_Voxel_Rifle viewmodel + gunplay: hitscan, fire rate, magazine/reload, spread, recoil, flash, attachments.
+// AR_Voxel_Rifle viewmodel + gunplay: projectile ballistics (web-2.3), fire rate, magazine/reload, spread, recoil, flash, attachments.
 import * as THREE from 'three';
 import { buildRifleKit, handOnSocket, silencerLength } from './models.js';
-import { Tracers, Dust } from './effects.js';
+import { Dust } from './effects.js';
+import { Projectiles, zeroAngle } from './ballistics.js';
 import { reportError } from './report.js';
 
 const D2R = Math.PI / 180;
@@ -16,8 +17,7 @@ export class Weapon {
     this.bloom = 0; this.kick = 0; this.flashT = 0;
     this.scopeOn = settings.scopeOn; this.silencerOn = settings.silencerOn;
     this.aim = 0; // 0 hip .. 1 ADS
-    this.ray = new THREE.Raycaster();
-    this._dir = new THREE.Vector3(); this._origin = new THREE.Vector3(); this._hit = { object: null, point: new THREE.Vector3(), ground: false };
+    this._dir = new THREE.Vector3(); this._origin = new THREE.Vector3();
 
     // Viewmodel: rifle kit + hands on rifle sockets (arm blocks hidden, per v2 spec note)
     const kit = buildRifleKit(specs);
@@ -41,11 +41,41 @@ export class Weapon {
     this.silLen = silencerLength(specs);
 
     // Pooled effects
-    this.tracers = new Tracers(scene);
     this.dust = new Dust(scene);
-    this._v = new THREE.Vector3(); this._end = new THREE.Vector3();
+    this.initBallistics(specs, tuning.ballistics);
     this.nextShot = 0; this.nextDry = 0; this.wasFiring = false;
     this.applyAttachments();
+  }
+
+  /**
+   * Ballistics setup. Sight height over the bore comes from the model specs (iron: front-sight post tip,
+   * scope: rail_top + optical axis height), and each sight is zeroed at cfg.zero_m by solving the launch angle once.
+   */
+  initBallistics(specs, cfg) {
+    this.bal = cfg;
+    const rifle = specs.models.AR_Voxel_Rifle, sk = n => rifle.sockets.find(s => s.name === n).pos;
+    const bore = sk('muzzle_tip')[1];
+    const post = rifle.parts.find(p => p.name === 'front_sight_post');
+    const ironTop = post ? post.pos[1] + post.size[1] / 2 : bore + 0.07;
+    const scopeAxis = sk('rail_top')[1] + (cfg.scope_axis_above_mount_m ?? 0.08);
+    const v0 = cfg.muzzle_velocity_mps, g = cfg.gravity_mps2, k = cfg.drag_k_per_m;
+    this.sight = {
+      iron: { h: ironTop - bore, th: zeroAngle(ironTop - bore, cfg.zero_m, v0, g, k) },
+      scope: { h: scopeAxis - bore, th: zeroAngle(scopeAxis - bore, cfg.zero_m, v0, g, k) },
+    };
+    this.projectiles = new Projectiles(this.scene, this.targets, cfg, (h, dir, speed) => this.onImpact(h, dir, speed));
+    this._up = new THREE.Vector3(); this._fwd = new THREE.Vector3();
+  }
+
+  onImpact(h, dir, speed) {
+    if (h.ground) { this.dust.mark(h.point); return; }
+    try { // a bad target can never kill the loop
+      const res = this.targets.hit(h.object, 34, h.point, dir, speed * this.bal.bullet_mass_kg);
+      if (res) {
+        this.hud.hitMarker(res.head, res.killed);
+        if (res.kind === 'plate' || res.kind === 'star') this.sfx.steel(res.kind === 'star' ? 1.15 : 1); else this.sfx.hit(res.head);
+      }
+    } catch (e) { reportError('hit', e); }
   }
 
   /** Attachments are switched in the menu only; this mirrors settings onto the models and HUD. */
@@ -60,11 +90,11 @@ export class Weapon {
   /** Make every pooled effect visible so renderer.compile() builds all shader programs at load, not on the first shot. */
   prewarm(renderer, camera) {
     const was = this.flash.visible;
-    this.flash.visible = true; this.tracers.setAllVisible(true); this.dust.setAllVisible(true);
+    this.flash.visible = true; this.projectiles.setAllVisible(true); this.dust.setAllVisible(true);
     this.kit.scope.visible = true; this.kit.silencer.visible = true;
     renderer.compile(this.scene, camera);
     renderer.render(this.scene, camera);
-    this.flash.visible = was; this.tracers.setAllVisible(false); this.dust.setAllVisible(false);
+    this.flash.visible = was; this.projectiles.setAllVisible(false); this.dust.setAllVisible(false);
     this.applyAttachments();
   }
 
@@ -123,7 +153,7 @@ export class Weapon {
       }
     }
     this.wasFiring = want;
-    this.tracers.update(dt);
+    this.projectiles.update(dt);
 
     // Flash timer
     if (this.flashT > 0) { this.flashT -= dt; if (this.flashT <= 0) this.flash.visible = false; }
@@ -162,29 +192,16 @@ export class Weapon {
     }
     this.kick = 1;
 
-    // Hitscan from the eye along the view direction, jittered inside the spread cone (no per-shot allocations)
+    // Projectile: leaves the bore line (sight height below the eye) inside the spread cone, tilted up by the
+    // zero angle of the active sight so it crosses the line of sight again at the zero distance.
+    const sight = this.scopeOn ? this.sight.scope : this.sight.iron;
     const spread = this.spreadDeg(player) * D2R;
     const r = spread * Math.sqrt(Math.random()), th = Math.random() * Math.PI * 2;
-    const dir = this._dir.set(Math.tan(r) * Math.cos(th), Math.tan(r) * Math.sin(th), -1).normalize();
-    const origin = this._origin.copy(player.eye.position);
-    dir.applyQuaternion(player.eye.quaternion);
-    this.ray.set(origin, dir); this.ray.far = w.range_m;
-    const h = this.targets.raycast(this.ray, w.range_m, this._hit);
-    if (h) {
-      if (!h.ground) {
-        try { // a bad target can never kill the loop
-          const res = this.targets.hit(h.object, 34, h.point, dir);
-          if (res) {
-            this.hud.hitMarker(res.head, res.killed);
-            if (res.kind === 'plate') this.sfx.steel(); else this.sfx.hit(res.head);
-          }
-        } catch (e) { reportError('hit', e); }
-      } else this.dust.mark(h.point);
-    }
-    // Tracer: from just ahead of the muzzle to the impact (or 120 m out on a miss)
-    this.flash.getWorldPosition(this._v).addScaledVector(dir, 0.4);
-    if (h) this._end.copy(h.point); else this._end.copy(origin).addScaledVector(dir, 120);
-    this.tracers.spawn(this._v, this._end);
+    const q = player.eye.quaternion;
+    const dir = this._dir.set(Math.tan(r) * Math.cos(th), Math.tan(r) * Math.sin(th) + Math.tan(sight.th), -1).normalize().applyQuaternion(q);
+    const up = this._up.set(0, 1, 0).applyQuaternion(q);
+    const origin = this._origin.copy(player.eye.position).addScaledVector(up, -sight.h);
+    this.projectiles.spawn(origin, dir, true);
 
     // Recoil: camera climbs (player pulls down to compensate), bloom grows
     const rm = lerp(1, w.ads_recoil_mult, this.aim) * (player.crouched ? 0.85 : 1);

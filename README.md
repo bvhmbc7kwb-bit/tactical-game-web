@@ -1,13 +1,16 @@
 # Web test build (throwaway sandbox)
 
-A super simple HTML / Three.js first-person test for checking **movement and gunplay feel** on the iPad (Safari, landscape, Xbox controller) before the Swift Playgrounds build exists. Approved by the developer as a one-off build; it is **not** the game and its code does not carry to Swift. What carries over is the data: models load at runtime from `data/specs.json` (a copy of `docs/models/specs.json`, v3) and feel numbers from `data/tuning.json`.
+A super simple HTML / Three.js first-person test for checking **movement and gunplay feel** on the iPad (Safari, landscape, Xbox controller) before the Swift Playgrounds build exists. Approved by the developer as a one-off build; it is **not** the game and its code does not carry to Swift. What carries over is the data: models load at runtime from `data/specs.json` (a copy of `docs/models/specs.json`, v3.1) and feel numbers from `data/tuning.json`.
 
 **Play:** https://bvhmbc7kwb-bit.github.io/tactical-game-web/ (public static copy of this folder; tip: Share → Add to Home Screen for full screen).
 
 ## What's in it
 
-- One flat range: steel plates (10/25/45/60 m), Operator_Base voxel dummies (7/15/30 m, headshot = instant knockdown), crates. Hits flash, knock down, then reset after 2.5 s. Yellow posts mark every 10 m.
+- One flat range: steel plates (10/25/45/60 m), Operator_Base voxel dummies (7/15/30 m, headshot = instant knockdown), crates. Hits flash, knock down, then reset after 2.5 s.
+- **Distance markers (web-2.3):** a white ground line across the lane at every target distance (7, 10, 12, 15, 20, 25, 30, 45, 60 m) plus a yellow "N m" sign on posts on both sides. All lines/posts are one merged mesh and all signs are one quad mesh with a canvas-texture atlas, so 2 draw calls total.
+- **Texas star (web-2.3):** at 20 m, 2.5 m left of center. A hub on an axle with 5 spokes carrying 16 cm steel plates (2 kg each). A hit knocks the plate off; the star then turns from the off-balance gravity torque of the plates still attached (τ = −Σ m·g·r·cos θᵢ, I = I_hub + Σ m·r², viscous damping + a little axle friction) and also takes the bullet's angular impulse. Steel "ping" on every hit (slightly higher on the star). It resets 2.5 s after the last plate falls (the normal target reset) or after 10 s idle with plates left.
 - Two display Operator_Base models near spawn (standing pose and hold_rifle pose).
+- **v3.1 model fixes (web-2.3):** scope rail mount centered under the scope body (optic middle = mount middle, flush on 2 rail teeth; eye relief and ADS line unchanged), suppressor slimmed to 5.5 cm OD with proportionate baffles, realistic-size gloves (9 × 10 × 9 cm) in dark coyote against ranger-green sleeves. Hand sockets still 0 mm off grip/support.
 - **v3 detailed voxel models** (build web-2.2):
   - Operator: face, helmet, plate carrier and pouches, belt, gloves, knee pads, boots with soles.
   - Rifle: receiver details, ejection port, charging handle, rail ribs, vents, mag ribs, grip texture, iron sights.
@@ -16,9 +19,30 @@ A super simple HTML / Three.js first-person test for checking **movement and gun
 
   See `docs/models/*.v3.md` in the private repo. Each rigid part group (node) is merged into one mesh with hidden faces culled, so a full operator is 6 draw calls and the rifle is 2.
 - AR_Voxel_Rifle viewmodel with gloved hands on the `grip` / `support` sockets (arm blocks hidden, per the v2 note). Voxel_2xScope mounts on `rail_top`, Voxel_Silencer on `muzzle_tip`, both via the spec sockets, switched in the menu.
-- Hitscan, 800 rpm, 30-round mag, reload (2.2 s / 2.7 s empty), spread + bloom, recoil climb, muzzle flash, hit markers (red = headshot), ammo HUD, crosshair that shows the real spread.
+- **Projectile ballistics (web-2.3, no hitscan)**, 800 rpm, 30-round mag, reload (2.2 s / 2.7 s empty), spread + bloom, recoil climb, muzzle flash, hit markers (red = headshot), ammo HUD, crosshair that shows the real spread.
 - ADS: irons = 1.25x zoom; scope ON = 2x zoom with a scope overlay. Suppressor ON = quieter synthesized shot and no muzzle flash.
 - Crouch, R6-style lean left/right (camera roll + offset), sprint, no jump; hold or toggle per action. Third-person inspect view.
+
+## Ballistics (web-2.3)
+
+Every shot is a pooled projectile (max 64 live) integrated each frame (semi-implicit Euler, substeps ≤ 1/120 s) with a **swept segment raycast** from the previous to the new position against targets, dummies, steel and the ground, so nothing tunnels (one 50 ms frame at 880 m/s is a 44 m segment and still hits a plate 0.5 m away). Tracers are drawn from the projectile itself (hidden for the first 3 m, 8 m streak).
+
+| Value | Setting | Why |
+|---|---|---|
+| Muzzle velocity | **880 m/s** | Typical 5.56 from a 14.5–16" AR (M855 ~880–940 m/s). Not scaled: the range is only 60 m, so flight time stays ≤ ~70 ms and a real number costs nothing. Scaling it down would add fake lead and drop that an AR doesn't have at these distances. |
+| Gravity | 9.81 m/s² | real |
+| Drag | a = −k·|v|·v, k = 0.0008 /m | ~8% speed lost per 100 m, roughly 5.56 behaviour; 838 m/s left at 60 m |
+| Bullet mass | 4 g | used for the impulse on steel and the Texas star |
+| Zero | **50 m**, both sights | Round leaves the bore below the sight line by the sight height (irons 7.2 cm, scope 12.2 cm, from specs.json) and is angled up to cross it at 50 m |
+
+Point of impact relative to the aim point (same integrator as the game):
+
+| Distance | 7 m | 10 m | 15 m | 20 m | 25 m | 30 m | 45 m | 50 m | 60 m |
+|---|---|---|---|---|---|---|---|---|---|
+| Irons (zero angle 1.79 mrad) | −6.0 cm | −5.5 | −4.7 | −3.9 | −3.2 | −2.5 | −0.6 | 0 | +1.0 |
+| 2x scope (2.79 mrad) | −10.3 cm | −9.5 | −8.2 | −6.9 | −5.7 | −4.5 | −1.1 | 0 | +2.0 |
+
+So the visible ballistic effect on this range is sight-height offset up close (like a real AR), not drop. All numbers live in `data/tuning.json` → `ballistics`.
 
 ## Controls
 
@@ -76,10 +100,10 @@ Transitions:
 
 Safari only exposes a controller after a button press, so the start screen says "press any button".
 
-## Stability notes (web-2.1, kept in web-2.2)
+## Stability notes (web-2.1, kept in web-2.2 and web-2.3)
 
 - All shader programs (including muzzle flash, tracers, ground marks, third-person body, scope, suppressor) are built at load (`renderer.compile`), so the first shot does not stall.
-- Targets are hit with a broad-phase sphere test plus an analytic ground hit; tracers, ground marks, flash and sounds come from fixed-size pools; no geometry, material or texture is created while playing.
+- Projectile segments are tested with a broad-phase sphere test plus an analytic ground hit; projectiles (64), ground marks, flash and sounds come from fixed-size pools; the Texas star's plates are the same meshes re-parented, never recreated; no geometry, material or texture is created while playing.
 - Shots use pre-rendered audio buffers with a voice cap; no sound is scheduled while the AudioContext is suspended.
 - Drawing buffer capped at ~3 MP (a 13" iPad Pro at 2x would be ~5.7 MP) and stepped down automatically if frames stay slow.
 - The frame loop and the hit path are guarded; WebGL context loss shows a message and recovers (or offers a reload).
@@ -91,19 +115,20 @@ Safari only exposes a controller after a button press, so the start screen says 
 ```
 index.html  style.css  manifest.webmanifest  icon-*.png
 vendor/three.module.min.js   three.js r170 (MIT, vendored - no CDN needed)
-data/specs.json              copy of docs/models/specs.json (v3) - do not edit here
-data/tuning.json             movement / weapon / camera numbers
+data/specs.json              copy of docs/models/specs.json (v3.1) - do not edit here
+data/tuning.json             movement / weapon / camera / ballistics / Texas star numbers
 js/main.js     boot, scene, loop
 js/models.js   voxel models from JSON: merged per node (one draw call each), hidden faces culled, sockets, attach
 js/input.js    gamepad (standard mapping) + keyboard/mouse merge
 js/touch.js    touch stick, look drag, buttons
 js/player.js   movement, crouch, lean, look, recoil, 3rd-person camera
-js/weapon.js   viewmodel, hitscan, mag/reload, spread, flash, attachments
-js/targets.js  plates, dummies, crates
+js/weapon.js   viewmodel, firing (spawns projectiles), sight zero, mag/reload, spread, flash, attachments
+js/ballistics.js  projectile pool, integrator, swept hit tests, tracers, zero solver
+js/targets.js  plates, dummies, crates, Texas star physics, distance markers
 js/bindings.js  actions, default bindings, saved settings
 js/menu.js      menu: remap, hold/toggle, attachments, sliders, controller navigation
 js/report.js    rate-limited error reporting
-js/effects.js   pooled tracers + ground marks
+js/effects.js   pooled ground marks
 js/version.js   build id (shown on the start screen and in the menu)
 js/hud.js      HUD
 js/audio.js    WebAudio-synthesized sounds (no audio files)

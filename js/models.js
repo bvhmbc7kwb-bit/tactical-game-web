@@ -88,6 +88,23 @@ export function mergeBoxes(boxes, origin = [0, 0, 0]) {
   return g;
 }
 
+/** Concatenate geometries that all have position/normal/color + index (e.g. merged boxes after applyMatrix4). */
+export function concatGeometries(geos) {
+  const pos = [], nor = [], col = [], idx = [];
+  for (const g of geos) {
+    const base = pos.length / 3;
+    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); col.push(...g.attributes.color.array);
+    for (const i of g.index.array) idx.push(base + i);
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  out.setIndex(idx); out.computeBoundingSphere(); out.computeBoundingBox();
+  return out;
+}
+
 const geoCache = new Map(); // geometry per model node is shared by every instance of that model
 
 function nodeOrigin(boxes, node) {
