@@ -88,12 +88,13 @@ export class Weapon {
     for (const a of Object.values(this.attDefs)) {
       const sock = def.slots?.[a.slot];
       if (!a.fits.includes(def.id) || !sock || !S[sock]) continue;
-      const m = buildModel(specs, a.model);
+      const mid = a.model_by_gun?.[def.id] || a.model; // [3.1] per-gun model (pistol: Voxel_Silencer_Pistol keeps the sights clear in ADS)
+      const m = buildModel(specs, mid);
       S[sock].add(m);
       m.position.copy(m.userData.sockets.mount.position).negate(); // mount lands on the slot socket (identity rotation)
       if (m.userData.nodes.glow) m.userData.nodes.glow.material = this.glowMat;
       m.visible = false;
-      atts[a.id] = { def: a, model: m, len: maxX(specs.models[a.model]) };
+      atts[a.id] = { def: a, model: m, modelId: mid, len: maxX(specs.models[mid]) };
     }
     model.traverse(o => { if (o.isMesh) o.layers.set(1); });
     // sights: height over the bore + launch angle that zeroes it at the gun's zero distance
@@ -115,7 +116,7 @@ export class Weapon {
       if (a.def.slot !== 'optic') continue;
       const e = a.def.effects, mount = sockOf(spec, def.slots.optic);
       const axis = mount[1] + e.axis_above_mount_m;
-      const eye = sockOf(specs.models[a.def.model], 'eye');
+      const eye = sockOf(specs.models[a.modelId], 'eye');
       const rearX = mount[0] + (eye ? eye[0] : 0);
       const pose = (e.ads_pose && W[e.ads_pose]) || { pos: [0, -axis, +(rearX - (e.eye_relief_m ?? 0.2)).toFixed(4)], yaw_deg: 0 };
       sights[id] = { ...zeroed(axis - bore, a.def.zero_m ?? zero), zero_m: a.def.zero_m ?? zero, overlay: !!e.overlay, zoom: e.zoom, pose, near: (e.near_key && W.viewmodel_near_m?.[e.near_key]) ?? Math.min(W.viewmodel_near_m?.ads_iron ?? 0.1, (e.eye_relief_m ?? 0.2) - 0.05),
@@ -252,6 +253,41 @@ export class Weapon {
     this.slideLock = !!this.g.slide && this.g.ammo === 0;
     this.applyAttachments();
     this.sfx.reload(1);
+  }
+  /** [3.1] ADS sight corridor (addendum quality item 5): in ADS nothing but the sight itself may enter the screen region
+   *  x within +-6 % (of the width) and y from tuning.json ads_corridor (y0 -1 % .. y1 +6 % of the height) around the centre. Once per gun + loadout, at
+   *  full ADS and at rest (no kick / reload / switch), every fitted attachment except the active optic is projected
+   *  (its model box, 8 corners) through the camera; one that enters the corridor fades to its `ads_fade` (default 0.25)
+   *  with the ADS blend. Own material copy per faded attachment (same program, no recompile). */
+  corridorHits(g = this.g, detail = null) {
+    const lo = this.loadout(g.id), C = this.tuning.ads_corridor || { x: 0.06, y0: -0.01, y1: 0.06 }, hits = [], cam = this.camera;
+    cam.updateMatrixWorld(true);
+    const box = this._cbox ||= new THREE.Box3(), v = this._cv ||= new THREE.Vector3();
+    for (const [id, a] of Object.entries(g.atts)) {
+      if (lo[a.def.slot] !== id || a.def.slot === 'optic') continue; // not fitted / the sight itself
+      box.setFromObject(a.model, true); if (box.isEmpty()) continue;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, front = false;
+      for (let k = 0; k < 8; k++) {
+        v.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z);
+        const zc = v.clone().applyMatrix4(cam.matrixWorldInverse).z; if (zc < -1e-4) front = true;
+        v.project(cam); x0 = Math.min(x0, v.x / 2); x1 = Math.max(x1, v.x / 2); y0 = Math.min(y0, v.y / 2); y1 = Math.max(y1, v.y / 2);
+      }
+      if (front && x1 > -C.x && x0 < C.x && y1 > C.y0 && y0 < C.y1) hits.push(id);
+      if (detail) detail[id] = { x0, x1, y0, y1 };
+    }
+    return hits;
+  }
+  updateCorridor(a) {
+    const g = this.g, key = `${g.id}|${JSON.stringify(this.loadout(g.id))}`, cache = this._corr ||= new Map();
+    if (!cache.has(key) && this.aim >= 0.999 && this.kick < 0.002 && !(this.reloadT > 0) && !this.pending && this.view.visible) cache.set(key, this.corridorHits(g));
+    const hits = cache.get(key) || [];
+    for (const [id, at] of Object.entries(g.atts)) {
+      const on = hits.includes(id), f = at.def.ads_fade ?? this.tuning.ads_corridor?.fade ?? 0.25, op = on ? 1 + (f - 1) * a : 1;
+      if (!at.fadeMats && op >= 1) continue;
+      if (!at.fadeMats) { at.fadeMats = []; at.model.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; at.fadeMats.push(o.material); } }); }
+      for (const m of at.fadeMats) { m.opacity = op; m.depthWrite = op >= 0.999; }
+    }
+    this.corridor = hits;
   }
   /** Attachments are chosen in the menu; this mirrors the settings onto the models, the light and the HUD. */
   applyAttachments() {
@@ -436,6 +472,7 @@ export class Weapon {
     const nr = w.viewmodel_near_m || { hip: 0.01 };
     this.vmNear = lerp(nr.hip, sc.near ?? nr.hip, a); // near plane of the viewmodel pass (main.js)
     this.vmFar = nr.far || 0; // far plane of the viewmodel pass (0 = keep the camera's)
+    this.updateCorridor(a);
     // Hide the viewmodel when looking through an overlay scope (the overlay takes over)
     const scoped = sc.overlay && this.aim > 0.92;
     this.view.visible = !scoped;

@@ -20,6 +20,28 @@ export const TABS = [ // ids kept from 2.8 where the page survived (tests + musc
 const hhmm = v => { const m = Math.round(((v % 24) + 24) % 24 * 60); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 const UNIT = { '%': v => `${Math.round(v)}%`, ms: v => `${Math.round(v)} ms`, m: v => `${Math.round(v)} m`, h: hhmm };
 
+// [3.1] shared menu-nav helpers (every menu: settings, backpack, containers, crate picker, attachments)
+export const NAV_DELAY_MS = 400, NAV_REPEAT_MS = 150;
+/** One input source: the D-pad when any of its directions is held, else the left stick on its dominant axis. */
+export function menuDirs(strong, pad) {
+  const dp = { up: !!strong[12], down: !!strong[13], left: !!strong[14], right: !!strong[15] };
+  if (dp.up || dp.down || dp.left || dp.right) return dp;
+  const x = pad.lx || 0, y = pad.ly || 0, T = 0.6;
+  if (Math.max(Math.abs(x), Math.abs(y)) < T) return {};
+  return Math.abs(y) >= Math.abs(x) ? (y < 0 ? { up: true } : { down: true }) : (x < 0 ? { left: true } : { right: true });
+}
+/** A TRUE grid (opts.cols > 1): move one cell by row / column among the nav indices `cells` (row-major). Edges stop;
+ *  down into a shorter last row lands on its last cell. */
+export function gridStep(fi, dir, cells, cols) {
+  const k = cells.indexOf(fi); if (k < 0) return fi;
+  const r = Math.floor(k / cols), c = k % cols, rows = Math.ceil(cells.length / cols);
+  if (dir === 'left') return c > 0 ? cells[k - 1] : fi;
+  if (dir === 'right') return c < cols - 1 && k + 1 < cells.length ? cells[k + 1] : fi;
+  if (dir === 'up') return r > 0 ? cells[k - cols] : fi;
+  if (dir === 'down') return r < rows - 1 ? cells[Math.min(cells.length - 1, k + cols)] : fi;
+  return fi;
+}
+
 export class Menu {
   constructor({ root, settings, input, sfx, onToggle, onCommand, stats, weapon }) {
     Object.assign(this, { root, settings, input, sfx, onToggle, onCommand, stats, weapon });
@@ -339,6 +361,17 @@ export class Menu {
     this.say(msg); this.sfx.ui();
   }
 
+  /** [3.1] Held-direction repeat in real time (ms clock `now`): fire on press, again after NAV_DELAY_MS, then every
+   *  NAV_REPEAT_MS. Returns { up, down, left, right } = true for the directions that move this tick (at most one). */
+  navRepeat(dirs, now) {
+    const R = this.rep, fire = {};
+    if (R.wait) for (const d of Object.keys(R.wait)) { if (!dirs[d]) delete R.wait[d]; else dirs = { ...dirs, [d]: false }; }
+    const on = ['up', 'down', 'left', 'right'].find(d => dirs[d] && R.held === d) || ['up', 'down', 'left', 'right'].find(d => dirs[d]) || null;
+    if (!on) { R.held = null; return fire; }
+    if (R.held !== on) { R.held = on; R.next = now + NAV_DELAY_MS; fire[on] = true; return fire; }
+    if (now >= R.next) { R.next = Math.max(R.next + NAV_REPEAT_MS, now - NAV_REPEAT_MS); fire[on] = true; } // never a burst after a slow frame
+    return fire;
+  }
   focus(i, scroll = true) {
     this.fi = Math.max(0, Math.min(this.navs.length - 1, i));
     this.allNavs.forEach(n => n.classList.toggle('focus', n === this.navs[this.fi]));
@@ -351,7 +384,7 @@ export class Menu {
     this.isOpen = true; this.root.classList.add('show');
     this.prev = padDown ? [...padDown] : new Array(BUTTON_COUNT).fill(false);
     this.rep = {}; this.resetArmed = 0;
-    for (const [d, b] of [['up', 12], ['down', 13], ['left', 14], ['right', 15]]) if (padDown?.[b]) this.rep[d] = Infinity; // [3.0] a D-pad button that opened this menu (backpack / crafting) does not also move it: wait for its release
+    this.rep.wait = {}; for (const [d, b] of [['up', 12], ['down', 13], ['left', 14], ['right', 15]]) if (padDown?.[b]) this.rep.wait[d] = true; // [3.0] a D-pad button that opened this menu (backpack / crafting) does not also move it: wait for its release
     this.setTab(this.tab, false); this.say('');
     this.onToggle?.(true);
   }
@@ -473,27 +506,25 @@ export class Menu {
     this.prevNum = pad.num;
     if (edge(4)) this.stepTab(-1);   // LB
     if (edge(5)) this.stepTab(1);    // RB
-    const dirs = {
-      up: strong[12] || pad.ly < -0.6, down: strong[13] || pad.ly > 0.6,
-      left: strong[14] || pad.lx < -0.6, right: strong[15] || pad.lx > 0.6,
-    };
-    const fire = {};
-    for (const [d, on] of Object.entries(dirs)) {
-      if (!on) { this.rep[d] = null; continue; }
-      if (this.rep[d] == null) { this.rep[d] = 0.4; fire[d] = true; }
-      else { this.rep[d] -= dt; if (this.rep[d] <= 0) { this.rep[d] = 0.09; fire[d] = true; } }
-    }
+    // [3.1] menu nav (debug #29: the backpack selection jumped): ONE input source per tick (D-pad wins; the stick only
+    // when no D-pad direction is held, dominant axis only, so a diagonal never moves twice), one move per press, and a
+    // slow REAL-TIME repeat when held (navRepeat: 400 ms, then every 150 ms) - frame rate never changes the speed.
+    const dirs = menuDirs(strong, pad);
+    const fire = this.navRepeat(dirs, pad.now ?? performance.now());
     const cur = this.navs[this.fi];
-    const cols = this.picker?.cols > 1 && cur?.dataset.pick ? this.picker.cols : 1; // [3.0] grid pickers (backpack slots)
-    if (fire.down) this.focus(this.fi + cols);
-    if (fire.up) this.focus(this.fi - cols);
-    if (cols > 1 && (fire.left || fire.right)) { this.focus(this.fi + (fire.right ? 1 : -1)); fire.left = fire.right = false; }
+    const cols = this.picker?.cols > 1 && cur?.dataset.pick ? this.picker.cols : 1; // a TRUE grid picker only (none in 3.1: lists)
+    if (fire.down || fire.up) {
+      const pi = this.navs.map((n, i) => (n.dataset.pick ? i : -1)).filter(i => i >= 0);
+      this.focus(cols > 1 && cur?.dataset.pick ? gridStep(this.fi, fire.down ? 'down' : 'up', pi, cols) : this.fi + (fire.down ? 1 : -1));
+    }
+    if (cols > 1 && (fire.left || fire.right)) this.focus(gridStep(this.fi, fire.right ? 'right' : 'left', this.navs.map((n, i) => (n.dataset.pick ? i : -1)).filter(i => i >= 0), cols));
+    if (this.picker) fire.left = fire.right = false; // lists (backpack, containers, crate picker): left / right never move the selection
     if ((fire.left || fire.right) && cur.dataset.tabs !== undefined) { if (!this.rep.modeLock) this.stepTab(fire.right ? 1 : -1); }
     else if ((fire.left || fire.right) && cur.classList.contains('slider')) this.adjust(cur, fire.right ? 1 : -1);
     else if ((fire.left || fire.right) && cur.dataset.ctx && cur.dataset.ctx !== 'button') { if (!this.rep.modeLock) this.cycleCtx(cur.dataset.ctx, fire.right ? 1 : -1); }
     else if ((fire.left || fire.right) && cur.dataset.att) this.cycleAtt(cur.dataset.att, fire.right ? 1 : -1);
     else if ((fire.left || fire.right) && cur.dataset.action) { if (!this.rep.modeLock) this.flipMode(cur.dataset.action); }
-    this.rep.modeLock = dirs.left || dirs.right;   // one flip per press (no auto-repeat) on hold/toggle and tabs
+    this.rep.modeLock = !!(dirs.left || dirs.right);   // one flip per press (no auto-repeat) on hold/toggle and tabs
     if (edge(0)) this.activate(cur);                                         // A
     if (edge(2) && cur.dataset.action) this.clearAction(cur.dataset.action); // X
     if (edge(3) && cur.dataset.action) this.cycleGesture(cur.dataset.action); // Y

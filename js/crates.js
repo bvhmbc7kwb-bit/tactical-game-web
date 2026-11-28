@@ -118,5 +118,11 @@ export class Crates {
       else { const o = [[pos.x - b[0] + radius, -1, 0], [b[3] - pos.x + radius, 1, 0], [pos.z - b[2] + radius, 0, -1], [b[5] - pos.z + radius, 0, 1]].sort((p, q) => p[0] - q[0]); pos.x += o[0][1] * o[0][0]; pos.z += o[0][2] * o[0][0]; }
     }
   }
+  /** [3.1] #30: the player can stand on a crate lid (tops only; zombies / vehicles don't ask for tops). */
+  supportAt(x, z, y, up = 0.35, tops = false) {
+    let s = 0; if (!tops) return s;
+    for (const c of this.list) { const b = c.box; if (x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] && b[4] <= y + up + 1e-4 && b[4] > s) s = b[4]; }
+    return s;
+  }
   forEachBlocker(x, z, r, f) { for (const c of this.list) { const b = c.box; if (b[0] < x + r && b[3] > x - r && b[2] < z + r && b[5] > z - r) f(b); } }
 }

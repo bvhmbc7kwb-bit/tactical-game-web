@@ -39,6 +39,8 @@ export class Player {
 
   get camera() { return this.driveCam || (this.thirdPerson ? this.tpCam : this.eye); } // driveCam: web-2.7 truck chase / seat camera
 
+  /** [3.1] Distance from the eye to the near plane's farthest corner (+ 2 cm): walls must stay at least this far. */
+  eyeClear() { const c = this.eye, t = Math.tan(c.fov * Math.PI / 360); return c.near * Math.hypot(1, t, t * Math.max(c.aspect, 21 / 9)) + 0.02; }
   addRecoil(pitch, yaw) { this.pitch = clamp(this.pitch + pitch, -1.45, 1.45); this.yaw -= yaw; }
 
   setAspect(a) { this.eye.aspect = this.tpCam.aspect = a; this.eye.updateProjectionMatrix(); this.tpCam.updateProjectionMatrix(); }
@@ -101,7 +103,13 @@ export class Player {
     const eyeH = lerp(p.eye_height_stand, p.eye_height_crouch, this.crouchT);
 
     // Eye camera: position + lean (offset sideways and slightly down, roll toward the lean)
-    const leanOff = this.lean * p.lean_offset_m;
+    let leanOff = this.lean * p.lean_offset_m;
+    // [3.1] the eye may not lean into a wall (near plane 0.05): clamp the sideways offset to keep the near plane's
+    // corners (eyeClear) off every blocker; the collision radius already keeps the unleaned eye clear.
+    if (this.world?.freeAlong && Math.abs(leanOff) > 1e-4) {
+      const sg = Math.sign(leanOff), y = (this.camY ?? this.pos.y) + eyeH;
+      leanOff = sg * this.world.freeAlong(this.pos.x, this.pos.z, right.x * sg, right.z * sg, Math.abs(leanOff), y, this.eyeClear());
+    }
     this.eye.position.set(this.pos.x, (this.camY ?? this.pos.y) + eyeH - Math.abs(this.lean) * 0.05 + Math.abs(Math.cos(this.bob)) * 0.015 * this.moveFactor * (1 - aim), this.pos.z)
       .addScaledVector(right, leanOff);
     this.eye.rotation.set(this.pitch, this.yaw, -this.lean * p.lean_angle_deg * D2R);

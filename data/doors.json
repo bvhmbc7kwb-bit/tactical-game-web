@@ -1,0 +1,37 @@
+{
+  "format": "siege-doors",
+  "version": "3.1",
+  "note": "[3.1] Door behaviour (Tactician, docs/design/3.1-addendum.md section 2). One entry per door TYPE; a map door picks a type with `leaf.type` (default 'basic'). Hinge side stays where the map puts it; the leaf swings to whichever side is AWAY from the player at the moment of opening (angle runs -open_deg .. +open_deg, 0 = closed). Replaces the 3.0 per-door `swing: in|out` for the basic type. Future types (double, sliding, barn, locked, glass) are new entries here, no code. Units: degrees, seconds, metres.",
+  "types": {
+    "basic": {
+      "open_deg": 90,
+      "swing": "away_from_player",
+      "open_s": 0.45,
+      "close_s": 0.5,
+      "ease_out_deg": 12,
+      "reverse_mid_swing": true,
+      "use_range_m": 1.9,
+      "use_facing_deg": 55,
+      "side_deadband_m": 0.1,
+      "deadband_rule": "player nearer than side_deadband_m to the door plane (standing in the doorway): swing away from the view direction (the side the camera faces is the near side)",
+      "shove": false,
+      "blocked": {
+        "by": ["player", "zombie", "prop", "vehicle"],
+        "player_radius_m": 0.25,
+        "zombie_radius_m": 0.3,
+        "behaviour": "the leaf stops at first contact and stays there (no force, nothing is pushed or teleported); the player is never moved by a door",
+        "retry_s": 1.0,
+        "retry_note": "the door keeps trying to reach its target for retry_s, then holds the angle it reached (ajar). Pressing use again sets a new target from the current angle.",
+        "bump_sound": true
+      },
+      "close_on_player": "closing is also blocked by a player or zombie in the swept area: it stops ajar, never closes onto or shoves them",
+      "leaf_clearance_m": 0.0005,
+      "frame_stop": true,
+      "gap_note": "[3.1] Fabricator's closed door: 0.5 mm (0.0005 m) clearance between the leaf and the frame (jambs and head). A frame stop strip hides the gap visually. Replaces the earlier 0.01 m (1 cm) leaf overlap / frame rebate and hinge_inset 0. No visible light/gap line in the closed state.",
+      "bullets": "a closed or partly open leaf still stops rounds (solid wood), as in 3.0",
+      "noise": { "open": "door_open", "close": "door_close", "bump": "door_bump", "source": "data/noise.json events (4 / 8 / 3 m), emitted at the leaf middle through noise.emit(kind, pos, radius)" },
+      "sound": { "open": "door_open", "close": "door_close", "bump": "door_bump", "note": "see section 5 sound list" },
+      "zombies_open_doors": false
+    }
+  }
+}

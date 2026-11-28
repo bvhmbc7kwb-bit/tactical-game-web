@@ -46,5 +46,47 @@
   "radius_m": 0.3,
   "lod_m": 25,
   "lod_cell_m": 0.15,
-  "states_note": "web-2.9 states: wander, idle, goto (arg.then = state on arrival), search (look around, then wander), dying, dead"
+  "states_note": "web-2.9 states: wander, idle, goto (arg.then = state on arrival), search (look around, then wander), dying, dead",
+  "pursuit": {
+    "_note": "[3.1] Pursuit rules (Tactician, docs/design/3.1-addendum.md section 3). Replaces the 2.9 'goto nearest node, search, wander' loop that left zombies loitering at the hearing edge. Zombies still never attack or damage (3.4+). Flow: wander/idle -> (noise) investigate or chase -> arrival -> [sight] chase | [fresh trail] trail | search -> wander. Radii that decide hearing stay in data/noise.json (unchanged); the numbers below decide what a zombie does once it has heard.",
+    "chase_frac": 0.6,
+    "chase_frac_note": "an event heard at <= chase_frac x its radius makes the zombie CHASE the player (the source is the player's position now); heard in the outer ring (chase_frac..1.0) it INVESTIGATES: commits to the source and must arrive. 60 m shot: chase inside 36 m. Walk 9 m: chase inside 5.4 m.",
+    "investigate": {
+      "commit": true,
+      "arrival_tolerance_m": 1.5,
+      "final_leg_direct": true,
+      "jitter_m": 0.5,
+      "speed_mult": 1.6,
+      "refresh_m": 6,
+      "replace_rule": "score = event.radius - dist(zombie, source); a new event replaces the goal only if its score is higher and it is > refresh_m from the current goal; within refresh_m it only resets give_up_s",
+      "give_up_s": 20,
+      "ignore_same_source_s": 6
+    },
+    "arrival": {
+      "sight_m": { "day": 20, "dusk": 14, "night": 8, "night_flashlight_on": 14 },
+      "sight_los": true,
+      "sight_check_s": 0.25,
+      "trail_fresh_s": 6,
+      "trail_min_move_m": 3,
+      "trail_max_hops": 3
+    },
+    "search": { "time_s": [4, 8], "sweep_points": 2, "sweep_radius_m": 5, "sweep_dwell_s": 1.5, "max_total_s": 12 },
+    "chase": {
+      "speed_mult": 2.6,
+      "retarget_s": 0.5,
+      "retarget_min_move_m": 2,
+      "direct_m": 8,
+      "stop_distance_m": 1.0,
+      "spacing_m": 0.7,
+      "lose_s": 8,
+      "drop_distance_m": 80,
+      "max_chase_s": 90,
+      "max_chasers": 8,
+      "on_lose": "search at the last known position"
+    },
+    "stuck": { "window_s": 3, "min_progress_m": 0.5, "repaths": 2, "then": "search" },
+    "doors": "zombies do not open doors in 3.1; a player indoors is chased to the nearest outdoor nav node, then the zombie stands (stop_distance rules) until lose_s runs out",
+    "attack_range_m": 1.0,
+    "attack_note": "reserved for 3.4+ (zombie damage). Unused in 3.1."
+  }
 }

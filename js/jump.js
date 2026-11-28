@@ -21,7 +21,7 @@ export class Jump {
   /** Standing on support (no vertical speed, at the support height)? */
   grounded(pos, fall, world, eps = 0.02) {
     if (fall.grounded === false || (fall.vy || 0) !== 0) return false;
-    return !world || pos.y - world.supportAt(pos.x, pos.z, pos.y) <= eps; // at or easing up to the support (2.8 step-up lag)
+    return !world || pos.y - world.supportAt(pos.x, pos.z, pos.y, undefined, true) <= eps; // [3.1] #30 prop tops count // at or easing up to the support (2.8 step-up lag)
   }
   /** Why a jump would be refused now (null = allowed). s = { crouched, aiming, reloading, driving } */
   blocked(s = {}) {
@@ -45,7 +45,7 @@ export class Jump {
     if (!want || this.airborne || !this.grounded(pos, fall, world) || this.blocked(s)) return false;
     if (this.stamina && !this.stamina.spend(this.cfg.cost, 'jump')) return false;
     const v = this.cfg.takeoff_speed_mps;
-    if (world) pos.y = Math.max(pos.y, world.supportAt(pos.x, pos.z, pos.y)); // finish a step-up first
+    if (world) pos.y = Math.max(pos.y, world.supportAt(pos.x, pos.z, pos.y, undefined, true)); // finish a step-up first
     fall.vy = -v; fall.grounded = false; pos.y += v * dt; // lift off this frame: the collide sees a body above support
     if (this.headroom && this.headroom(pos, s.height ?? 1.75) < 0.01) { pos.y -= v * dt; fall.vy = 0; fall.grounded = true; return false; }
     this.airborne = true; this.cool = this.cfg.cooldown_s; this.jumps++;

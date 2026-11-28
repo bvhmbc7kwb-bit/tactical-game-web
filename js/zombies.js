@@ -1,6 +1,6 @@
 // web-2.8 roaming zombies: a pool of N (data/zombies.json `count`) built from the one voxel zombie model
 // (data/props/world_props.json `zombie`). They walk the city nav graph (data/maps/city.json `nav`: an 8 m grid of nodes
-// clear of buildings, the station and the range, edges only where the straight walk is clear), never chase or attack,
+// clear of buildings, the station and the range, edges only where the straight walk is clear), never attack ([3.1]: they pursue the player they hear, see `pursue`),
 // die when shot (head shots x head_mult), fall away from the shot, lie, sink, and respawn after a delay at a node at
 // least respawn.min_dist_m from the player and outside the camera view.
 //
@@ -49,21 +49,95 @@ export const STATES = {
     update(z, c, dt) { z.t -= dt; z.animIdle(dt); return z.t <= 0 ? 'wander' : null; },
   },
   goto: { // walk the graph to `arg` ({x, z}; arg.tree = a shared Dijkstra tree toward it), then arg.then (default idle)
+    // [3.1] pursuit v2 (data/zombies.json pursuit): with arg.sx/sz this is INVESTIGATE - committed to the exact source,
+    // arrives within investigate.arrival_tolerance_m (the last leg walks straight there when clear), gives up after
+    // give_up_s, repaths when stuck; on arrival: sees the player -> chase, fresh player trail -> follow it, else search.
     enter(z, c, arg) {
       z.path = arg.tree ? c.nav.follow(arg.tree, z.node) : c.nav.path(z.node, c.nav.nearest(arg.x, arg.z));
       z.goal = arg; z.then = arg.then || 'idle'; z.gotoMult = arg.speed_mult || c.cfg.goto_speed_mult; z.nextOnPath(c);
+      z.giveT = 0; z.sightT = 0; c.stuckReset(z);
     },
     update(z, c, dt) {
-      if (z.walk(c, dt, z.gotoMult)) { if (!z.nextOnPath(c)) return z.then; }
+      const g = z.goal, inv = g && g.sx !== undefined, V = c.pv;
+      if (inv) {
+        if ((z.giveT += dt) > V.inv.giveUp) { c.ignoreSource(z, g); return 'wander'; } // gave up
+        if ((z.sightT -= dt) <= 0) { z.sightT = V.arr.check; if (c.canSee(z) && c.startChase(z)) return null; }
+        if (Math.hypot(g.x - z.pos.x, g.z - z.pos.z) <= V.inv.tol) return c.arrive(z); // arrived (tolerance)
+        const st = c.stuck(z, dt);
+        if (st === 'give') return c.arrive(z, true);
+        if (st === 'repath') { z.node = c.nav.nearest(z.pos.x, z.pos.z); z.path = c.nav.follow(c.treeTo(c.nav.nearest(g.x, g.z)), z.node); g.final = false; if (!z.nextOnPath(c)) z.target = { x: g.x, z: g.z }; }
+      }
+      if (z.walk(c, dt, z.gotoMult)) {
+        if (z.nextOnPath(c)) return null;
+        // [3.1] no loitering at the node / hearing edge: the last leg goes all the way to the source when the walk is clear
+        if (inv && !g.final && Math.hypot(g.x - z.pos.x, g.z - z.pos.z) > 0.3 && c.clearLine(z.pos, g.x, g.z)) { g.final = true; z.target = { x: g.x, z: g.z }; return null; }
+        return inv ? c.arrive(z) : z.then;
+      }
       return null;
     },
   },
-  search: { // web-2.9: arrived where the noise was - stand and look around, then wander off again
-    enter(z, c) { const [a, b] = c.noiseCfg?.investigate?.search_s || [3, 6]; z.t = a + c.rand() * (b - a); z.speed = 0; z.look0 = z.yaw; z.lookT = 0; },
+  pursue: { // [3.1] CHASE: heard (inside chase_frac) or saw the player - follow where they are now until lose_s passes unseen
+    enter(z, c) {
+      const V = c.pv.chase, me = c.playerPos; z.repath = 0; z.direct = false; z.gotoMult = V.speed;
+      z.mem = c.pursuitMemory(z); z.chaseT = 0; z.sightT = 0; z.aim = null; z.last = me ? { x: me.x, z: me.z } : null; c.stuckReset(z);
+    },
     update(z, c, dt) {
-      z.t -= dt; z.lookT += dt; z.animIdle(dt);
+      const V = c.pv.chase, me = c.playerPos;
+      if (!me) return 'wander';
+      const d = Math.hypot(me.x - z.pos.x, me.z - z.pos.z);
+      z.mem -= dt; z.chaseT += dt;
+      if ((z.sightT -= dt) <= 0) { z.sightT = c.pv.arr.check; if (c.canSee(z)) { z.mem = Math.max(z.mem, V.lose); z.last = { x: me.x, z: me.z }; } }
+      if (z.mem <= 0 || d > V.drop || z.chaseT > V.max) { // lost them: walk to the LAST KNOWN spot, search there
+        const L = z.last || { x: me.x, z: me.z }; z.node = c.nav.nearest(z.pos.x, z.pos.z);
+        z.setState('goto', { x: L.x, z: L.z, sx: L.x, sz: L.z, then: 'search', speed_mult: c.pv.inv.speed, kind: 'lost', radius: 0 });
+        return null;
+      }
+      if (d <= V.stop + 0.3) { // at the player: stand ~stop_distance away, face them, sway (no attacks / damage until 3.3+)
+        z.speed = 0; z.animIdle(dt); z.target = null; c.stuckReset(z);
+        z.lookT = (z.lookT || 0) + dt; z.tilt.rotation.z = Math.sin(z.lookT * 1.7) * 0.06;
+        const want = Math.atan2(me.x - z.pos.x, me.z - z.pos.z), dy = ((want - z.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+        const turn = c.cfg.turn_rate_rad_s * dt; z.yaw += Math.max(-turn, Math.min(turn, dy)); z.group.rotation.y = z.yaw;
+        z.repath = 0; return null;
+      }
+      if (c.stuck(z, dt) === 'give') { z.mem = 0; return null; }
+      z.repath -= dt;
+      const moved = !z.aim || Math.hypot(me.x - z.aim.x, me.z - z.aim.z) >= V.retargetMove;
+      if (z.repath <= 0 && (moved || !z.target)) { // retarget every retarget_s, only once the player moved retarget_min_move_m
+        z.repath = V.retarget; z.aim = { x: me.x, z: me.z };
+        z.direct = d <= V.direct && c.clearLine(z.pos, me.x, me.z);
+        if (!z.direct) {
+          z.node = c.nav.nearest(z.pos.x, z.pos.z);
+          z.path = c.nav.follow(c.treeTo(c.nav.nearest(me.x, me.z)), z.node); z.goal = { x: me.x, z: me.z };
+          if (!z.nextOnPath(c)) z.direct = true;
+        }
+      }
+      if (z.direct) { // straight at the player, but aim at the stop ring (never into them: the step can't overshoot)
+        const k = V.stop / Math.max(d, 1e-6); z.path = null; z.target = { x: me.x + (z.pos.x - me.x) * k, z: me.z + (z.pos.z - me.z) * k };
+      }
+      if (z.walk(c, dt, z.gotoMult) && !z.direct) { if (!z.nextOnPath(c)) z.repath = 0; }
+      return null;
+    },
+  },
+  search: { // [3.1] arrived, nothing seen: look around, walk sweep_points spots within sweep_radius_m (dwell at each), then wander
+    enter(z, c) {
+      const S = c.pv.search; z.t = S.time[0] + c.rand() * (S.time[1] - S.time[0]); z.searchT = 0; z.speed = 0; z.look0 = z.yaw; z.lookT = 0; z.dwell = S.dwell; z.sightT = 0;
+      z.sweeps = [];
+      for (let k = 0, tries = 0; k < S.sweeps && tries < 8; tries++) {
+        const a = c.rand() * Math.PI * 2, r = S.radius * (0.5 + 0.5 * c.rand()), x = z.pos.x + Math.sin(a) * r, q = z.pos.z + Math.cos(a) * r;
+        if (c.clearLine(z.pos, x, q)) { z.sweeps.push({ x, z: q }); k++; }
+      }
+      z.target = null; z.path = null;
+    },
+    update(z, c, dt) {
+      const S = c.pv.search; z.searchT += dt;
+      if ((z.sightT -= dt) <= 0) { z.sightT = c.pv.arr.check; if (c.canSee(z) && c.startChase(z)) return null; }
+      if (z.searchT >= S.max) return 'wander';
+      if (z.target) { if (z.walk(c, dt)) { z.target = null; z.dwell = S.dwell; z.look0 = z.yaw; z.lookT = 0; } return null; }
+      z.dwell -= dt; z.lookT += dt; z.animIdle(dt);
       z.yaw = z.look0 + Math.sin(z.lookT * 1.3) * 1.1; z.group.rotation.y = z.yaw;
-      return z.t <= 0 ? 'wander' : null;
+      if (z.dwell > 0) return null;
+      if (z.sweeps.length) { z.target = z.sweeps.shift(); return null; }
+      return z.searchT >= z.t ? 'wander' : null;
     },
   },
   dying: {
@@ -227,6 +301,24 @@ export class Zombies {
     this.farMesh = new THREE.InstancedMesh(this.geosFar.body, voxelMaterial(), cfg.count); this.farMesh.name = 'zombies_far';
     this.farMesh.count = 0; this.farMesh.frustumCulled = false; this.farMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(this.farMesh);
     this._mat = new THREE.Matrix4(); this.heard = 0; this.trees = new Map(); this.noiseCfg = opts.noise || null;
+    // [3.1] pursuit (debug list 2.9: no loitering at the hearing edge). Data: data/noise.json `pursuit` (Tactician);
+    // these defaults apply until it lands. player_link_m = an event this close to the player is the player's noise.
+    this.pursuitCfg = { player_link_m: 4, memory_s: 8, sense_m: 6, repath_s: 0.6, direct_m: 12, stop_m: 1.4, speed_mult: null, ...(opts.noise?.pursuit || {}) };
+    // [3.1] pursuit v2: the full rule set from data/zombies.json `pursuit` (Tactician, addendum section 3); noise.json
+    // pursuit keys are the fallback. Zombies never attack or damage (3.3+).
+    const ZP = cfg.pursuit || {}, NP = this.pursuitCfg, C = ZP.chase || {}, I = ZP.investigate || {}, A = ZP.arrival || {}, S = ZP.search || {}, St = ZP.stuck || {};
+    this.pv = {
+      chaseFrac: ZP.chase_frac ?? 1, link: NP.player_link_m,
+      chase: { speed: C.speed_mult ?? NP.speed_mult ?? 2.6, retarget: C.retarget_s ?? NP.repath_s, retargetMove: C.retarget_min_move_m ?? 2, direct: C.direct_m ?? NP.direct_m, stop: C.stop_distance_m ?? NP.stop_m,
+        spacing: C.spacing_m ?? 0.7, lose: C.lose_s ?? NP.memory_s, drop: C.drop_distance_m ?? 80, max: C.max_chase_s ?? 90, maxChasers: C.max_chasers ?? 8 },
+      inv: { tol: I.arrival_tolerance_m ?? 1.5, jitter: I.jitter_m ?? 0.5, speed: I.speed_mult ?? 1.6, refresh: I.refresh_m ?? 6, giveUp: I.give_up_s ?? 20, ignore: I.ignore_same_source_s ?? 6 },
+      arr: { sight: A.sight_m || { day: 20, dusk: 14, night: 8, night_flashlight_on: 14 }, los: A.sight_los ?? true, check: A.sight_check_s ?? 0.25, trailFresh: A.trail_fresh_s ?? 6, trailMove: A.trail_min_move_m ?? 3, trailHops: A.trail_max_hops ?? 3 },
+      search: { time: S.time_s || [4, 8], sweeps: S.sweep_points ?? 2, radius: S.sweep_radius_m ?? 5, dwell: S.sweep_dwell_s ?? 1.5, max: S.max_total_s ?? 12 },
+      stuck: { window: St.window_s ?? 3, prog: St.min_progress_m ?? 0.5, repaths: St.repaths ?? 2 },
+    };
+    this.pursuitCfg.stop_m = this.pv.chase.stop; this.pursuitCfg.memory_s = this.pv.chase.lose;
+    this.time = 0; this.light = { night: 0, flashlight: false }; this.playerTrail = null;
+    this.pursuits = 0; this._ray = new THREE.Ray(); this._hit = { point: new THREE.Vector3(), normal: new THREE.Vector3() };
     this.boxes = (spec.bullets || []).map(b => ({ b: b.box, zone: b.zone || 'body' }));
     this.zombies = [];
     this._v = new THREE.Vector3(); this._sph = new THREE.Sphere(); this._o = new THREE.Vector3(); this._d = new THREE.Vector3(); this._inv = new THREE.Vector3();
@@ -244,20 +336,94 @@ export class Zombies {
     this.frustum = save; this.respawns = 0;
   }
   setStates(extra) { Object.assign(this.states, extra); }
-  /** web-2.9 noise listener: living zombies inside the radius walk to (near) the source, look around, then wander. */
-  hear(e) {
-    const I = this.noiseCfg?.investigate || {}, r2 = e.radius * e.radius;
-    let list = this.zombies.filter(z => z.alive && z.state !== 'dying' && (z.pos.x - e.x) ** 2 + (z.pos.z - e.z) ** 2 <= r2);
-    if (!list.length) return 0;
-    if (I.max_per_event > 0) list = list.sort((a, b) => ((a.pos.x - e.x) ** 2 + (a.pos.z - e.z) ** 2) - ((b.pos.x - e.x) ** 2 + (b.pos.z - e.z) ** 2)).slice(0, I.max_per_event);
-    const goalNode = this.nav.nearest(e.x, e.z), gn = this.nav.nodes[goalNode];
+  /** [3.1] How long a pursuer keeps after the player without hearing them again: memory_s on top of the time it
+   *  needs to walk there (so a zombie at the hearing edge always arrives instead of giving up half way). */
+  pursuitMemory(z) {
+    const P = this.pursuitCfg, me = this.playerPos; if (!me) return P.memory_s;
+    const v = Math.max(0.2, z.baseSpeed * (z.gotoMult || 1));
+    return P.memory_s + 1.5 * Math.hypot(me.x - z.pos.x, me.z - z.pos.z) / v;
+  }
+  /** [3.1] Dijkstra tree toward a nav node, cached (shared by every zombie heading there). */
+  treeTo(goalNode) {
     let tree = this.trees.get(goalNode);
     if (!tree) { tree = this.nav.tree(goalNode); this.trees.set(goalNode, tree); if (this.trees.size > 24) this.trees.delete(this.trees.keys().next().value); }
-    let n = 0;
+    return tree;
+  }
+  /** [3.1] True when a zombie at `p` can walk straight to (x, z): no building / roadside box in the way at knee and
+   *  chest height (zombies, crates and vehicles are ignored). No world = always clear (headless tests). */
+  clearLine(p, x, z) {
+    const W = this.world; if (!W || !W.buildings) return true;
+    const dx = x - p.x, dz = z - p.z, L = Math.hypot(dx, dz); if (L < 1e-3) return true;
+    const R = this._ray, h = this._hit;
+    for (const y of [0.5, 1.3]) {
+      R.origin.set(p.x, p.y + y, p.z); R.direction.set(dx / L, 0, dz / L);
+      for (const b of W.buildings) if (b.raycast(R, L, h) >= 0) return false;
+      if (W.roadside && W.roadside.raycast(R, L, h) >= 0) return false;
+    }
+    return true;
+  }
+  /** [3.1] Sight distance now (zombies.json pursuit.arrival.sight_m by light: day / dusk / night / night + flashlight). */
+  sightM() { const S = this.pv.arr.sight, n = this.light.night || 0; return n > 0.7 ? (this.light.flashlight ? S.night_flashlight_on : S.night) : n > 0.3 ? S.dusk : S.day; }
+  /** [3.1] Can zombie z see the player (within sight_m, line of sight clear)? */
+  canSee(z) {
+    const me = this.playerPos; if (!me) return false;
+    if (Math.hypot(me.x - z.pos.x, me.z - z.pos.z) > this.sightM()) return false;
+    return !this.pv.arr.los || this.clearLine(z.pos, me.x, me.z);
+  }
+  chasers() { let n = 0; for (const z of this.zombies) if (z.alive && z.state === 'pursue') n++; return n; }
+  /** [3.1] Start chasing if under max_chasers. */
+  startChase(z) { if (this.chasers() >= this.pv.chase.maxChasers) return false; z.setState('pursue'); this.pursuits++; return true; }
+  /** [3.1] Investigation reached its goal (or got stuck): see the player -> chase; a fresh player trail -> follow it; else search. */
+  arrive(z, stuck = false) {
+    const g = z.goal, A = this.pv.arr, T = this.playerTrail;
+    if (this.canSee(z) && this.startChase(z)) return null;
+    this.ignoreSource(z, g);
+    if (!stuck && T && this.time - T.t <= A.trailFresh && (g?.hops || 0) < A.trailHops && Math.hypot(T.x - z.pos.x, T.z - z.pos.z) >= A.trailMove) {
+      z.node = this.nav.nearest(z.pos.x, z.pos.z);
+      z.setState('goto', { x: T.x, z: T.z, sx: T.x, sz: T.z, then: 'search', speed_mult: this.pv.inv.speed, kind: 'trail', hops: (g?.hops || 0) + 1, radius: g?.radius || 0, tree: this.treeTo(this.nav.nearest(T.x, T.z)) });
+      return null;
+    }
+    return 'search';
+  }
+  ignoreSource(z, g) { if (g && g.sx !== undefined) z.ignore = { x: g.sx, z: g.sz, until: this.time + this.pv.inv.ignore }; }
+  stuckReset(z) { z.stuckT = 0; z.stuckP = { x: z.pos.x, z: z.pos.z }; z.repaths = 0; }
+  /** [3.1] stuck rule: less than min_progress_m in window_s -> 'repath' (up to `repaths` times), then 'give'. */
+  stuck(z, dt) {
+    const K = this.pv.stuck; if (!z.stuckP) this.stuckReset(z);
+    if ((z.stuckT += dt) < K.window) return null;
+    const moved = Math.hypot(z.pos.x - z.stuckP.x, z.pos.z - z.stuckP.z); z.stuckT = 0; z.stuckP = { x: z.pos.x, z: z.pos.z };
+    if (moved >= K.prog) { z.repaths = 0; return null; }
+    return ++z.repaths > K.repaths ? 'give' : 'repath';
+  }
+  /** web-2.9 noise listener. [3.1] pursuit v2 (zombies.json pursuit): the player's noise heard within chase_frac x its
+   *  radius -> CHASE the player (max_chasers); otherwise (outer ring, or not the player's) -> INVESTIGATE the exact
+   *  source. A new event replaces an investigation only if it scores higher (radius - distance) and is more than
+   *  refresh_m from the current goal; within refresh_m it only resets the give-up timer. A just-finished source is
+   *  ignored for ignore_same_source_s. Chasers only refresh on the player's noise; other noise doesn't pull them off. */
+  hear(e) {
+    const NI = this.noiseCfg?.investigate || {}, r2 = e.radius * e.radius, V = this.pv;
+    let list = this.zombies.filter(z => z.alive && z.state !== 'dying' && z.state !== 'dead' && (z.pos.x - e.x) ** 2 + (z.pos.z - e.z) ** 2 <= r2);
+    const me = this.playerPos, linked = !!me && Math.hypot(me.x - e.x, me.z - e.z) <= V.link;
+    if (linked) this.playerTrail = { x: me.x, z: me.z, t: this.time };
+    if (!list.length) return 0;
+    const dist = z => Math.hypot(z.pos.x - e.x, z.pos.z - e.z);
+    list.sort((a, b) => dist(a) - dist(b));
+    if (NI.max_per_event > 0) list = list.slice(0, NI.max_per_event);
+    let n = 0, tree = null, chasing = this.chasers();
     for (const z of list) {
-      if ((z.state === 'goto' || z.state === 'search') && z.goal && Math.hypot(z.goal.sx - e.x, z.goal.sz - e.z) < (I.reissue_m ?? 4)) continue; // already on it
-      const j = I.jitter_m ?? 2;
-      z.setState('goto', { x: gn[0] + (this.rand() - 0.5) * 2 * j, z: gn[1] + (this.rand() - 0.5) * 2 * j, sx: e.x, sz: e.z, tree, then: 'search', speed_mult: I.speed_mult, kind: e.kind });
+      const d = dist(z);
+      if (z.state === 'pursue') { if (linked) { z.mem = Math.max(z.mem, this.pursuitMemory(z)); z.last = { x: me.x, z: me.z }; n++; } continue; }
+      if (linked && d <= V.chaseFrac * e.radius && chasing < V.chase.maxChasers) { z.setState('pursue'); this.pursuits++; chasing++; n++; continue; }
+      if (z.ignore && this.time < z.ignore.until && Math.hypot(z.ignore.x - e.x, z.ignore.z - e.z) <= V.inv.refresh) continue;
+      const g = z.goal;
+      if ((z.state === 'goto' || z.state === 'search') && g && g.sx !== undefined && z.state === 'goto') {
+        if (Math.hypot(g.sx - e.x, g.sz - e.z) <= V.inv.refresh) { z.giveT = 0; continue; } // same spot: just keep going
+        if (e.radius - d <= (g.radius || 0) - Math.hypot(g.sx - z.pos.x, g.sz - z.pos.z)) continue; // not more interesting
+      }
+      tree ||= this.treeTo(this.nav.nearest(e.x, e.z));
+      const j = V.inv.jitter;
+      z.node = this.nav.nearest(z.pos.x, z.pos.z);
+      z.setState('goto', { x: e.x + (this.rand() - 0.5) * 2 * j, z: e.z + (this.rand() - 0.5) * 2 * j, sx: e.x, sz: e.z, tree, then: 'search', speed_mult: V.inv.speed, kind: e.kind, radius: e.radius });
       n++;
     }
     this.heard += n; return n;
@@ -270,11 +436,12 @@ export class Zombies {
     return live.length;
   }
   get alive() { return this.zombies.filter(z => z.alive).length; }
-  stats() { return { count: this.zombies.length, alive: this.alive, kills: this.kills, headshots: this.headshots, respawns: this.respawns, tris: Math.round((this.geos.body.index.count + this.geos.legL.index.count + this.geos.legR.index.count) / 3), trisFar: Math.round(this.geosFar.body.index.count / 3), near: this.zombies.filter(z => z.group.visible && z.lodG === this.geos).length, far: this.farMesh.count, heard: this.heard, states: this.zombies.reduce((o, z) => (o[z.state] = (o[z.state] || 0) + 1, o), {}) }; }
+  stats() { return { count: this.zombies.length, alive: this.alive, kills: this.kills, headshots: this.headshots, respawns: this.respawns, tris: Math.round((this.geos.body.index.count + this.geos.legL.index.count + this.geos.legR.index.count) / 3), trisFar: Math.round(this.geosFar.body.index.count / 3), near: this.zombies.filter(z => z.group.visible && z.lodG === this.geos).length, far: this.farMesh.count, heard: this.heard, pursuits: this.pursuits, states: this.zombies.reduce((o, z) => (o[z.state] = (o[z.state] || 0) + 1, o), {}) }; }
 
   /** ctx: { camera, playerPos, vehicles } */
   update(dt, ctx = {}) {
     this.playerPos = ctx.playerPos || this.playerPos;
+    this.time += dt; if (ctx.night !== undefined) this.light.night = ctx.night; if (ctx.flashlight !== undefined) this.light.flashlight = ctx.flashlight;
     if (ctx.camera) { const cam = ctx.camera; this.frustum ||= new THREE.Frustum(); this._m ||= new THREE.Matrix4(); this.frustum.setFromProjectionMatrix(this._m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); }
     const D2 = this.cfg.draw_m ** 2, P = this.playerPos, C = ctx.camPos || P, L2 = this.lodM * this.lodM;
     for (const z of this.zombies) {
@@ -293,7 +460,22 @@ export class Zombies {
         if (dx * dx + dz * dz < 2.4 * 2.4 && Math.abs(z.pos.y - v.pos.y) < 1.5) { this.kills++; z.kill(this._v.set(Math.sin(v.yaw) * Math.sign(v.speed), 0, Math.cos(v.yaw) * Math.sign(v.speed))); this.onHit?.(z, false, true); }
       }
     }
+    this.spaceChasers();
     this.updateFar();
+  }
+  /** [3.1] chase.spacing_m: chasers don't stack into each other (pairwise nudge apart), and never end up inside the
+   *  player's stop ring (a nudge can't push one into the player; zombies never push the player either). */
+  spaceChasers() {
+    const ch = this.zombies.filter(z => z.alive && z.state === 'pursue'), S = this.pv.chase.spacing, me = this.playerPos;
+    for (let a = 0; a < ch.length; a++) for (let b = a + 1; b < ch.length; b++) {
+      const A = ch[a].pos, B = ch[b].pos, dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz);
+      if (d >= S || d < 1e-6) continue;
+      const k = (S - d) / 2 / d; A.x -= dx * k; A.z -= dz * k; B.x += dx * k; B.z += dz * k;
+    }
+    if (me) for (const z of ch) {
+      const dx = z.pos.x - me.x, dz = z.pos.z - me.z, d = Math.hypot(dx, dz), m = this.pv.chase.stop;
+      if (d < m && d > 1e-6) { z.pos.x = me.x + dx / d * m; z.pos.z = me.z + dz / d * m; }
+    }
   }
 
   /** Far zombies -> instances of the coarse model (pose = group yaw + the dying tilt / sink). */

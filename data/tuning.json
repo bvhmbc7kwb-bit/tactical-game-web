@@ -31,7 +31,7 @@
    0.3,
    3.4
   ],
-  "near_m": 0.01,
+  "near_m": 0.05,
   "fog_m": [
    110,
    260
@@ -116,7 +116,7 @@
     10
    ],
    [
-    2.5,
+    -6,
     25
    ],
    [
@@ -124,13 +124,13 @@
     45
    ],
    [
-    6,
-    60
+    -4.5,
+    50
    ]
   ],
   "dummies": [
    [
-    1.5,
+    -1.5,
     7
    ],
    [
@@ -138,18 +138,18 @@
     15
    ],
    [
-    4,
+    -6,
     30
    ]
   ],
   "crates": [
    [
-    -7,
+    -6.5,
     12
    ],
    [
-    8,
-    20
+    -2,
+    35
    ]
   ],
   "display_operators": [
@@ -167,7 +167,7 @@
    }
   ],
   "star": {
-   "x": -2.5,
+   "x": -3.5,
    "dist": 20,
    "hub_height_m": 1.3,
    "arm_m": 0.38,
@@ -181,19 +181,19 @@
   },
   "marker_extra_m": [
    5,
-   50,
-   75,
-   100
+   10,
+   25,
+   50
   ],
   "markers_x": [
-   -10,
-   19.6
+   -6.9,
+   6.9
   ],
   "paper": {
    "lanes_x": [
-    12.0,
-    14.5,
-    17.0
+    1.2,
+    3.6,
+    6.0
    ],
    "default_m": [
     10,
@@ -201,7 +201,7 @@
     50
    ],
    "min_m": 5,
-   "max_m": 100,
+   "max_m": 50,
    "sheet_m": [
     0.6,
     0.8
@@ -211,8 +211,24 @@
    "hole_d_m": 0.009,
    "ring_step_m": 0.025,
    "face_shooter": true,
-   "_note": "Paper grid targets in their own lane right of the steel. Distance per target is a menu slider (5-100 m, saved). Holes are pooled instances (200 per target, oldest recycled); they stay on the sheet when the target moves. The bullet stops at the sheet (no backstop simulation)."
-  }
+   "_note": "Paper grid targets in their own lane right of the steel. Distance per target is a menu slider (5-50 m, saved). [3.1] indoor range (option A, 50 m hall): max_m 50; 75/100 m markers removed; 60 m plate moved to 50. Zeroing stays 10 yd / 25 yd. Holes are pooled instances (200 per target, oldest recycled); they stay on the sheet when the target moves. The bullet stops at the sheet (no backstop simulation).",
+   "carrier": {
+    "prop": "range_target_carrier",
+    "props_file": "data/props/range31.json",
+    "speed_mps": 3,
+    "lanes_x": [
+     1.2,
+     3.6,
+     6.0
+    ],
+    "origin": [
+     0,
+     0
+    ],
+    "_note": "[3.1] Cartographer: on now that the indoor hall (data/maps/firing-range.json) is placed - rails hang over these lanes from z 0 to -50."
+   }
+  },
+  "_note_3_1": "[3.1] indoor range (Cartographer, tools/layout31.py RANGE, addendum 7.1): every target, sign and paper lane sits inside the 16 m x 56 m hall (x -8..8, firing line z 0, backstop z -56); max distance 50 m."
  },
  "ballistics": {
   "muzzle_velocity_mps": 880,
@@ -227,7 +243,7 @@
   "tracer_start_m": 3,
   "tracer_length_m": 8,
   "tracer_width_m": 0.014,
-  "_note": "Unscaled 5.56 mm AR numbers: ~880 m/s from a 14.5-16 in barrel, 4 g bullet. Drag a = -k|v|v with k = 0.0008/m loses ~8% speed per 100 m. The range is only 60 m, so flight time is <= 70 ms and drop is ~2 cm; the visible effect is the sight height over the bore (iron 7.2 cm, scope 12.2 cm). web-2.9: zero distances are data (weapons.json ammo.zero_m, attachments.json optic zero_m): 10 yd (9.144 m) for every gun and optic, 25 yd (22.86 m) for the bolt-action and its scope; the round crosses the line of sight there (sight height + drop solved by zeroAngle), hits low nearer and a little high beyond. Every step is swept (previous -> new position) so nothing tunnels.",
+  "_note": "Unscaled 5.56 mm AR numbers: ~880 m/s from a 14.5-16 in barrel, 4 g bullet. Drag a = -k|v|v with k = 0.0008/m loses ~8% speed per 100 m. The indoor range max is 50 m, so flight time is <= 70 ms and drop is ~2 cm; the visible effect is the sight height over the bore (iron 7.2 cm, scope 12.2 cm). web-2.9: zero distances are data (weapons.json ammo.zero_m, attachments.json optic zero_m): 10 yd (9.144 m) for every gun and optic, 25 yd (22.86 m) for the bolt-action and its scope; the round crosses the line of sight there (sight height + drop solved by zeroAngle), hits low nearer and a little high beyond. Every step is swept (previous -> new position) so nothing tunnels.",
   "_pool_note": "web-2.8: 64 -> 128 so a shotgun shell (8 pellets) plus rifle fire never recycles a live round early."
  },
  "world": {
@@ -802,7 +818,7 @@
    "ads_scope": 0.05,
    "far": 2.5
   },
-  "_note": "web-2.8 bolt-action sniper (models.Voxel_Sniper). One round, then the bolt cycles (0.9 s, no firing until it closes; 1.15 s between shots). 850 m/s, 9.7 g, 120 damage (one-shot torso on dummies / zombies), integrated 4x scope with the overlay, zeroed at 100 m from 68 mm under the optical axis. ADS puts the ocular lens 9 cm in front of the eye."
+  "_note": "web-2.8 bolt-action sniper (models.Voxel_Sniper). One round, then the bolt cycles (0.9 s, no firing until it closes; 1.15 s between shots). 850 m/s, 9.7 g, 120 damage (one-shot torso on dummies / zombies), integrated 4x scope with the overlay, zeroed at 25 yd (zero_m 22.86) from 68 mm under the optical axis ([3.1]: the indoor hall ends at 50 m). ADS puts the ocular lens 9 cm in front of the eye."
  },
  "shotgun": {
   "name": "Voxel_Shotgun",
@@ -869,5 +885,13 @@
    "debug": 10
   },
   "low_frac": 0.3
+ },
+ "ads_corridor": {
+  "x": 0.06,
+  "y0": -0.01,
+  "y1": 0.06,
+  "fade": 0.25,
+  "_note": "[3.1] ADS sight corridor (addendum quality item 5; js/weapon.js corridorHits compares NDC/2, so these fractions are of screen width/height from the centre). y0 raised from -0.10 to -0.01 so muzzle devices that sit clearly under the reticle stay opaque. The pistol suppressor (top ~0.35% below centre, 2 mm under the front post) still intersects and fades to `fade`. Overlay scopes hide the viewmodel at full ADS. No holo optic in the data."
  }
+
 }

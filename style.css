@@ -178,3 +178,15 @@ input[type=range] { touch-action: none; }
 
 /* web-2.9 crate picker: a stats line under each gun (mag / reserve / caliber / effective range) */
 .row.pick small.stats { display: block; margin-top: .2em; opacity: .85; font-variant-numeric: tabular-nums; }
+/* [3.1] one fixed menu panel size for every tab (debug list 3.0; addendum section 6 item 16): width min(720px, 94vw),
+   height min(480px, 86vh), header + tab bar fixed, the tab content scrolls inside, status + buttons fixed at the bottom.
+   Same rect on every tab, the backpack, the loot / crate pickers and crafting: the menu never jumps. */
+.panel.menu { width: min(720px, 94vw); height: min(480px, 86vh); max-height: none; overflow: hidden; display: flex; flex-direction: column; padding: 14px 20px 12px; }
+.panel.menu > * { flex: 0 0 auto; }
+.panel.menu > .page.show { flex: 1 1 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.panel.menu > .mbtns { position: static; margin-top: 4px; padding: 8px 0 0; }
+.panel.menu > .status { position: static; }
+.panel.menu .mcols { grid-template-columns: 1fr; gap: 10px; }
+.panel.menu .tabs { margin: 6px 0 0; } .panel.menu .navhint { margin: 4px 0 6px; }
+.panel.menu .mbtn { min-height: 48px; }
+.menu [data-nav] { scroll-margin-bottom: 8px; }

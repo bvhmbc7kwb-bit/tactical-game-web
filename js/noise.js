@@ -30,11 +30,14 @@ export class Noise {
     const r = suppressed ? (N.suppressed_m ?? (N.shot_m ?? this.cfg.shot_default_m) * 0.3) : (N.shot_m ?? this.cfg.shot_default_m);
     return this.emit('shot', pos, r);
   }
+  /** [3.1] noise.json surface_mult for a surface tag (1 when untagged / missing). */
+  surfaceMult(s) { const M = this.cfg.surface_mult; return M ? (M[s] ?? M.default ?? 1) : 1; }
   /** Player footsteps / aiming, every move.interval_s while it applies. */
-  emitMovement(dt, pos, { speed = 0, sprinting = false, crouched = false, aiming = false }) {
+  emitMovement(dt, pos, { speed = 0, sprinting = false, crouched = false, aiming = false, surface = null }) {
     const M = this.cfg.move; this.moveT -= dt; if (this.moveT > 0) return null;
     const moving = speed >= M.min_speed_mps;
-    let r = moving ? (sprinting ? M.sprint_m : crouched ? M.crouch_m : M.walk_m) : 0, kind = 'move';
+    // [3.1] footsteps x noise.json surface_mult (grass 0.7 .. glass 1.5); aiming / standing still are not footsteps
+    let r = moving ? (sprinting ? M.sprint_m : crouched ? M.crouch_m : M.walk_m) * this.surfaceMult(surface) : 0, kind = 'move';
     if (aiming) { if (r < M.aim_m) kind = 'aim'; r = Math.max(r, M.aim_m); }
     if (!(r > 0)) return null;
     this.moveT = M.interval_s;

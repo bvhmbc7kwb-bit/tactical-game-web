@@ -13,9 +13,9 @@
  "color_space": "linear",
  "placement": {
   "pos": [
-   -38.0,
+   86.5,
    0.0,
-   42.0
+   -61.5
   ],
   "yaw_deg": 180,
   "note": "local +z = front (main door)"

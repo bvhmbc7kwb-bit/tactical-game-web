@@ -2145,6 +2145,1416 @@
      "reachable": true
     }
    ]
+  },
+  "bath_vanity": {
+   "label": "Bathroom vanity",
+   "category": "bath",
+   "status": "existing",
+   "props_file": "data/props/appliances.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.78,
+    "d": 0.5,
+    "h": 1.0,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "left",
+     "type": "table",
+     "height_m": 0.86,
+     "extent": [
+      0.19,
+      0.5
+     ],
+     "offset": [
+      -0.295,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    },
+    {
+     "id": "right",
+     "type": "table",
+     "height_m": 0.86,
+     "extent": [
+      0.19,
+      0.5
+     ],
+     "offset": [
+      0.295,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "bathtub": {
+   "label": "Bathtub",
+   "category": "bath",
+   "status": "existing",
+   "props_file": "data/props/appliances.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.76,
+    "d": 1.52,
+    "h": 0.55,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "tub_floor",
+     "type": "floor",
+     "height_m": 0.12,
+     "extent": [
+      0.64,
+      1.4
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "chest_freezer": {
+   "label": "Chest freezer",
+   "category": "appliance",
+   "status": "existing",
+   "props_file": "data/props/appliances.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 1.11,
+    "d": 0.73,
+    "h": 0.86,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "lid",
+     "type": "table",
+     "height_m": 0.86,
+     "extent": [
+      1.11,
+      0.71
+     ],
+     "offset": [
+      0.0,
+      -0.01
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    },
+    {
+     "id": "inside",
+     "type": "floor",
+     "height_m": 0.12,
+     "extent": [
+      1.0,
+      0.6
+     ],
+     "offset": [
+      0.0,
+      -0.01
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true,
+     "inside": true
+    }
+   ]
+  },
+  "dryer": {
+   "label": "Clothes dryer",
+   "category": "appliance",
+   "status": "existing",
+   "props_file": "data/props/appliances.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.69,
+    "d": 0.725,
+    "h": 1.095,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "top",
+     "type": "counter",
+     "height_m": 0.92,
+     "extent": [
+      0.69,
+      0.61
+     ],
+     "offset": [
+      0.0,
+      0.042
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "fridge": {
+   "label": "Fridge (top freezer)",
+   "category": "appliance",
+   "status": "existing",
+   "props_file": "data/props/appliances.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.76,
+    "d": 0.75,
+    "h": 1.75,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "top",
+     "type": "shelf",
+     "height_m": 1.75,
+     "extent": [
+      0.76,
+      0.7
+     ],
+     "offset": [
+      0.0,
+      -0.025
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    },
+    {
+     "id": "fridge_shelf_0",
+     "type": "shelf",
+     "height_m": 0.45,
+     "extent": [
+      0.66,
+      0.55
+     ],
+     "offset": [
+      0.0,
+      -0.025
+     ],
+     "clear_above_m": 0.33,
+     "reachable": true,
+     "inside": true
+    },
+    {
+     "id": "fridge_shelf_1",
+     "type": "shelf",
+     "height_m": 0.8,
+     "extent": [
+      0.66,
+      0.55
+     ],
+     "offset": [
+      0.0,
+      -0.025
+     ],
+     "clear_above_m": 0.28,
+     "reachable": true,
+     "inside": true
+    },
+    {
+     "id": "fridge_shelf_2",
+     "type": "shelf",
+     "height_m": 1.1,
+     "extent": [
+      0.66,
+      0.55
+     ],
+     "offset": [
+      0.0,
+      -0.025
+     ],
+     "clear_above_m": 0.13,
+     "reachable": true,
+     "inside": true
+    },
+    {
+     "id": "freezer_floor",
+     "type": "shelf",
+     "height_m": 1.32,
+     "extent": [
+      0.66,
+      0.55
+     ],
+     "offset": [
+      0.0,
+      -0.025
+     ],
+     "clear_above_m": 0.38,
+     "reachable": true,
+     "inside": true
+    }
+   ]
+  },
+  "ice_merchandiser": {
+   "label": "Ice merchandiser (gas station)",
+   "category": "appliance",
+   "status": "existing",
+   "props_file": "data/props/appliances.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 1.3,
+    "d": 0.82,
+    "h": 1.25,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "top",
+     "type": "counter",
+     "height_m": 1.25,
+     "extent": [
+      1.3,
+      0.8
+     ],
+     "offset": [
+      0.0,
+      -0.01
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    },
+    {
+     "id": "inside",
+     "type": "shelf",
+     "height_m": 0.2,
+     "extent": [
+      1.2,
+      0.65
+     ],
+     "offset": [
+      0.0,
+      -0.03
+     ],
+     "clear_above_m": 0.85,
+     "reachable": true,
+     "inside": true
+    }
+   ]
+  },
+  "kitchen_sink": {
+   "label": "Kitchen sink cabinet",
+   "category": "counter",
+   "status": "existing",
+   "props_file": "data/props/appliances.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.91,
+    "d": 0.625,
+    "h": 1.15,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "left",
+     "type": "counter",
+     "height_m": 0.91,
+     "extent": [
+      0.185,
+      0.62
+     ],
+     "offset": [
+      -0.362,
+      -0.003
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    },
+    {
+     "id": "right",
+     "type": "counter",
+     "height_m": 0.91,
+     "extent": [
+      0.185,
+      0.62
+     ],
+     "offset": [
+      0.362,
+      -0.003
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "stove": {
+   "label": "Stove / range",
+   "category": "appliance",
+   "status": "existing",
+   "props_file": "data/props/appliances.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.76,
+    "d": 0.69,
+    "h": 1.12,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "oven_rack",
+     "type": "shelf",
+     "height_m": 0.3,
+     "extent": [
+      0.6,
+      0.45
+     ],
+     "offset": [
+      0.0,
+      -0.015
+     ],
+     "clear_above_m": 0.35,
+     "reachable": true,
+     "inside": true
+    }
+   ]
+  },
+  "toilet": {
+   "label": "Toilet",
+   "category": "bath",
+   "status": "existing",
+   "props_file": "data/props/appliances.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.38,
+    "d": 0.68,
+    "h": 0.78,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "tank_lid",
+     "type": "table",
+     "height_m": 0.78,
+     "extent": [
+      0.38,
+      0.19
+     ],
+     "offset": [
+      0.0,
+      -0.245
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "washer": {
+   "label": "Washing machine",
+   "category": "appliance",
+   "status": "existing",
+   "props_file": "data/props/appliances.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.69,
+    "d": 0.715,
+    "h": 1.095,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "top",
+     "type": "counter",
+     "height_m": 0.92,
+     "extent": [
+      0.69,
+      0.61
+     ],
+     "offset": [
+      0.0,
+      0.047
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "bookcase": {
+   "label": "Bookcase (5 shelves)",
+   "category": "shelving",
+   "status": "existing",
+   "props_file": "data/props/fixtures.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.8,
+    "d": 0.3,
+    "h": 1.8,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "level_0",
+     "type": "floor",
+     "height_m": 0.08,
+     "extent": [
+      0.76,
+      0.285
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.345,
+     "reachable": true
+    },
+    {
+     "id": "level_1",
+     "type": "shelf",
+     "height_m": 0.45,
+     "extent": [
+      0.76,
+      0.285
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.345,
+     "reachable": true
+    },
+    {
+     "id": "level_2",
+     "type": "shelf",
+     "height_m": 0.82,
+     "extent": [
+      0.76,
+      0.285
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.345,
+     "reachable": true
+    },
+    {
+     "id": "level_3",
+     "type": "shelf",
+     "height_m": 1.19,
+     "extent": [
+      0.76,
+      0.285
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.345,
+     "reachable": true
+    },
+    {
+     "id": "level_4",
+     "type": "shelf",
+     "height_m": 1.56,
+     "extent": [
+      0.76,
+      0.285
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.22,
+     "reachable": true
+    },
+    {
+     "id": "top",
+     "type": "shelf",
+     "height_m": 1.8,
+     "extent": [
+      0.8,
+      0.3
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "chip_rack": {
+   "label": "Chip rack (wire, 4 tiers)",
+   "category": "shelving",
+   "status": "existing",
+   "props_file": "data/props/fixtures.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.6,
+    "d": 0.45,
+    "h": 1.67,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "tier_0",
+     "type": "shelf",
+     "height_m": 0.25,
+     "extent": [
+      0.58,
+      0.44
+     ],
+     "offset": [
+      0.0,
+      -0.005
+     ],
+     "clear_above_m": 0.285,
+     "reachable": true
+    },
+    {
+     "id": "tier_1",
+     "type": "shelf",
+     "height_m": 0.55,
+     "extent": [
+      0.58,
+      0.44
+     ],
+     "offset": [
+      0.0,
+      -0.005
+     ],
+     "clear_above_m": 0.285,
+     "reachable": true
+    },
+    {
+     "id": "tier_2",
+     "type": "shelf",
+     "height_m": 0.85,
+     "extent": [
+      0.58,
+      0.44
+     ],
+     "offset": [
+      0.0,
+      -0.005
+     ],
+     "clear_above_m": 0.285,
+     "reachable": true
+    },
+    {
+     "id": "tier_3",
+     "type": "shelf",
+     "height_m": 1.15,
+     "extent": [
+      0.58,
+      0.44
+     ],
+     "offset": [
+      0.0,
+      -0.005
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "dresser": {
+   "label": "Dresser (3 drawers)",
+   "category": "cabinet",
+   "status": "existing",
+   "props_file": "data/props/fixtures.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.92,
+    "d": 0.48,
+    "h": 0.8,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "top",
+     "type": "table",
+     "height_m": 0.8,
+     "extent": [
+      0.92,
+      0.48
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "end_table": {
+   "label": "End table",
+   "category": "table",
+   "status": "existing",
+   "props_file": "data/props/fixtures.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.5,
+    "d": 0.5,
+    "h": 0.55,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "top",
+     "type": "table",
+     "height_m": 0.55,
+     "extent": [
+      0.5,
+      0.5
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    },
+    {
+     "id": "under_shelf",
+     "type": "floor",
+     "height_m": 0.14,
+     "extent": [
+      0.42,
+      0.42
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.28,
+     "reachable": true
+    }
+   ]
+  },
+  "feed_bin": {
+   "label": "Feed bin (barn)",
+   "category": "crate",
+   "status": "existing",
+   "props_file": "data/props/fixtures.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 1.04,
+    "d": 0.64,
+    "h": 0.76,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "lid",
+     "type": "table",
+     "height_m": 0.76,
+     "extent": [
+      1.04,
+      0.64
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "gondola_endcap": {
+   "label": "Gondola endcap (single-sided)",
+   "category": "shelving",
+   "status": "existing",
+   "props_file": "data/props/fixtures.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.9,
+    "d": 0.45,
+    "h": 1.62,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "level_0",
+     "type": "floor",
+     "height_m": 0.15,
+     "extent": [
+      0.86,
+      0.435
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.375,
+     "reachable": true
+    },
+    {
+     "id": "level_1",
+     "type": "shelf",
+     "height_m": 0.55,
+     "extent": [
+      0.86,
+      0.435
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.375,
+     "reachable": true
+    },
+    {
+     "id": "level_2",
+     "type": "shelf",
+     "height_m": 0.95,
+     "extent": [
+      0.86,
+      0.435
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.375,
+     "reachable": true
+    },
+    {
+     "id": "level_3",
+     "type": "shelf",
+     "height_m": 1.35,
+     "extent": [
+      0.86,
+      0.435
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.25,
+     "reachable": true
+    },
+    {
+     "id": "top",
+     "type": "shelf",
+     "height_m": 1.62,
+     "extent": [
+      0.9,
+      0.45
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "gondola_shelf": {
+   "label": "Shop gondola module (double-sided, chainable)",
+   "category": "shelving",
+   "status": "existing",
+   "props_file": "data/props/fixtures.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 1.22,
+    "d": 0.9,
+    "h": 1.62,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "level_f0",
+     "type": "floor",
+     "height_m": 0.15,
+     "extent": [
+      1.18,
+      0.42
+     ],
+     "offset": [
+      0.0,
+      0.24
+     ],
+     "clear_above_m": 0.375,
+     "reachable": true
+    },
+    {
+     "id": "level_f1",
+     "type": "shelf",
+     "height_m": 0.55,
+     "extent": [
+      1.18,
+      0.42
+     ],
+     "offset": [
+      0.0,
+      0.24
+     ],
+     "clear_above_m": 0.375,
+     "reachable": true
+    },
+    {
+     "id": "level_f2",
+     "type": "shelf",
+     "height_m": 0.95,
+     "extent": [
+      1.18,
+      0.42
+     ],
+     "offset": [
+      0.0,
+      0.24
+     ],
+     "clear_above_m": 0.375,
+     "reachable": true
+    },
+    {
+     "id": "level_f3",
+     "type": "shelf",
+     "height_m": 1.35,
+     "extent": [
+      1.18,
+      0.42
+     ],
+     "offset": [
+      0.0,
+      0.24
+     ],
+     "clear_above_m": 0.25,
+     "reachable": true
+    },
+    {
+     "id": "level_b0",
+     "type": "floor",
+     "height_m": 0.15,
+     "extent": [
+      1.18,
+      0.42
+     ],
+     "offset": [
+      0.0,
+      -0.24
+     ],
+     "clear_above_m": 0.375,
+     "reachable": true
+    },
+    {
+     "id": "level_b1",
+     "type": "shelf",
+     "height_m": 0.55,
+     "extent": [
+      1.18,
+      0.42
+     ],
+     "offset": [
+      0.0,
+      -0.24
+     ],
+     "clear_above_m": 0.375,
+     "reachable": true
+    },
+    {
+     "id": "level_b2",
+     "type": "shelf",
+     "height_m": 0.95,
+     "extent": [
+      1.18,
+      0.42
+     ],
+     "offset": [
+      0.0,
+      -0.24
+     ],
+     "clear_above_m": 0.375,
+     "reachable": true
+    },
+    {
+     "id": "level_b3",
+     "type": "shelf",
+     "height_m": 1.35,
+     "extent": [
+      1.18,
+      0.42
+     ],
+     "offset": [
+      0.0,
+      -0.24
+     ],
+     "clear_above_m": 0.25,
+     "reachable": true
+    },
+    {
+     "id": "top",
+     "type": "shelf",
+     "height_m": 1.62,
+     "extent": [
+      1.22,
+      0.9
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "oil_rack": {
+   "label": "Motor oil rack (gas station, 4 tiers)",
+   "category": "shelving",
+   "status": "existing",
+   "props_file": "data/props/fixtures.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.9,
+    "d": 0.4,
+    "h": 1.7,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "tier_0",
+     "type": "floor",
+     "height_m": 0.15,
+     "extent": [
+      0.86,
+      0.376
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.33,
+     "reachable": true
+    },
+    {
+     "id": "tier_1",
+     "type": "shelf",
+     "height_m": 0.5,
+     "extent": [
+      0.86,
+      0.376
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.33,
+     "reachable": true
+    },
+    {
+     "id": "tier_2",
+     "type": "shelf",
+     "height_m": 0.85,
+     "extent": [
+      0.86,
+      0.376
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.33,
+     "reachable": true
+    },
+    {
+     "id": "tier_3",
+     "type": "shelf",
+     "height_m": 1.2,
+     "extent": [
+      0.86,
+      0.376
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "pantry_shelf": {
+   "label": "Pantry shelf (wood, 4 levels)",
+   "category": "shelving",
+   "status": "existing",
+   "props_file": "data/props/fixtures.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.8,
+    "d": 0.4,
+    "h": 1.8,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "level_0",
+     "type": "floor",
+     "height_m": 0.15,
+     "extent": [
+      0.76,
+      0.385
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.375,
+     "reachable": true
+    },
+    {
+     "id": "level_1",
+     "type": "shelf",
+     "height_m": 0.55,
+     "extent": [
+      0.76,
+      0.385
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.375,
+     "reachable": true
+    },
+    {
+     "id": "level_2",
+     "type": "shelf",
+     "height_m": 0.95,
+     "extent": [
+      0.76,
+      0.385
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.375,
+     "reachable": true
+    },
+    {
+     "id": "level_3",
+     "type": "shelf",
+     "height_m": 1.35,
+     "extent": [
+      0.76,
+      0.385
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.43,
+     "reachable": true
+    },
+    {
+     "id": "top",
+     "type": "shelf",
+     "height_m": 1.8,
+     "extent": [
+      0.8,
+      0.4
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "shoe_rack": {
+   "label": "Shoe rack / entry bench",
+   "category": "shelving",
+   "status": "existing",
+   "props_file": "data/props/fixtures.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 0.8,
+    "d": 0.3,
+    "h": 0.48,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "level_0",
+     "type": "floor",
+     "height_m": 0.06,
+     "extent": [
+      0.76,
+      0.3
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.175,
+     "reachable": true
+    },
+    {
+     "id": "level_1",
+     "type": "floor",
+     "height_m": 0.26,
+     "extent": [
+      0.76,
+      0.3
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.2,
+     "reachable": true
+    },
+    {
+     "id": "top",
+     "type": "table",
+     "height_m": 0.48,
+     "extent": [
+      0.8,
+      0.3
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "shop_wall_shelf": {
+   "label": "Shop wall shelving (single-sided, 5 levels)",
+   "category": "shelving",
+   "status": "existing",
+   "props_file": "data/props/fixtures.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 1.22,
+    "d": 0.5,
+    "h": 1.9,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "level_0",
+     "type": "floor",
+     "height_m": 0.15,
+     "extent": [
+      1.18,
+      0.485
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.345,
+     "reachable": true
+    },
+    {
+     "id": "level_1",
+     "type": "shelf",
+     "height_m": 0.52,
+     "extent": [
+      1.18,
+      0.485
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.345,
+     "reachable": true
+    },
+    {
+     "id": "level_2",
+     "type": "shelf",
+     "height_m": 0.89,
+     "extent": [
+      1.18,
+      0.485
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.345,
+     "reachable": true
+    },
+    {
+     "id": "level_3",
+     "type": "shelf",
+     "height_m": 1.26,
+     "extent": [
+      1.18,
+      0.485
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.345,
+     "reachable": true
+    },
+    {
+     "id": "level_4",
+     "type": "shelf",
+     "height_m": 1.63,
+     "extent": [
+      1.18,
+      0.485
+     ],
+     "offset": [
+      0.0,
+      0.008
+     ],
+     "clear_above_m": 0.25,
+     "reachable": true
+    },
+    {
+     "id": "top",
+     "type": "shelf",
+     "height_m": 1.9,
+     "extent": [
+      1.22,
+      0.5
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": true
+    }
+   ]
+  },
+  "wardrobe": {
+   "label": "Wardrobe (2 doors, closed)",
+   "category": "cabinet",
+   "status": "existing",
+   "props_file": "data/props/fixtures.json",
+   "since": "3.1",
+   "footprint": {
+    "w": 1.02,
+    "d": 0.63,
+    "h": 2.0,
+    "center": [
+     0.0,
+     0.0
+    ]
+   },
+   "surfaces": [
+    {
+     "id": "top",
+     "type": "shelf",
+     "height_m": 2.0,
+     "extent": [
+      1.02,
+      0.63
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.6,
+     "reachable": false
+    },
+    {
+     "id": "inside_floor",
+     "type": "floor",
+     "height_m": 0.08,
+     "extent": [
+      0.94,
+      0.52
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 1.5,
+     "reachable": true,
+     "inside": true
+    },
+    {
+     "id": "hat_shelf",
+     "type": "shelf",
+     "height_m": 1.65,
+     "extent": [
+      0.94,
+      0.52
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "clear_above_m": 0.3,
+     "reachable": true,
+     "inside": true
+    }
+   ]
   }
  }
 }

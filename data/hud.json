@@ -1,29 +1,82 @@
 {
-  "format": "siege-hud",
-  "version": "0.1",
-  "note": "[3.0] HUD tuning read by js/hud.js-side modules. 'minimap' drives js/minimap.js (2D canvas overlay, no WebGL): size, zoom, position, refresh rate, colours, named areas and street names. Footprints / roads / spawn come from maps/buildings.json, maps/roadside.json and maps/city.json, so a new building needs no code here.",
-  "minimap": {
-    "enabled": true,
-    "size_px": 140,
-    "view_m": 90,
-    "view_m_note": "metres across the square map window, centred on the player (north-up, up = -z, heading 0 = -z, clockwise). 0 = show the whole city bounds (fixed).",
-    "refresh_hz": 15,
-    "dpr_max": 2,
-    "offscreen_max_px": 1400,
-    "position": { "anchor": "top-right", "right_px": 16, "top_px": 56, "note": "top-right, pushed down under the iPad record dot / status bar; clear of the bottom-right ammo + attachment chips, the bottom-left STAND label and the touch buttons" },
-    "text": { "font_px": 10, "coords_only_font_px": 12, "format": "X {x}  Z {z}  {floor}  {heading}\u00b0  {name}" },
-    "road": { "asphalt_m": 9, "with_sidewalk_m": 12 },
-    "floor": { "ground_label": "F1", "roof_label": "R", "note": "storey = number of floor slabs (map.floors y0 levels) at or below the feet inside a building footprint; outside a footprint = ground_label; R = above the top ceiling (on the roof)" },
-    "names": { "default": "open ground", "off_map": "off map", "street_suffix": " st", "street_names": { "main": "main st", "north": "north st", "x-90": "west st", "x30": "centre st", "x90": "east st" } },
-    "areas": [
-      { "id": "range-park", "name": "range park", "fill": "#33492f", "label": true,
-        "derive": { "from": "range", "margin_m": 3, "behind_firing_line_m": 8, "include_buildings": ["range-house"], "include_crate_zone": "range" },
-        "note": "No hand-written rectangle: js/minimap.js deriveRange() computes it at load from tuning.json targets (plates, dummies, crates, star, display operators, paper lanes at max_m, distance markers), the firing line + behind_firing_line_m, the range-house footprint (buildings.json) and the city.json crates of zone 'range', plus margin_m. minimap30 checks every range prop is inside it." }
-    ],
-    "colors": {
-      "bg": "#10151b", "out_of_bounds": "#0a0d11", "ground": "#2a3328", "road": "#34373d", "sidewalk": "#4a4d52",
-      "building": "#6c7684", "building_edge": "#aeb8c6", "label": "#ffffff", "spawn": "#5fd0ff",
-      "arrow": "#ffcc4d", "arrow_edge": "#000000", "vehicle": "#ff8a3d", "vehicle_driven": "#ffcc4d", "border": "rgba(255,255,255,0.35)", "panel": "rgba(0,0,0,0.45)", "text": "#eef2f5"
-    }
+ "format": "siege-hud",
+ "version": "0.1",
+ "note": "[3.0] HUD tuning read by js/hud.js-side modules. 'minimap' drives js/minimap.js (2D canvas overlay, no WebGL): size, zoom, position, refresh rate, colours, named areas and street names. Footprints / roads / spawn come from maps/buildings.json, maps/roadside.json and maps/city.json, so a new building needs no code here.",
+ "minimap": {
+  "enabled": true,
+  "size_px": 140,
+  "view_m": 90,
+  "view_m_note": "metres across the square map window, centred on the player (north-up, up = -z, heading 0 = -z, clockwise). 0 = show the whole city bounds (fixed).",
+  "refresh_hz": 15,
+  "dpr_max": 2,
+  "offscreen_max_px": 1400,
+  "position": {
+   "anchor": "top-right",
+   "right_px": 16,
+   "top_px": 56,
+   "note": "top-right, pushed down under the iPad record dot / status bar; clear of the bottom-right ammo + attachment chips, the bottom-left STAND label and the touch buttons"
+  },
+  "text": {
+   "font_px": 10,
+   "coords_only_font_px": 12,
+   "format": "X {x}  Z {z}  {floor}  {heading}\u00b0  {name}"
+  },
+  "road": {
+   "asphalt_m": 9,
+   "with_sidewalk_m": 12
+  },
+  "floor": {
+   "ground_label": "F1",
+   "roof_label": "R",
+   "note": "storey = number of floor slabs (map.floors y0 levels) at or below the feet inside a building footprint; outside a footprint = ground_label; R = above the top ceiling (on the roof)"
+  },
+  "names": {
+   "default": "open ground",
+   "off_map": "off map",
+   "street_suffix": " st",
+   "street_names": {
+    "main": "main st",
+    "north": "north st",
+    "west": "west st",
+    "east": "east st",
+    "centre": "centre st"
+   }
+  },
+  "areas": [
+   {
+    "id": "range-hall",
+    "name": "firing range",
+    "fill": "#33492f",
+    "label": false,
+    "derive": {
+     "from": "range",
+     "margin_m": 0.5,
+     "behind_firing_line_m": 2.6,
+     "include_buildings": [
+      "firing-range"
+     ],
+     "include_crate_zone": null
+    },
+    "note": "[3.1] the range is indoors (data/maps/firing-range.json). No hand-written rectangle: js/minimap.js deriveRange() computes it at load from tuning.json targets (plates, dummies, crates, star, display operators, paper lanes at max_m, distance markers), the firing line + behind_firing_line_m and the range building footprint (buildings.json), plus margin_m. The building name wins the lookup inside it; minimap30 checks every target sits inside the rect and inside the building."
+   }
+  ],
+  "colors": {
+   "bg": "#10151b",
+   "out_of_bounds": "#0a0d11",
+   "ground": "#2a3328",
+   "road": "#34373d",
+   "sidewalk": "#4a4d52",
+   "building": "#6c7684",
+   "building_edge": "#aeb8c6",
+   "label": "#ffffff",
+   "spawn": "#5fd0ff",
+   "arrow": "#ffcc4d",
+   "arrow_edge": "#000000",
+   "vehicle": "#ff8a3d",
+   "vehicle_driven": "#ffcc4d",
+   "border": "rgba(255,255,255,0.35)",
+   "panel": "rgba(0,0,0,0.45)",
+   "text": "#eef2f5"
   }
+ }
 }

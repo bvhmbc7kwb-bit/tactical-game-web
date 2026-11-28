@@ -218,6 +218,7 @@ export class DestructionSystem {
     if (p.broken) return;
     const d = p.m.debris;
     p.broken = true; p.hp = 0; p.set.brokenCount++; p.set.dirty = true;
+    if (p.m.opacity < 1) (this.brokenGlass ||= []).push(p); // [3.1] shards underfoot (glassNear)
     p.mesh.setMatrixAt(p.idx, ZERO); p.mesh.instanceMatrix.needsUpdate = true;
     if (point) this.debris.emit(point, normal, p.base, d.break_count, d.break_speed, d.break_size, floorY, p);
     this.onBreak?.('panel', p);
@@ -246,7 +247,18 @@ export class DestructionSystem {
       s.owner.resetDoors?.();
     }
   }
-  repairWalls() { for (const s of this.sets) s.repair(); }
+  repairWalls() { for (const s of this.sets) s.repair(); this.brokenGlass = []; }
+  /** [3.1] True when feet at (x, y, z) are on the shards of a broken window: within r m (XZ) of its pane, standing
+   *  near the floor below it (glass surface for footsteps). */
+  glassNear(x, y, z, r = 0.9) {
+    for (const p of this.brokenGlass || []) {
+      if (!p.broken) continue; const b = p.b;
+      if (y > b[1] + 0.3 || y < b[1] - 1.6) continue; // feet between the floor under the sill and a bit above the pane bottom
+      const dx = Math.max(b[0] - x, 0, x - b[3]), dz = Math.max(b[2] - z, 0, z - b[5]);
+      if (dx * dx + dz * dz <= r * r) return true;
+    }
+    return false;
+  }
   update(dt) { this.debris.update(dt); }
   stats() {
     const per = this.sets.map(s => ({ id: s.map.id, ...s.stats() }));

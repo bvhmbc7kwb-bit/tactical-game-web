@@ -1,0 +1,1349 @@
+{
+ "format": "siege-shelf-fills",
+ "version": "3.1",
+ "note": "[3.1] Stocked-shelf presets + which fill prop fits which furniture.json surface (Fabricator, tools/gen_fills31.py). targets[furnitureId][surfaceId] = {surface_index, height_m, yaw_deg (add to the furniture yaw; 180 = back side of a gondola), fills {preset: fill prop id in fill_props.json}, alt_fills {preset: the other variant (same size, different goods mix)}, gap {extent, offset, height_m} = the loot rect each fill leaves free (furniture space, same surface id / index)}. Fills never bake placements: place them onto placed furniture (tools/fill31.py fill_placements). collide/bullets none (the furniture blocks).",
+ "gap_m": 0.3,
+ "presets": {
+  "cans": {
+   "goods": [
+    "can_soup",
+    "can_large",
+    "jar",
+    "coffee_can"
+   ],
+   "run": [
+    3,
+    5
+   ],
+   "label": "canned food"
+  },
+  "cereal": {
+   "goods": [
+    "cereal_box",
+    "pasta_box",
+    "rice_bag"
+   ],
+   "run": [
+    2,
+    4
+   ],
+   "label": "cereal, pasta, rice"
+  },
+  "snacks": {
+   "goods": [
+    "snack_bag",
+    "chips_tube",
+    "candy_box"
+   ],
+   "run": [
+    2,
+    4
+   ],
+   "label": "chips + snacks"
+  },
+  "drinks": {
+   "goods": [
+    "soda_bottle",
+    "soda_2l",
+    "energy_can",
+    "water_bottle",
+    "juice_carton"
+   ],
+   "run": [
+    3,
+    5
+   ],
+   "label": "bottled drinks"
+  },
+  "drink_cases": {
+   "goods": [
+    "water_case",
+    "beer_case",
+    "can_soda_6"
+   ],
+   "run": [
+    1,
+    3
+   ],
+   "label": "drink cases + 6-packs"
+  },
+  "cleaning": {
+   "goods": [
+    "detergent_jug",
+    "bleach_jug",
+    "spray_bottle",
+    "dish_soap"
+   ],
+   "run": [
+    2,
+    4
+   ],
+   "label": "cleaning supplies"
+  },
+  "paper": {
+   "goods": [
+    "paper_towels",
+    "toilet_paper",
+    "trash_bags"
+   ],
+   "run": [
+    1,
+    3
+   ],
+   "label": "paper goods"
+  },
+  "motor_oil": {
+   "goods": [
+    "motor_oil_qt",
+    "motor_oil_5qt"
+   ],
+   "run": [
+    4,
+    7
+   ],
+   "label": "motor oil (quarts + 5 qt jugs)"
+  },
+  "auto_fluids": {
+   "goods": [
+    "antifreeze_jug",
+    "washer_fluid",
+    "motor_oil_5qt"
+   ],
+   "run": [
+    2,
+    3
+   ],
+   "label": "antifreeze, washer fluid, oil jugs"
+  },
+  "impulse": {
+   "goods": [
+    "candy_box",
+    "batteries",
+    "medicine_box",
+    "cigarette_carton"
+   ],
+   "run": [
+    1,
+    3
+   ],
+   "label": "counter impulse buys"
+  },
+  "pantry": {
+   "goods": [
+    "can_soup",
+    "cereal_box",
+    "pasta_box",
+    "jar",
+    "coffee_can",
+    "can_large",
+    "rice_bag"
+   ],
+   "run": [
+    1,
+    3
+   ],
+   "label": "house pantry"
+  },
+  "books": {
+   "goods": [
+    "book_a",
+    "book_b"
+   ],
+   "run": [
+    3,
+    8
+   ],
+   "label": "books",
+   "backstock": false
+  },
+  "garage": {
+   "goods": [
+    "paint_can",
+    "motor_oil_qt",
+    "storage_box",
+    "fuel_can_small",
+    "spray_bottle"
+   ],
+   "run": [
+    1,
+    3
+   ],
+   "label": "garage shelf"
+  },
+  "storage": {
+   "goods": [
+    "storage_box",
+    "shoe_box"
+   ],
+   "run": [
+    1,
+    2
+   ],
+   "label": "storage boxes",
+   "backstock": false
+  }
+ },
+ "targets": {
+  "gondola_shelf": {
+   "level_f0": {
+    "surface_index": 0,
+    "height_m": 0.15,
+    "yaw_deg": 0,
+    "fills": {
+     "cans": "fill_cans_118x42x38_a",
+     "cereal": "fill_cereal_118x42x38_a",
+     "snacks": "fill_snacks_118x42x38_a",
+     "drinks": "fill_drinks_118x42x38_a",
+     "drink_cases": "fill_drink_cases_118x42x38_a",
+     "cleaning": "fill_cleaning_118x42x38_a",
+     "paper": "fill_paper_118x42x38_a"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_118x42x38_b",
+     "cereal": "fill_cereal_118x42x38_b",
+     "snacks": "fill_snacks_118x42x38_b",
+     "drinks": "fill_drinks_118x42x38_b",
+     "drink_cases": "fill_drink_cases_118x42x38_b",
+     "cleaning": "fill_cleaning_118x42x38_b",
+     "paper": "fill_paper_118x42x38_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.42
+     ],
+     "offset": [
+      0.44,
+      0.24
+     ],
+     "height_m": 0.15
+    }
+   },
+   "level_f1": {
+    "surface_index": 1,
+    "height_m": 0.55,
+    "yaw_deg": 0,
+    "fills": {
+     "cans": "fill_cans_118x42x38_b",
+     "cereal": "fill_cereal_118x42x38_b",
+     "snacks": "fill_snacks_118x42x38_b",
+     "drinks": "fill_drinks_118x42x38_b",
+     "drink_cases": "fill_drink_cases_118x42x38_b",
+     "cleaning": "fill_cleaning_118x42x38_b",
+     "paper": "fill_paper_118x42x38_b"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_118x42x38_a",
+     "cereal": "fill_cereal_118x42x38_a",
+     "snacks": "fill_snacks_118x42x38_a",
+     "drinks": "fill_drinks_118x42x38_a",
+     "drink_cases": "fill_drink_cases_118x42x38_a",
+     "cleaning": "fill_cleaning_118x42x38_a",
+     "paper": "fill_paper_118x42x38_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.42
+     ],
+     "offset": [
+      0.44,
+      0.24
+     ],
+     "height_m": 0.55
+    }
+   },
+   "level_f2": {
+    "surface_index": 2,
+    "height_m": 0.95,
+    "yaw_deg": 0,
+    "fills": {
+     "cans": "fill_cans_118x42x38_a",
+     "cereal": "fill_cereal_118x42x38_a",
+     "snacks": "fill_snacks_118x42x38_a",
+     "drinks": "fill_drinks_118x42x38_a",
+     "drink_cases": "fill_drink_cases_118x42x38_a",
+     "cleaning": "fill_cleaning_118x42x38_a",
+     "paper": "fill_paper_118x42x38_a"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_118x42x38_b",
+     "cereal": "fill_cereal_118x42x38_b",
+     "snacks": "fill_snacks_118x42x38_b",
+     "drinks": "fill_drinks_118x42x38_b",
+     "drink_cases": "fill_drink_cases_118x42x38_b",
+     "cleaning": "fill_cleaning_118x42x38_b",
+     "paper": "fill_paper_118x42x38_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.42
+     ],
+     "offset": [
+      0.44,
+      0.24
+     ],
+     "height_m": 0.95
+    }
+   },
+   "level_f3": {
+    "surface_index": 3,
+    "height_m": 1.35,
+    "yaw_deg": 0,
+    "fills": {
+     "cans": "fill_cans_118x42x25_b",
+     "cereal": "fill_cereal_118x42x25_b",
+     "snacks": "fill_snacks_118x42x25_b",
+     "drinks": "fill_drinks_118x42x25_b",
+     "drink_cases": "fill_drink_cases_118x42x25_b",
+     "cleaning": "fill_cleaning_118x42x25_b",
+     "paper": "fill_paper_118x42x25_b"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_118x42x25_a",
+     "cereal": "fill_cereal_118x42x25_a",
+     "snacks": "fill_snacks_118x42x25_a",
+     "drinks": "fill_drinks_118x42x25_a",
+     "drink_cases": "fill_drink_cases_118x42x25_a",
+     "cleaning": "fill_cleaning_118x42x25_a",
+     "paper": "fill_paper_118x42x25_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.42
+     ],
+     "offset": [
+      0.44,
+      0.24
+     ],
+     "height_m": 1.35
+    }
+   },
+   "level_b0": {
+    "surface_index": 4,
+    "height_m": 0.15,
+    "yaw_deg": 180,
+    "fills": {
+     "cans": "fill_cans_118x42x38_a",
+     "cereal": "fill_cereal_118x42x38_a",
+     "snacks": "fill_snacks_118x42x38_a",
+     "drinks": "fill_drinks_118x42x38_a",
+     "drink_cases": "fill_drink_cases_118x42x38_a",
+     "cleaning": "fill_cleaning_118x42x38_a",
+     "paper": "fill_paper_118x42x38_a"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_118x42x38_b",
+     "cereal": "fill_cereal_118x42x38_b",
+     "snacks": "fill_snacks_118x42x38_b",
+     "drinks": "fill_drinks_118x42x38_b",
+     "drink_cases": "fill_drink_cases_118x42x38_b",
+     "cleaning": "fill_cleaning_118x42x38_b",
+     "paper": "fill_paper_118x42x38_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.42
+     ],
+     "offset": [
+      -0.44,
+      -0.24
+     ],
+     "height_m": 0.15
+    }
+   },
+   "level_b1": {
+    "surface_index": 5,
+    "height_m": 0.55,
+    "yaw_deg": 180,
+    "fills": {
+     "cans": "fill_cans_118x42x38_b",
+     "cereal": "fill_cereal_118x42x38_b",
+     "snacks": "fill_snacks_118x42x38_b",
+     "drinks": "fill_drinks_118x42x38_b",
+     "drink_cases": "fill_drink_cases_118x42x38_b",
+     "cleaning": "fill_cleaning_118x42x38_b",
+     "paper": "fill_paper_118x42x38_b"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_118x42x38_a",
+     "cereal": "fill_cereal_118x42x38_a",
+     "snacks": "fill_snacks_118x42x38_a",
+     "drinks": "fill_drinks_118x42x38_a",
+     "drink_cases": "fill_drink_cases_118x42x38_a",
+     "cleaning": "fill_cleaning_118x42x38_a",
+     "paper": "fill_paper_118x42x38_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.42
+     ],
+     "offset": [
+      -0.44,
+      -0.24
+     ],
+     "height_m": 0.55
+    }
+   },
+   "level_b2": {
+    "surface_index": 6,
+    "height_m": 0.95,
+    "yaw_deg": 180,
+    "fills": {
+     "cans": "fill_cans_118x42x38_a",
+     "cereal": "fill_cereal_118x42x38_a",
+     "snacks": "fill_snacks_118x42x38_a",
+     "drinks": "fill_drinks_118x42x38_a",
+     "drink_cases": "fill_drink_cases_118x42x38_a",
+     "cleaning": "fill_cleaning_118x42x38_a",
+     "paper": "fill_paper_118x42x38_a"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_118x42x38_b",
+     "cereal": "fill_cereal_118x42x38_b",
+     "snacks": "fill_snacks_118x42x38_b",
+     "drinks": "fill_drinks_118x42x38_b",
+     "drink_cases": "fill_drink_cases_118x42x38_b",
+     "cleaning": "fill_cleaning_118x42x38_b",
+     "paper": "fill_paper_118x42x38_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.42
+     ],
+     "offset": [
+      -0.44,
+      -0.24
+     ],
+     "height_m": 0.95
+    }
+   },
+   "level_b3": {
+    "surface_index": 7,
+    "height_m": 1.35,
+    "yaw_deg": 180,
+    "fills": {
+     "cans": "fill_cans_118x42x25_b",
+     "cereal": "fill_cereal_118x42x25_b",
+     "snacks": "fill_snacks_118x42x25_b",
+     "drinks": "fill_drinks_118x42x25_b",
+     "drink_cases": "fill_drink_cases_118x42x25_b",
+     "cleaning": "fill_cleaning_118x42x25_b",
+     "paper": "fill_paper_118x42x25_b"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_118x42x25_a",
+     "cereal": "fill_cereal_118x42x25_a",
+     "snacks": "fill_snacks_118x42x25_a",
+     "drinks": "fill_drinks_118x42x25_a",
+     "drink_cases": "fill_drink_cases_118x42x25_a",
+     "cleaning": "fill_cleaning_118x42x25_a",
+     "paper": "fill_paper_118x42x25_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.42
+     ],
+     "offset": [
+      -0.44,
+      -0.24
+     ],
+     "height_m": 1.35
+    }
+   }
+  },
+  "gondola_endcap": {
+   "level_0": {
+    "surface_index": 0,
+    "height_m": 0.15,
+    "yaw_deg": 0,
+    "fills": {
+     "cans": "fill_cans_86x44x38_a",
+     "cereal": "fill_cereal_86x44x38_a",
+     "snacks": "fill_snacks_86x44x38_a",
+     "drinks": "fill_drinks_86x44x38_a",
+     "drink_cases": "fill_drink_cases_86x44x38_a",
+     "cleaning": "fill_cleaning_86x44x38_a",
+     "paper": "fill_paper_86x44x38_a"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_86x44x38_b",
+     "cereal": "fill_cereal_86x44x38_b",
+     "snacks": "fill_snacks_86x44x38_b",
+     "drinks": "fill_drinks_86x44x38_b",
+     "drink_cases": "fill_drink_cases_86x44x38_b",
+     "cleaning": "fill_cleaning_86x44x38_b",
+     "paper": "fill_paper_86x44x38_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.435
+     ],
+     "offset": [
+      0.28,
+      0.008
+     ],
+     "height_m": 0.15
+    }
+   },
+   "level_1": {
+    "surface_index": 1,
+    "height_m": 0.55,
+    "yaw_deg": 0,
+    "fills": {
+     "cans": "fill_cans_86x44x38_b",
+     "cereal": "fill_cereal_86x44x38_b",
+     "snacks": "fill_snacks_86x44x38_b",
+     "drinks": "fill_drinks_86x44x38_b",
+     "drink_cases": "fill_drink_cases_86x44x38_b",
+     "cleaning": "fill_cleaning_86x44x38_b",
+     "paper": "fill_paper_86x44x38_b"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_86x44x38_a",
+     "cereal": "fill_cereal_86x44x38_a",
+     "snacks": "fill_snacks_86x44x38_a",
+     "drinks": "fill_drinks_86x44x38_a",
+     "drink_cases": "fill_drink_cases_86x44x38_a",
+     "cleaning": "fill_cleaning_86x44x38_a",
+     "paper": "fill_paper_86x44x38_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.435
+     ],
+     "offset": [
+      0.28,
+      0.008
+     ],
+     "height_m": 0.55
+    }
+   },
+   "level_2": {
+    "surface_index": 2,
+    "height_m": 0.95,
+    "yaw_deg": 0,
+    "fills": {
+     "cans": "fill_cans_86x44x38_a",
+     "cereal": "fill_cereal_86x44x38_a",
+     "snacks": "fill_snacks_86x44x38_a",
+     "drinks": "fill_drinks_86x44x38_a",
+     "drink_cases": "fill_drink_cases_86x44x38_a",
+     "cleaning": "fill_cleaning_86x44x38_a",
+     "paper": "fill_paper_86x44x38_a"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_86x44x38_b",
+     "cereal": "fill_cereal_86x44x38_b",
+     "snacks": "fill_snacks_86x44x38_b",
+     "drinks": "fill_drinks_86x44x38_b",
+     "drink_cases": "fill_drink_cases_86x44x38_b",
+     "cleaning": "fill_cleaning_86x44x38_b",
+     "paper": "fill_paper_86x44x38_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.435
+     ],
+     "offset": [
+      0.28,
+      0.008
+     ],
+     "height_m": 0.95
+    }
+   },
+   "level_3": {
+    "surface_index": 3,
+    "height_m": 1.35,
+    "yaw_deg": 0,
+    "fills": {
+     "cans": "fill_cans_86x44x25_b",
+     "cereal": "fill_cereal_86x44x25_b",
+     "snacks": "fill_snacks_86x44x25_b",
+     "drinks": "fill_drinks_86x44x25_b",
+     "drink_cases": "fill_drink_cases_86x44x25_b",
+     "cleaning": "fill_cleaning_86x44x25_b",
+     "paper": "fill_paper_86x44x25_b"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_86x44x25_a",
+     "cereal": "fill_cereal_86x44x25_a",
+     "snacks": "fill_snacks_86x44x25_a",
+     "drinks": "fill_drinks_86x44x25_a",
+     "drink_cases": "fill_drink_cases_86x44x25_a",
+     "cleaning": "fill_cleaning_86x44x25_a",
+     "paper": "fill_paper_86x44x25_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.435
+     ],
+     "offset": [
+      0.28,
+      0.008
+     ],
+     "height_m": 1.35
+    }
+   }
+  },
+  "shop_wall_shelf": {
+   "level_0": {
+    "surface_index": 0,
+    "height_m": 0.15,
+    "yaw_deg": 0,
+    "fills": {
+     "cans": "fill_cans_118x48x34_a",
+     "cereal": "fill_cereal_118x48x34_a",
+     "snacks": "fill_snacks_118x48x34_a",
+     "drinks": "fill_drinks_118x48x34_a",
+     "drink_cases": "fill_drink_cases_118x48x34_a",
+     "cleaning": "fill_cleaning_118x48x34_a",
+     "paper": "fill_paper_118x48x34_a"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_118x48x34_b",
+     "cereal": "fill_cereal_118x48x34_b",
+     "snacks": "fill_snacks_118x48x34_b",
+     "drinks": "fill_drinks_118x48x34_b",
+     "drink_cases": "fill_drink_cases_118x48x34_b",
+     "cleaning": "fill_cleaning_118x48x34_b",
+     "paper": "fill_paper_118x48x34_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.485
+     ],
+     "offset": [
+      0.44,
+      0.008
+     ],
+     "height_m": 0.15
+    }
+   },
+   "level_1": {
+    "surface_index": 1,
+    "height_m": 0.52,
+    "yaw_deg": 0,
+    "fills": {
+     "cans": "fill_cans_118x48x34_b",
+     "cereal": "fill_cereal_118x48x34_b",
+     "snacks": "fill_snacks_118x48x34_b",
+     "drinks": "fill_drinks_118x48x34_b",
+     "drink_cases": "fill_drink_cases_118x48x34_b",
+     "cleaning": "fill_cleaning_118x48x34_b",
+     "paper": "fill_paper_118x48x34_b"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_118x48x34_a",
+     "cereal": "fill_cereal_118x48x34_a",
+     "snacks": "fill_snacks_118x48x34_a",
+     "drinks": "fill_drinks_118x48x34_a",
+     "drink_cases": "fill_drink_cases_118x48x34_a",
+     "cleaning": "fill_cleaning_118x48x34_a",
+     "paper": "fill_paper_118x48x34_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.485
+     ],
+     "offset": [
+      0.44,
+      0.008
+     ],
+     "height_m": 0.52
+    }
+   },
+   "level_2": {
+    "surface_index": 2,
+    "height_m": 0.89,
+    "yaw_deg": 0,
+    "fills": {
+     "cans": "fill_cans_118x48x34_a",
+     "cereal": "fill_cereal_118x48x34_a",
+     "snacks": "fill_snacks_118x48x34_a",
+     "drinks": "fill_drinks_118x48x34_a",
+     "drink_cases": "fill_drink_cases_118x48x34_a",
+     "cleaning": "fill_cleaning_118x48x34_a",
+     "paper": "fill_paper_118x48x34_a"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_118x48x34_b",
+     "cereal": "fill_cereal_118x48x34_b",
+     "snacks": "fill_snacks_118x48x34_b",
+     "drinks": "fill_drinks_118x48x34_b",
+     "drink_cases": "fill_drink_cases_118x48x34_b",
+     "cleaning": "fill_cleaning_118x48x34_b",
+     "paper": "fill_paper_118x48x34_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.485
+     ],
+     "offset": [
+      0.44,
+      0.008
+     ],
+     "height_m": 0.89
+    }
+   },
+   "level_3": {
+    "surface_index": 3,
+    "height_m": 1.26,
+    "yaw_deg": 0,
+    "fills": {
+     "cans": "fill_cans_118x48x34_b",
+     "cereal": "fill_cereal_118x48x34_b",
+     "snacks": "fill_snacks_118x48x34_b",
+     "drinks": "fill_drinks_118x48x34_b",
+     "drink_cases": "fill_drink_cases_118x48x34_b",
+     "cleaning": "fill_cleaning_118x48x34_b",
+     "paper": "fill_paper_118x48x34_b"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_118x48x34_a",
+     "cereal": "fill_cereal_118x48x34_a",
+     "snacks": "fill_snacks_118x48x34_a",
+     "drinks": "fill_drinks_118x48x34_a",
+     "drink_cases": "fill_drink_cases_118x48x34_a",
+     "cleaning": "fill_cleaning_118x48x34_a",
+     "paper": "fill_paper_118x48x34_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.485
+     ],
+     "offset": [
+      0.44,
+      0.008
+     ],
+     "height_m": 1.26
+    }
+   },
+   "level_4": {
+    "surface_index": 4,
+    "height_m": 1.63,
+    "yaw_deg": 0,
+    "fills": {
+     "cans": "fill_cans_118x48x25_a",
+     "cereal": "fill_cereal_118x48x25_a",
+     "snacks": "fill_snacks_118x48x25_a",
+     "drinks": "fill_drinks_118x48x25_a",
+     "drink_cases": "fill_drink_cases_118x48x25_a",
+     "cleaning": "fill_cleaning_118x48x25_a",
+     "paper": "fill_paper_118x48x25_a"
+    },
+    "alt_fills": {
+     "cans": "fill_cans_118x48x25_b",
+     "cereal": "fill_cereal_118x48x25_b",
+     "snacks": "fill_snacks_118x48x25_b",
+     "drinks": "fill_drinks_118x48x25_b",
+     "drink_cases": "fill_drink_cases_118x48x25_b",
+     "cleaning": "fill_cleaning_118x48x25_b",
+     "paper": "fill_paper_118x48x25_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.485
+     ],
+     "offset": [
+      0.44,
+      0.008
+     ],
+     "height_m": 1.63
+    }
+   }
+  },
+  "oil_rack": {
+   "tier_0": {
+    "surface_index": 0,
+    "height_m": 0.15,
+    "yaw_deg": 0,
+    "fills": {
+     "motor_oil": "fill_motor_oil_86x38x33_a",
+     "auto_fluids": "fill_auto_fluids_86x38x33_a"
+    },
+    "alt_fills": {
+     "motor_oil": "fill_motor_oil_86x38x33_b",
+     "auto_fluids": "fill_auto_fluids_86x38x33_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.376
+     ],
+     "offset": [
+      0.28,
+      0.0
+     ],
+     "height_m": 0.15
+    }
+   },
+   "tier_1": {
+    "surface_index": 1,
+    "height_m": 0.5,
+    "yaw_deg": 0,
+    "fills": {
+     "motor_oil": "fill_motor_oil_86x38x33_b",
+     "auto_fluids": "fill_auto_fluids_86x38x33_b"
+    },
+    "alt_fills": {
+     "motor_oil": "fill_motor_oil_86x38x33_a",
+     "auto_fluids": "fill_auto_fluids_86x38x33_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.376
+     ],
+     "offset": [
+      0.28,
+      0.0
+     ],
+     "height_m": 0.5
+    }
+   },
+   "tier_2": {
+    "surface_index": 2,
+    "height_m": 0.85,
+    "yaw_deg": 0,
+    "fills": {
+     "motor_oil": "fill_motor_oil_86x38x33_a",
+     "auto_fluids": "fill_auto_fluids_86x38x33_a"
+    },
+    "alt_fills": {
+     "motor_oil": "fill_motor_oil_86x38x33_b",
+     "auto_fluids": "fill_auto_fluids_86x38x33_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.376
+     ],
+     "offset": [
+      0.28,
+      0.0
+     ],
+     "height_m": 0.85
+    }
+   },
+   "tier_3": {
+    "surface_index": 3,
+    "height_m": 1.2,
+    "yaw_deg": 0,
+    "fills": {
+     "motor_oil": "fill_motor_oil_86x38x41_b",
+     "auto_fluids": "fill_auto_fluids_86x38x41_b"
+    },
+    "alt_fills": {
+     "motor_oil": "fill_motor_oil_86x38x41_a",
+     "auto_fluids": "fill_auto_fluids_86x38x41_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.376
+     ],
+     "offset": [
+      0.28,
+      0.0
+     ],
+     "height_m": 1.2
+    }
+   }
+  },
+  "chip_rack": {
+   "tier_0": {
+    "surface_index": 0,
+    "height_m": 0.25,
+    "yaw_deg": 0,
+    "fills": {
+     "snacks": "fill_snacks_58x44x28_a"
+    },
+    "alt_fills": {
+     "snacks": "fill_snacks_58x44x28_b"
+    }
+   },
+   "tier_1": {
+    "surface_index": 1,
+    "height_m": 0.55,
+    "yaw_deg": 0,
+    "fills": {
+     "snacks": "fill_snacks_58x44x28_b"
+    },
+    "alt_fills": {
+     "snacks": "fill_snacks_58x44x28_a"
+    }
+   },
+   "tier_2": {
+    "surface_index": 2,
+    "height_m": 0.85,
+    "yaw_deg": 0,
+    "fills": {
+     "snacks": "fill_snacks_58x44x28_a"
+    },
+    "alt_fills": {
+     "snacks": "fill_snacks_58x44x28_b"
+    }
+   },
+   "tier_3": {
+    "surface_index": 3,
+    "height_m": 1.15,
+    "yaw_deg": 0,
+    "fills": {
+     "snacks": "fill_snacks_58x44x41_b"
+    },
+    "alt_fills": {
+     "snacks": "fill_snacks_58x44x41_a"
+    }
+   }
+  },
+  "bookcase": {
+   "level_0": {
+    "surface_index": 0,
+    "height_m": 0.08,
+    "yaw_deg": 0,
+    "fills": {
+     "books": "fill_books_76x28x34_a",
+     "storage": "fill_storage_76x28x34_a"
+    },
+    "alt_fills": {
+     "books": "fill_books_76x28x34_b",
+     "storage": "fill_storage_76x28x34_b"
+    }
+   },
+   "level_1": {
+    "surface_index": 1,
+    "height_m": 0.45,
+    "yaw_deg": 0,
+    "fills": {
+     "books": "fill_books_76x28x34_b",
+     "storage": "fill_storage_76x28x34_b"
+    },
+    "alt_fills": {
+     "books": "fill_books_76x28x34_a",
+     "storage": "fill_storage_76x28x34_a"
+    }
+   },
+   "level_2": {
+    "surface_index": 2,
+    "height_m": 0.82,
+    "yaw_deg": 0,
+    "fills": {
+     "books": "fill_books_76x28x34_a",
+     "storage": "fill_storage_76x28x34_a"
+    },
+    "alt_fills": {
+     "books": "fill_books_76x28x34_b",
+     "storage": "fill_storage_76x28x34_b"
+    }
+   },
+   "level_3": {
+    "surface_index": 3,
+    "height_m": 1.19,
+    "yaw_deg": 0,
+    "fills": {
+     "books": "fill_books_76x28x34_b",
+     "storage": "fill_storage_76x28x34_b"
+    },
+    "alt_fills": {
+     "books": "fill_books_76x28x34_a",
+     "storage": "fill_storage_76x28x34_a"
+    }
+   },
+   "level_4": {
+    "surface_index": 4,
+    "height_m": 1.56,
+    "yaw_deg": 0,
+    "fills": {
+     "books": "fill_books_76x28x22_a",
+     "storage": "fill_storage_76x28x22_a"
+    },
+    "alt_fills": {
+     "books": "fill_books_76x28x22_b",
+     "storage": "fill_storage_76x28x22_b"
+    }
+   }
+  },
+  "pantry_shelf": {
+   "level_0": {
+    "surface_index": 0,
+    "height_m": 0.15,
+    "yaw_deg": 0,
+    "fills": {
+     "pantry": "fill_pantry_76x38x38_a",
+     "cleaning": "fill_cleaning_76x38x38_a",
+     "paper": "fill_paper_76x38x38_a"
+    },
+    "alt_fills": {
+     "pantry": "fill_pantry_76x38x38_b",
+     "cleaning": "fill_cleaning_76x38x38_b",
+     "paper": "fill_paper_76x38x38_b"
+    }
+   },
+   "level_1": {
+    "surface_index": 1,
+    "height_m": 0.55,
+    "yaw_deg": 0,
+    "fills": {
+     "pantry": "fill_pantry_76x38x38_b",
+     "cleaning": "fill_cleaning_76x38x38_b",
+     "paper": "fill_paper_76x38x38_b"
+    },
+    "alt_fills": {
+     "pantry": "fill_pantry_76x38x38_a",
+     "cleaning": "fill_cleaning_76x38x38_a",
+     "paper": "fill_paper_76x38x38_a"
+    }
+   },
+   "level_2": {
+    "surface_index": 2,
+    "height_m": 0.95,
+    "yaw_deg": 0,
+    "fills": {
+     "pantry": "fill_pantry_76x38x38_a",
+     "cleaning": "fill_cleaning_76x38x38_a",
+     "paper": "fill_paper_76x38x38_a"
+    },
+    "alt_fills": {
+     "pantry": "fill_pantry_76x38x38_b",
+     "cleaning": "fill_cleaning_76x38x38_b",
+     "paper": "fill_paper_76x38x38_b"
+    }
+   },
+   "level_3": {
+    "surface_index": 3,
+    "height_m": 1.35,
+    "yaw_deg": 0,
+    "fills": {
+     "pantry": "fill_pantry_76x38x41_b",
+     "cleaning": "fill_cleaning_76x38x41_b",
+     "paper": "fill_paper_76x38x41_b"
+    },
+    "alt_fills": {
+     "pantry": "fill_pantry_76x38x41_a",
+     "cleaning": "fill_cleaning_76x38x41_a",
+     "paper": "fill_paper_76x38x41_a"
+    }
+   }
+  },
+  "shelf_unit": {
+   "level_0": {
+    "surface_index": 0,
+    "height_m": 0.15,
+    "yaw_deg": 0,
+    "fills": {
+     "garage": "fill_garage_86x43x41_a",
+     "pantry": "fill_pantry_86x43x41_a",
+     "cleaning": "fill_cleaning_86x43x41_a",
+     "paper": "fill_paper_86x43x41_a",
+     "storage": "fill_storage_86x43x41_a"
+    },
+    "alt_fills": {
+     "garage": "fill_garage_86x43x41_b",
+     "pantry": "fill_pantry_86x43x41_b",
+     "cleaning": "fill_cleaning_86x43x41_b",
+     "paper": "fill_paper_86x43x41_b",
+     "storage": "fill_storage_86x43x41_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.43
+     ],
+     "offset": [
+      0.28,
+      0.0
+     ],
+     "height_m": 0.15
+    }
+   },
+   "level_1": {
+    "surface_index": 1,
+    "height_m": 0.6,
+    "yaw_deg": 0,
+    "fills": {
+     "garage": "fill_garage_86x43x41_b",
+     "pantry": "fill_pantry_86x43x41_b",
+     "cleaning": "fill_cleaning_86x43x41_b",
+     "paper": "fill_paper_86x43x41_b",
+     "storage": "fill_storage_86x43x41_b"
+    },
+    "alt_fills": {
+     "garage": "fill_garage_86x43x41_a",
+     "pantry": "fill_pantry_86x43x41_a",
+     "cleaning": "fill_cleaning_86x43x41_a",
+     "paper": "fill_paper_86x43x41_a",
+     "storage": "fill_storage_86x43x41_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.43
+     ],
+     "offset": [
+      0.28,
+      0.0
+     ],
+     "height_m": 0.6
+    }
+   },
+   "level_2": {
+    "surface_index": 2,
+    "height_m": 1.05,
+    "yaw_deg": 0,
+    "fills": {
+     "garage": "fill_garage_86x43x41_a",
+     "pantry": "fill_pantry_86x43x41_a",
+     "cleaning": "fill_cleaning_86x43x41_a",
+     "paper": "fill_paper_86x43x41_a",
+     "storage": "fill_storage_86x43x41_a"
+    },
+    "alt_fills": {
+     "garage": "fill_garage_86x43x41_b",
+     "pantry": "fill_pantry_86x43x41_b",
+     "cleaning": "fill_cleaning_86x43x41_b",
+     "paper": "fill_paper_86x43x41_b",
+     "storage": "fill_storage_86x43x41_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.43
+     ],
+     "offset": [
+      0.28,
+      0.0
+     ],
+     "height_m": 1.05
+    }
+   },
+   "level_3": {
+    "surface_index": 3,
+    "height_m": 1.5,
+    "yaw_deg": 0,
+    "fills": {
+     "garage": "fill_garage_86x43x27_b",
+     "pantry": "fill_pantry_86x43x27_b",
+     "cleaning": "fill_cleaning_86x43x27_b",
+     "paper": "fill_paper_86x43x27_b",
+     "storage": "fill_storage_86x43x27_b"
+    },
+    "alt_fills": {
+     "garage": "fill_garage_86x43x27_a",
+     "pantry": "fill_pantry_86x43x27_a",
+     "cleaning": "fill_cleaning_86x43x27_a",
+     "paper": "fill_paper_86x43x27_a",
+     "storage": "fill_storage_86x43x27_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.43
+     ],
+     "offset": [
+      0.28,
+      0.0
+     ],
+     "height_m": 1.5
+    }
+   }
+  },
+  "wall_shelf": {
+   "level_0": {
+    "surface_index": 0,
+    "height_m": 1.2,
+    "yaw_deg": 0,
+    "fills": {
+     "pantry": "fill_pantry_98x28x37_a",
+     "books": "fill_books_98x28x37_a",
+     "garage": "fill_garage_98x28x37_a"
+    },
+    "alt_fills": {
+     "pantry": "fill_pantry_98x28x37_b",
+     "books": "fill_books_98x28x37_b",
+     "garage": "fill_garage_98x28x37_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.28
+     ],
+     "offset": [
+      0.34,
+      0.0
+     ],
+     "height_m": 1.2
+    }
+   },
+   "level_1": {
+    "surface_index": 1,
+    "height_m": 1.6,
+    "yaw_deg": 0,
+    "fills": {
+     "pantry": "fill_pantry_98x28x41_b",
+     "books": "fill_books_98x28x41_b",
+     "garage": "fill_garage_98x28x41_b"
+    },
+    "alt_fills": {
+     "pantry": "fill_pantry_98x28x41_a",
+     "books": "fill_books_98x28x41_a",
+     "garage": "fill_garage_98x28x41_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.28
+     ],
+     "offset": [
+      0.34,
+      0.0
+     ],
+     "height_m": 1.6
+    }
+   }
+  },
+  "warehouse_rack": {
+   "level_0": {
+    "surface_index": 0,
+    "height_m": 0.15,
+    "yaw_deg": 0,
+    "fills": {
+     "drink_cases": "fill_drink_cases_230x86x41_a",
+     "paper": "fill_paper_230x86x41_a",
+     "storage": "fill_storage_230x86x41_a"
+    },
+    "alt_fills": {
+     "drink_cases": "fill_drink_cases_230x86x41_b",
+     "paper": "fill_paper_230x86x41_b",
+     "storage": "fill_storage_230x86x41_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.86
+     ],
+     "offset": [
+      1.0,
+      0.0
+     ],
+     "height_m": 0.15
+    }
+   },
+   "level_1": {
+    "surface_index": 1,
+    "height_m": 0.95,
+    "yaw_deg": 0,
+    "fills": {
+     "drink_cases": "fill_drink_cases_230x86x41_b",
+     "paper": "fill_paper_230x86x41_b",
+     "storage": "fill_storage_230x86x41_b"
+    },
+    "alt_fills": {
+     "drink_cases": "fill_drink_cases_230x86x41_a",
+     "paper": "fill_paper_230x86x41_a",
+     "storage": "fill_storage_230x86x41_a"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.86
+     ],
+     "offset": [
+      1.0,
+      0.0
+     ],
+     "height_m": 0.95
+    }
+   },
+   "level_2": {
+    "surface_index": 2,
+    "height_m": 1.75,
+    "yaw_deg": 0,
+    "fills": {
+     "drink_cases": "fill_drink_cases_230x86x41_a",
+     "paper": "fill_paper_230x86x41_a",
+     "storage": "fill_storage_230x86x41_a"
+    },
+    "alt_fills": {
+     "drink_cases": "fill_drink_cases_230x86x41_b",
+     "paper": "fill_paper_230x86x41_b",
+     "storage": "fill_storage_230x86x41_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.86
+     ],
+     "offset": [
+      1.0,
+      0.0
+     ],
+     "height_m": 1.75
+    }
+   }
+  },
+  "shop_counter": {
+   "top": {
+    "surface_index": 0,
+    "height_m": 0.91,
+    "yaw_deg": 0,
+    "fills": {
+     "impulse": "fill_impulse_180x60x41_a"
+    },
+    "alt_fills": {
+     "impulse": "fill_impulse_180x60x41_b"
+    },
+    "gap": {
+     "extent": [
+      0.3,
+      0.6
+     ],
+     "offset": [
+      0.75,
+      0.0
+     ],
+     "height_m": 0.91
+    }
+   }
+  },
+  "shoe_rack": {
+   "level_0": {
+    "surface_index": 0,
+    "height_m": 0.06,
+    "yaw_deg": 0,
+    "fills": {
+     "storage": "fill_storage_76x30x18_a"
+    },
+    "alt_fills": {
+     "storage": "fill_storage_76x30x18_b"
+    }
+   },
+   "level_1": {
+    "surface_index": 1,
+    "height_m": 0.26,
+    "yaw_deg": 0,
+    "fills": {
+     "storage": "fill_storage_76x30x20_b"
+    },
+    "alt_fills": {
+     "storage": "fill_storage_76x30x20_a"
+    }
+   }
+  }
+ }
+}

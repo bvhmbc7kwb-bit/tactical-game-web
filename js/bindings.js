@@ -91,9 +91,9 @@ export const SLIDERS = [
   { key: 'sensY',   label: 'Look speed (up / down)', min: 0.25, max: 3, step: 0.05, def: 1 },
   { key: 'adsMult', label: 'Aiming (ADS) speed', min: 0.3, max: 1.5, step: 0.05, def: 1 },
   // paper target distances (web-2.3): the three paper grid targets slide along their lanes
-  { key: 'paperD1', label: 'Paper 1 distance (x 12 m lane)', min: 5, max: 100, step: 1, def: 10, section: 'paper', unit: 'm' },
-  { key: 'paperD2', label: 'Paper 2 distance (x 14.5 m lane)', min: 5, max: 100, step: 1, def: 25, section: 'paper', unit: 'm' },
-  { key: 'paperD3', label: 'Paper 3 distance (x 17 m lane)', min: 5, max: 100, step: 1, def: 50, section: 'paper', unit: 'm' },
+  { key: 'paperD1', label: 'Paper 1 distance (x 12 m lane)', min: 5, max: 50, step: 1, def: 10, section: 'paper', unit: 'm' },
+  { key: 'paperD2', label: 'Paper 2 distance (x 14.5 m lane)', min: 5, max: 50, step: 1, def: 25, section: 'paper', unit: 'm' },
+  { key: 'paperD3', label: 'Paper 3 distance (x 17 m lane)', min: 5, max: 50, step: 1, def: 50, section: 'paper', unit: 'm' },
   // tap vs hold (web-2.5): a press shorter than this is a TAP, longer is a HOLD
   { key: 'holdMs', label: 'Tap / hold threshold', min: 150, max: 600, step: 10, def: 260, section: 'adv', unit: 'ms' },
   { key: 'volMaster', label: 'Master volume', min: 0, max: 100, step: 5, def: 80, section: 'audio', unit: '%' },
@@ -105,6 +105,17 @@ export const SLIDERS = [
   { key: 'timeHour', label: 'Time of day', min: 0, max: 24, step: 0.25, def: 17.5, section: 'world', unit: 'h' },
 ];
 export const PAPER_SLIDERS = SLIDERS.filter(s => s.section === 'paper');
+/** [3.1] paper slider range from data (tuning.json targets.paper min_m / max_m / default_m; 50 m indoor hall). Call
+ *  before new Settings() so saved distances clamp to it. The 5 / 50 literals above are only the no-data fallback. */
+export function setPaperRange(paper) {
+  if (!paper) return;
+  PAPER_SLIDERS.forEach((sl, i) => {
+    if (Number.isFinite(paper.min_m)) sl.min = paper.min_m;
+    if (Number.isFinite(paper.max_m)) sl.max = paper.max_m;
+    const d = paper.default_m?.[i]; if (Number.isFinite(d)) sl.def = d;
+    sl.def = Math.min(sl.max, Math.max(sl.min, sl.def));
+  });
+}
 
 // Smart context button: one button that does `hip` when not aiming and `ads` while aiming (ADS held or toggled on).
 // The action is chosen on the press and kept until release, so a press never changes meaning half-way.

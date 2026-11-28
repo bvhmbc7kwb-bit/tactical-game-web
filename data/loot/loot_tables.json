@@ -1,150 +1,814 @@
 {
-  "format": "siege-loot",
-  "version": "3.0",
-  "note": "[3.0] Loot tiers by building type. At run start every container gets rolled once with a per-run seed and keeps its contents (no respawn, no re-roll). Roll: with `empty_chance` the container is empty, otherwise it holds `rolls` [min, max] picks, each drawn from `weights` (all four groups flattened into one weighted list; ids are the real ids in data/weapons.json, data/attachments.json, data/items/ammo.json, data/items/melee.json). Ammo picks give data/items/ammo.json `pickup_rounds`; a gun pick comes with `loaded_on_find` of a magazine. The run-wide `caps` and `guarantees` are applied after the rolls. Weights are relative inside a tier, not percentages. Container positions are the Cartographer's; this file only says how many and of what kind.",
-  "rules": {
-    "roll_at": "run_start",
-    "respawn": false,
-    "seeded": true,
-    "caps": {
-      "note": "Max copies of an id the whole run may contain. A pick over the cap is re-drawn (up to 5 times), then becomes ammo_9mm.",
-      "guns": {"rifle": 2, "pistol": 1, "sniper": 1, "shotgun": 2},
-      "attachments": {"scope2x": 1, "reddot": 1, "silencer": 1, "compensator": 1, "drummag": 1, "flashlight": 1},
-      "melee": {"crowbar": 1}
-    },
-    "guarantees": [
-      {"id": "pistol_ammo", "what": "ammo", "ids": ["ammo_9mm"], "min_rounds": 51, "tiers": "all", "note": "At least 3 magazines of 9 mm exist in the world, so a pistol-only run can never be starved."}
-    ],
-    "gun_duplicates": "see data/items/ammo.json duplicate_gun_gives"
+ "format": "siege-loot",
+ "version": "3.0",
+ "note": "[3.0] Loot tiers by building type. At run start every container gets rolled once with a per-run seed and keeps its contents (no respawn, no re-roll). Roll: with `empty_chance` the container is empty, otherwise it holds `rolls` [min, max] picks, each drawn from `weights` (all four groups flattened into one weighted list; ids are the real ids in data/weapons.json, data/attachments.json, data/items/ammo.json, data/items/melee.json). Ammo picks give data/items/ammo.json `pickup_rounds`; a gun pick comes with `loaded_on_find` of a magazine. The run-wide `caps` and `guarantees` are applied after the rolls. Weights are relative inside a tier, not percentages. Container positions are the Cartographer's; this file only says how many and of what kind.",
+ "rules": {
+  "roll_at": "run_start",
+  "respawn": false,
+  "seeded": true,
+  "caps": {
+   "note": "Max copies of an id the whole run may contain. A pick over the cap is re-drawn (up to 5 times), then becomes ammo_9mm.",
+   "guns": {
+    "rifle": 2,
+    "pistol": 1,
+    "sniper": 1,
+    "shotgun": 2
+   },
+   "attachments": {
+    "scope2x": 1,
+    "reddot": 1,
+    "silencer": 1,
+    "compensator": 1,
+    "drummag": 1,
+    "flashlight": 1
+   },
+   "melee": {
+    "crowbar": 1
+   }
   },
   "guarantees": [
-    { "id": "starter_long_gun", "class": "long_gun", "count": 1, "pointTag": "starter_loop" }
+   {
+    "id": "pistol_ammo",
+    "what": "ammo",
+    "ids": [
+     "ammo_9mm"
+    ],
+    "min_rounds": 51,
+    "tiers": "all",
+    "note": "At least 3 magazines of 9 mm exist in the world, so a pistol-only run can never be starved."
+   }
   ],
-  "building_tiers_note": "data/maps/buildings.json ids / city.json names -> tier. The range-house is the only 'house'. street_crate is the 10 ammo crates in data/maps/city.json: in 3.0 they stop being gun pickers and become loot containers of this tier.",
-  "building_tiers": {
-    "range-house": "house",
-    "cottage": "cottage",
-    "gas-store": "gas_station",
-    "quickstop": "quick_stop",
-    "barn": "barn",
-    "office": "office",
-    "warehouse": "warehouse",
-    "ammo_crate": "street_crate"
-  },
-  "container_kinds": {
-    "note": "[3.0] Light storage kinds for the interior furniture Cartographer placed (docs/INTERIORS_3.0.md; ids = data/props/furniture.json, props in data/props/interior_props.json). A point whose `container` is one of these kinds (loot_points.json stays the ONLY spawn source; none carries these kinds yet) is rolled with the kind's own per-tier `empty_chance` / `rolls` and ONLY the `groups` listed here: ammo and attachments, never a gun or melee item, and no consumables (medkit / food / water / loot bag wait for 3.2). Empty chance and rolls equal the tier's own, so expected items per container, and with it the loot density per building, stay the same; only the mix changes (ammo and attachments instead of guns / crowbar). Each kind is also listed in its tiers' `containers.kinds`. Not storage, so not kinds: trash_bin, cardboard_box(_open), jerry_drum, pallet, couch_2seat, office_chair, desk clutter.",
-    "groups": ["attachments", "ammo"],
-    "defs": {
-      "desk": {"label": "Desk with drawer pedestal", "props": ["desk"], "groups": ["attachments", "ammo"], "placed": "none placed yet (the office uses office_desk); kept so a desk point is valid",
-        "tiers": {"office": {"empty_chance": 0.6, "rolls": [1, 2]}}},
-      "kitchen_counter": {"label": "Kitchen counter", "props": ["kitchen_counter"], "groups": ["attachments", "ammo"], "placed": "range-house x2, cottage x2",
-        "tiers": {"house": {"empty_chance": 0.5, "rolls": [1, 1]}, "cottage": {"empty_chance": 0.5, "rolls": [1, 1]}}},
-      "shelf_unit": {"label": "Steel shelving unit", "props": ["shelf_unit"], "groups": ["attachments", "ammo"], "placed": "range-house x1, cottage x1, gas-store x4, quickstop x3",
-        "tiers": {"house": {"empty_chance": 0.5, "rolls": [1, 1]}, "cottage": {"empty_chance": 0.5, "rolls": [1, 1]}, "gas_station": {"empty_chance": 0.4, "rolls": [1, 1]}, "quick_stop": {"empty_chance": 0.4, "rolls": [1, 1]}}},
-      "filing_cabinet": {"label": "Filing cabinet, 4 drawers", "props": ["filing_cabinet"], "groups": ["attachments", "ammo"], "placed": "office x12 (3 per storey)",
-        "tiers": {"office": {"empty_chance": 0.6, "rolls": [1, 2]}}},
-      "storage_cabinet": {"label": "Steel storage cabinet, 2 doors", "props": ["storage_cabinet"], "groups": ["attachments", "ammo"], "placed": "gas-store, quickstop, barn, warehouse x1 each, office x8",
-        "tiers": {"gas_station": {"empty_chance": 0.4, "rolls": [1, 1]}, "quick_stop": {"empty_chance": 0.4, "rolls": [1, 1]}, "barn": {"empty_chance": 0.55, "rolls": [1, 1]}, "office": {"empty_chance": 0.6, "rolls": [1, 2]}, "warehouse": {"empty_chance": 0.5, "rolls": [1, 2]}}},
-      "workbench": {"label": "Workbench", "props": ["workbench"], "groups": ["attachments", "ammo"], "placed": "barn x1, warehouse x1",
-        "tiers": {"barn": {"empty_chance": 0.55, "rolls": [1, 1]}, "warehouse": {"empty_chance": 0.5, "rolls": [1, 2]}}},
-      "warehouse_rack": {"label": "Warehouse rack, open steel shelving", "props": ["warehouse_rack"], "groups": ["attachments", "ammo"], "placed": "warehouse x1",
-        "tiers": {"warehouse": {"empty_chance": 0.5, "rolls": [1, 2]}}},
-      "crate_wood": {"label": "Wooden crate", "props": ["crate_wood"], "groups": ["attachments", "ammo"], "placed": "gas-store, quickstop, barn, warehouse x1 each",
-        "tiers": {"gas_station": {"empty_chance": 0.4, "rolls": [1, 1]}, "quick_stop": {"empty_chance": 0.4, "rolls": [1, 1]}, "barn": {"empty_chance": 0.55, "rolls": [1, 1]}, "warehouse": {"empty_chance": 0.5, "rolls": [1, 2]}}},
-      "crate_small": {"label": "Small wooden crate", "props": ["crate_small"], "groups": ["attachments", "ammo"], "placed": "range-house, cottage, gas-store, barn, warehouse x1 each",
-        "tiers": {"house": {"empty_chance": 0.5, "rolls": [1, 1]}, "cottage": {"empty_chance": 0.5, "rolls": [1, 1]}, "gas_station": {"empty_chance": 0.4, "rolls": [1, 1]}, "barn": {"empty_chance": 0.55, "rolls": [1, 1]}, "warehouse": {"empty_chance": 0.5, "rolls": [1, 2]}}},
-      "barrel": {"label": "Steel drum, 55 gal", "props": ["barrel"], "groups": ["attachments", "ammo"], "placed": "barn x2, warehouse x3",
-        "tiers": {"barn": {"empty_chance": 0.55, "rolls": [1, 1]}, "warehouse": {"empty_chance": 0.5, "rolls": [1, 2]}}}
-    }
-  },
-  "tiers": {
-    "house": {
-      "label": "House (range house)",
-      "containers": {"count": [3, 4], "kinds": ["side_cabinet", "nightstand", "chest_bench", "tv_console", "kitchen_counter", "shelf_unit", "crate_small"]},
-      "empty_chance": 0.5, "rolls": [1, 1],
-      "weights": {
-        "guns": {"rifle": 0, "pistol": 2, "sniper": 0, "shotgun": 3},
-        "attachments": {"scope2x": 0, "reddot": 0, "silencer": 0, "compensator": 2, "drummag": 0, "flashlight": 7},
-        "ammo": {"ammo_9mm": 20, "ammo_556": 0, "ammo_308": 0, "ammo_12g": 7},
-        "melee": {"crowbar": 2}
-      }
-    },
-    "cottage": {
-      "label": "Cottage",
-      "containers": {"count": [3, 4], "kinds": ["bed", "dining_table", "coffee_table", "kitchen_counter", "shelf_unit", "crate_small"]},
-      "empty_chance": 0.5, "rolls": [1, 1],
-      "weights": {
-        "guns": {"rifle": 1, "pistol": 2, "sniper": 1, "shotgun": 4},
-        "attachments": {"scope2x": 0, "reddot": 2, "silencer": 0, "compensator": 2, "drummag": 0, "flashlight": 5},
-        "ammo": {"ammo_9mm": 13, "ammo_556": 0, "ammo_308": 2, "ammo_12g": 11},
-        "melee": {"crowbar": 3}
-      }
-    },
-    "gas_station": {
-      "label": "Gas station store",
-      "containers": {"count": [4, 5], "kinds": ["store_shelf", "store_counter", "store_cooler", "shelf_unit", "storage_cabinet", "crate_wood", "crate_small"]},
-      "empty_chance": 0.4, "rolls": [1, 1],
-      "weights": {
-        "guns": {"rifle": 2, "pistol": 2, "sniper": 0, "shotgun": 3},
-        "attachments": {"scope2x": 0, "reddot": 2, "silencer": 2, "compensator": 3, "drummag": 2, "flashlight": 6},
-        "ammo": {"ammo_9mm": 16, "ammo_556": 4, "ammo_308": 0, "ammo_12g": 8},
-        "melee": {"crowbar": 4}
-      }
-    },
-    "quick_stop": {
-      "label": "Quick Stop",
-      "containers": {"count": [5, 6], "kinds": ["store_shelf", "store_counter", "store_cooler", "mag_rack", "shelf_unit", "storage_cabinet", "crate_wood"]},
-      "empty_chance": 0.4, "rolls": [1, 1],
-      "weights": {
-        "guns": {"rifle": 3, "pistol": 2, "sniper": 1, "shotgun": 2},
-        "attachments": {"scope2x": 1, "reddot": 2, "silencer": 2, "compensator": 2, "drummag": 3, "flashlight": 4},
-        "ammo": {"ammo_9mm": 17, "ammo_556": 7, "ammo_308": 2, "ammo_12g": 8},
-        "melee": {"crowbar": 2}
-      }
-    },
-    "barn": {
-      "label": "Barn",
-      "containers": {"count": [3, 4], "kinds": ["hay_stack", "stall_fence", "hay_bale", "storage_cabinet", "workbench", "crate_wood", "crate_small", "barrel"]},
-      "empty_chance": 0.55, "rolls": [1, 1],
-      "weights": {
-        "guns": {"rifle": 1, "pistol": 1, "sniper": 2, "shotgun": 2},
-        "attachments": {"scope2x": 2, "reddot": 0, "silencer": 0, "compensator": 0, "drummag": 0, "flashlight": 3},
-        "ammo": {"ammo_9mm": 5, "ammo_556": 2, "ammo_308": 10, "ammo_12g": 17},
-        "melee": {"crowbar": 5}
-      }
-    },
-    "office": {
-      "label": "Office (4 storeys)",
-      "containers": {"count": [8, 10], "kinds": ["office_desk", "desk", "filing_cabinet", "storage_cabinet"]},
-      "empty_chance": 0.6, "rolls": [1, 2],
-      "weights": {
-        "guns": {"rifle": 1, "pistol": 3, "sniper": 1, "shotgun": 1},
-        "attachments": {"scope2x": 3, "reddot": 4, "silencer": 4, "compensator": 3, "drummag": 2, "flashlight": 2},
-        "ammo": {"ammo_9mm": 20, "ammo_556": 3, "ammo_308": 2, "ammo_12g": 2},
-        "melee": {"crowbar": 1}
-      }
-    },
-    "warehouse": {
-      "label": "Warehouse",
-      "containers": {"count": [8, 10], "kinds": ["pallet_rack", "pallet_boxes", "storage_cabinet", "workbench", "warehouse_rack", "crate_wood", "crate_small", "barrel"]},
-      "empty_chance": 0.5, "rolls": [1, 2],
-      "weights": {
-        "guns": {"rifle": 4, "pistol": 1, "sniper": 2, "shotgun": 1},
-        "attachments": {"scope2x": 3, "reddot": 2, "silencer": 2, "compensator": 2, "drummag": 3, "flashlight": 2},
-        "ammo": {"ammo_9mm": 8, "ammo_556": 16, "ammo_308": 11, "ammo_12g": 7},
-        "melee": {"crowbar": 3}
-      }
-    },
-    "street_crate": {
-      "label": "Street ammo crate (the 10 city crates)",
-      "containers": {"count": [1, 1], "per_crate": true, "kinds": ["ammo_crate"]},
-      "empty_chance": 0.4, "rolls": [1, 1],
-      "weights": {
-        "guns": {"rifle": 0, "pistol": 0, "sniper": 0, "shotgun": 0},
-        "attachments": {"scope2x": 0, "reddot": 0, "silencer": 0, "compensator": 0, "drummag": 0, "flashlight": 0},
-        "ammo": {"ammo_9mm": 18, "ammo_556": 6, "ammo_308": 3, "ammo_12g": 7},
-        "melee": {"crowbar": 0}
-      }
-    }
+  "gun_duplicates": "see data/items/ammo.json duplicate_gun_gives"
+ },
+ "guarantees": [
+  {
+   "id": "starter_long_gun",
+   "class": "long_gun",
+   "count": 1,
+   "pointTag": "starter_loop"
   }
+ ],
+ "building_tiers_note": "data/maps/buildings.json ids / city.json names -> tier. The range-house is the only 'house'. street_crate is the 10 ammo crates in data/maps/city.json: in 3.0 they stop being gun pickers and become loot containers of this tier.",
+ "building_tiers": {
+  "range-house": "house",
+  "cottage": "cottage",
+  "gas-store": "gas_station",
+  "quickstop": "quick_stop",
+  "barn": "barn",
+  "office": "office",
+  "warehouse": "warehouse",
+  "firing-range": "firing_range",
+  "ammo_crate": "street_crate"
+ },
+ "container_kinds": {
+  "note": "[3.0] Light storage kinds for the interior furniture Cartographer placed (docs/INTERIORS_3.0.md; ids = data/props/furniture.json, props in data/props/interior_props.json). A point whose `container` is one of these kinds (loot_points.json stays the ONLY spawn source; none carries these kinds yet) is rolled with the kind's own per-tier `empty_chance` / `rolls` and ONLY the `groups` listed here: ammo and attachments, never a gun or melee item, and no consumables (medkit / food / water / loot bag wait for 3.2). Empty chance and rolls equal the tier's own, so expected items per container, and with it the loot density per building, stay the same; only the mix changes (ammo and attachments instead of guns / crowbar). Each kind is also listed in its tiers' `containers.kinds`. Not storage, so not kinds: trash_bin, cardboard_box(_open), jerry_drum, pallet, couch_2seat, office_chair, desk clutter.",
+  "groups": [
+   "attachments",
+   "ammo"
+  ],
+  "defs": {
+   "desk": {
+    "label": "Desk with drawer pedestal",
+    "props": [
+     "desk"
+    ],
+    "groups": [
+     "attachments",
+     "ammo"
+    ],
+    "placed": "none placed yet (the office uses office_desk); kept so a desk point is valid",
+    "tiers": {
+     "office": {
+      "empty_chance": 0.6,
+      "rolls": [
+       1,
+       2
+      ]
+     }
+    }
+   },
+   "kitchen_counter": {
+    "label": "Kitchen counter",
+    "props": [
+     "kitchen_counter"
+    ],
+    "groups": [
+     "attachments",
+     "ammo"
+    ],
+    "placed": "range-house x2, cottage x2",
+    "tiers": {
+     "house": {
+      "empty_chance": 0.5,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "cottage": {
+      "empty_chance": 0.5,
+      "rolls": [
+       1,
+       1
+      ]
+     }
+    }
+   },
+   "shelf_unit": {
+    "label": "Steel shelving unit",
+    "props": [
+     "shelf_unit"
+    ],
+    "groups": [
+     "attachments",
+     "ammo"
+    ],
+    "placed": "range-house x1, cottage x1, gas-store x4, quickstop x3",
+    "tiers": {
+     "house": {
+      "empty_chance": 0.5,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "cottage": {
+      "empty_chance": 0.5,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "gas_station": {
+      "empty_chance": 0.4,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "quick_stop": {
+      "empty_chance": 0.4,
+      "rolls": [
+       1,
+       1
+      ]
+     }
+    }
+   },
+   "filing_cabinet": {
+    "label": "Filing cabinet, 4 drawers",
+    "props": [
+     "filing_cabinet"
+    ],
+    "groups": [
+     "attachments",
+     "ammo"
+    ],
+    "placed": "office x12 (3 per storey)",
+    "tiers": {
+     "office": {
+      "empty_chance": 0.6,
+      "rolls": [
+       1,
+       2
+      ]
+     }
+    }
+   },
+   "storage_cabinet": {
+    "label": "Steel storage cabinet, 2 doors",
+    "props": [
+     "storage_cabinet"
+    ],
+    "groups": [
+     "attachments",
+     "ammo"
+    ],
+    "placed": "gas-store, quickstop, barn, warehouse x1 each, office x8",
+    "tiers": {
+     "gas_station": {
+      "empty_chance": 0.4,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "quick_stop": {
+      "empty_chance": 0.4,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "barn": {
+      "empty_chance": 0.55,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "office": {
+      "empty_chance": 0.6,
+      "rolls": [
+       1,
+       2
+      ]
+     },
+     "warehouse": {
+      "empty_chance": 0.5,
+      "rolls": [
+       1,
+       2
+      ]
+     }
+    }
+   },
+   "workbench": {
+    "label": "Workbench",
+    "props": [
+     "workbench"
+    ],
+    "groups": [
+     "attachments",
+     "ammo"
+    ],
+    "placed": "barn x1, warehouse x1",
+    "tiers": {
+     "barn": {
+      "empty_chance": 0.55,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "warehouse": {
+      "empty_chance": 0.5,
+      "rolls": [
+       1,
+       2
+      ]
+     }
+    }
+   },
+   "warehouse_rack": {
+    "label": "Warehouse rack, open steel shelving",
+    "props": [
+     "warehouse_rack"
+    ],
+    "groups": [
+     "attachments",
+     "ammo"
+    ],
+    "placed": "warehouse x1",
+    "tiers": {
+     "warehouse": {
+      "empty_chance": 0.5,
+      "rolls": [
+       1,
+       2
+      ]
+     }
+    }
+   },
+   "crate_wood": {
+    "label": "Wooden crate",
+    "props": [
+     "crate_wood"
+    ],
+    "groups": [
+     "attachments",
+     "ammo"
+    ],
+    "placed": "gas-store, quickstop, barn, warehouse x1 each",
+    "tiers": {
+     "gas_station": {
+      "empty_chance": 0.4,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "quick_stop": {
+      "empty_chance": 0.4,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "barn": {
+      "empty_chance": 0.55,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "warehouse": {
+      "empty_chance": 0.5,
+      "rolls": [
+       1,
+       2
+      ]
+     }
+    }
+   },
+   "crate_small": {
+    "label": "Small wooden crate",
+    "props": [
+     "crate_small"
+    ],
+    "groups": [
+     "attachments",
+     "ammo"
+    ],
+    "placed": "range-house, cottage, gas-store, barn, warehouse x1 each",
+    "tiers": {
+     "house": {
+      "empty_chance": 0.5,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "cottage": {
+      "empty_chance": 0.5,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "gas_station": {
+      "empty_chance": 0.4,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "barn": {
+      "empty_chance": 0.55,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "warehouse": {
+      "empty_chance": 0.5,
+      "rolls": [
+       1,
+       2
+      ]
+     }
+    }
+   },
+   "barrel": {
+    "label": "Steel drum, 55 gal",
+    "props": [
+     "barrel"
+    ],
+    "groups": [
+     "attachments",
+     "ammo"
+    ],
+    "placed": "barn x2, warehouse x3",
+    "tiers": {
+     "barn": {
+      "empty_chance": 0.55,
+      "rolls": [
+       1,
+       1
+      ]
+     },
+     "warehouse": {
+      "empty_chance": 0.5,
+      "rolls": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  }
+ },
+ "tiers": {
+  "house": {
+   "label": "House (range house)",
+   "containers": {
+    "count": [
+     3,
+     4
+    ],
+    "kinds": [
+     "side_cabinet",
+     "nightstand",
+     "chest_bench",
+     "tv_console",
+     "kitchen_counter",
+     "shelf_unit",
+     "crate_small"
+    ]
+   },
+   "empty_chance": 0.5,
+   "rolls": [
+    1,
+    1
+   ],
+   "weights": {
+    "guns": {
+     "rifle": 0,
+     "pistol": 2,
+     "sniper": 0,
+     "shotgun": 3
+    },
+    "attachments": {
+     "scope2x": 0,
+     "reddot": 0,
+     "silencer": 0,
+     "compensator": 2,
+     "drummag": 0,
+     "flashlight": 7
+    },
+    "ammo": {
+     "ammo_9mm": 20,
+     "ammo_556": 0,
+     "ammo_308": 0,
+     "ammo_12g": 7
+    },
+    "melee": {
+     "crowbar": 2
+    }
+   }
+  },
+  "cottage": {
+   "label": "Cottage",
+   "containers": {
+    "count": [
+     3,
+     4
+    ],
+    "kinds": [
+     "bed",
+     "dining_table",
+     "coffee_table",
+     "kitchen_counter",
+     "shelf_unit",
+     "crate_small"
+    ]
+   },
+   "empty_chance": 0.5,
+   "rolls": [
+    1,
+    1
+   ],
+   "weights": {
+    "guns": {
+     "rifle": 1,
+     "pistol": 2,
+     "sniper": 1,
+     "shotgun": 4
+    },
+    "attachments": {
+     "scope2x": 0,
+     "reddot": 2,
+     "silencer": 0,
+     "compensator": 2,
+     "drummag": 0,
+     "flashlight": 5
+    },
+    "ammo": {
+     "ammo_9mm": 13,
+     "ammo_556": 0,
+     "ammo_308": 2,
+     "ammo_12g": 11
+    },
+    "melee": {
+     "crowbar": 3
+    }
+   }
+  },
+  "gas_station": {
+   "label": "Gas station store",
+   "containers": {
+    "count": [
+     4,
+     5
+    ],
+    "kinds": [
+     "store_shelf",
+     "store_counter",
+     "store_cooler",
+     "shelf_unit",
+     "storage_cabinet",
+     "crate_wood",
+     "crate_small"
+    ]
+   },
+   "empty_chance": 0.4,
+   "rolls": [
+    1,
+    1
+   ],
+   "weights": {
+    "guns": {
+     "rifle": 2,
+     "pistol": 2,
+     "sniper": 0,
+     "shotgun": 3
+    },
+    "attachments": {
+     "scope2x": 0,
+     "reddot": 2,
+     "silencer": 2,
+     "compensator": 3,
+     "drummag": 2,
+     "flashlight": 6
+    },
+    "ammo": {
+     "ammo_9mm": 16,
+     "ammo_556": 4,
+     "ammo_308": 0,
+     "ammo_12g": 8
+    },
+    "melee": {
+     "crowbar": 4
+    }
+   }
+  },
+  "quick_stop": {
+   "label": "Quick Stop",
+   "containers": {
+    "count": [
+     5,
+     6
+    ],
+    "kinds": [
+     "store_shelf",
+     "store_counter",
+     "store_cooler",
+     "mag_rack",
+     "shelf_unit",
+     "storage_cabinet",
+     "crate_wood"
+    ]
+   },
+   "empty_chance": 0.4,
+   "rolls": [
+    1,
+    1
+   ],
+   "weights": {
+    "guns": {
+     "rifle": 3,
+     "pistol": 2,
+     "sniper": 1,
+     "shotgun": 2
+    },
+    "attachments": {
+     "scope2x": 1,
+     "reddot": 2,
+     "silencer": 2,
+     "compensator": 2,
+     "drummag": 3,
+     "flashlight": 4
+    },
+    "ammo": {
+     "ammo_9mm": 17,
+     "ammo_556": 7,
+     "ammo_308": 2,
+     "ammo_12g": 8
+    },
+    "melee": {
+     "crowbar": 2
+    }
+   }
+  },
+  "barn": {
+   "label": "Barn",
+   "containers": {
+    "count": [
+     3,
+     4
+    ],
+    "kinds": [
+     "hay_stack",
+     "stall_fence",
+     "hay_bale",
+     "storage_cabinet",
+     "workbench",
+     "crate_wood",
+     "crate_small",
+     "barrel"
+    ]
+   },
+   "empty_chance": 0.55,
+   "rolls": [
+    1,
+    1
+   ],
+   "weights": {
+    "guns": {
+     "rifle": 1,
+     "pistol": 1,
+     "sniper": 2,
+     "shotgun": 2
+    },
+    "attachments": {
+     "scope2x": 2,
+     "reddot": 0,
+     "silencer": 0,
+     "compensator": 0,
+     "drummag": 0,
+     "flashlight": 3
+    },
+    "ammo": {
+     "ammo_9mm": 5,
+     "ammo_556": 2,
+     "ammo_308": 10,
+     "ammo_12g": 17
+    },
+    "melee": {
+     "crowbar": 5
+    }
+   }
+  },
+  "office": {
+   "label": "Office (4 storeys)",
+   "containers": {
+    "count": [
+     8,
+     10
+    ],
+    "kinds": [
+     "office_desk",
+     "desk",
+     "filing_cabinet",
+     "storage_cabinet"
+    ]
+   },
+   "empty_chance": 0.6,
+   "rolls": [
+    1,
+    2
+   ],
+   "weights": {
+    "guns": {
+     "rifle": 1,
+     "pistol": 3,
+     "sniper": 1,
+     "shotgun": 1
+    },
+    "attachments": {
+     "scope2x": 3,
+     "reddot": 4,
+     "silencer": 4,
+     "compensator": 3,
+     "drummag": 2,
+     "flashlight": 2
+    },
+    "ammo": {
+     "ammo_9mm": 20,
+     "ammo_556": 3,
+     "ammo_308": 2,
+     "ammo_12g": 2
+    },
+    "melee": {
+     "crowbar": 1
+    }
+   }
+  },
+  "warehouse": {
+   "label": "Warehouse",
+   "containers": {
+    "count": [
+     8,
+     10
+    ],
+    "kinds": [
+     "pallet_rack",
+     "pallet_boxes",
+     "storage_cabinet",
+     "workbench",
+     "warehouse_rack",
+     "crate_wood",
+     "crate_small",
+     "barrel"
+    ]
+   },
+   "empty_chance": 0.5,
+   "rolls": [
+    1,
+    2
+   ],
+   "weights": {
+    "guns": {
+     "rifle": 4,
+     "pistol": 1,
+     "sniper": 2,
+     "shotgun": 1
+    },
+    "attachments": {
+     "scope2x": 3,
+     "reddot": 2,
+     "silencer": 2,
+     "compensator": 2,
+     "drummag": 3,
+     "flashlight": 2
+    },
+    "ammo": {
+     "ammo_9mm": 8,
+     "ammo_556": 16,
+     "ammo_308": 11,
+     "ammo_12g": 7
+    },
+    "melee": {
+     "crowbar": 3
+    }
+   }
+  },
+  "street_crate": {
+   "label": "Street ammo crate (the 10 city crates)",
+   "containers": {
+    "count": [
+     1,
+     1
+    ],
+    "per_crate": true,
+    "kinds": [
+     "ammo_crate"
+    ]
+   },
+   "empty_chance": 0.4,
+   "rolls": [
+    1,
+    1
+   ],
+   "weights": {
+    "guns": {
+     "rifle": 0,
+     "pistol": 0,
+     "sniper": 0,
+     "shotgun": 0
+    },
+    "attachments": {
+     "scope2x": 0,
+     "reddot": 0,
+     "silencer": 0,
+     "compensator": 0,
+     "drummag": 0,
+     "flashlight": 0
+    },
+    "ammo": {
+     "ammo_9mm": 18,
+     "ammo_556": 6,
+     "ammo_308": 3,
+     "ammo_12g": 7
+    },
+    "melee": {
+     "crowbar": 0
+    }
+   }
+  },
+  "firing_range": {
+   "label": "Indoor firing range lobby (3.1)",
+   "containers": {
+    "count": [
+     1,
+     2
+    ],
+    "kinds": [
+     "shop_counter",
+     "storage_cabinet"
+    ]
+   },
+   "empty_chance": 0.45,
+   "rolls": [
+    1,
+    1
+   ],
+   "weights": {
+    "guns": {
+     "rifle": 0,
+     "pistol": 0,
+     "sniper": 0,
+     "shotgun": 0
+    },
+    "attachments": {
+     "scope2x": 1,
+     "reddot": 1,
+     "silencer": 0,
+     "compensator": 1,
+     "drummag": 0,
+     "flashlight": 1
+    },
+    "ammo": {
+     "ammo_9mm": 12,
+     "ammo_556": 8,
+     "ammo_308": 4,
+     "ammo_12g": 6
+    },
+    "melee": {
+     "crowbar": 0
+    }
+   },
+   "note": "[3.1] Cartographer: the range lobby (counter + 2 cabinets) holds ammo and a few attachments only, no guns (Tactician may retune)."
+  }
+ }
 }

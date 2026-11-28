@@ -12,9 +12,9 @@
  "up": "+y",
  "color_space": "linear",
  "placement": {
-  "pos": [-26.0, 0.0, -20.0],
+  "pos": [72.0, 0.0, 4.0],
   "yaw_deg": 0,
-  "note": "house local origin = back-left corner of the wall centerlines; local +z = front (door). Placed left of the shooting lanes."
+  "note": "[3.1] tools/layout31.py: in the city block, faces north st. House local origin = back-left corner of the wall centerlines; local +z = front (door)."
  },
  "props_file": [
   "data/props/props.json",

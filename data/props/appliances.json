@@ -1,0 +1,3607 @@
+{
+ "format": "siege-props",
+ "version": "3.1",
+ "units": "m",
+ "color_space": "linear",
+ "conventions": "[3.1] appliances (Fabricator, tools/gen_appliances31.py). props.json conventions (origin = footprint centre on the floor, front = +z). `sits_on`: a counter-top appliance, placed on a furniture surface (pos y = that surface height_m). `furniture` block = loot surfaces, measured into data/props/furniture.json. No glow / lights: screens are dark palette colours. Colours: the 3.1 palette (goods.json).",
+ "props": {
+  "fridge": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] fridge 0.76 x 0.75 x 1.75 m, top freezer, white; loot on top or inside (behind the doors, inside:true)",
+   "furniture": {
+    "label": "Fridge (top freezer)",
+    "category": "appliance",
+    "surfaces": [
+     [
+      "top",
+      "shelf",
+      "body"
+     ]
+    ],
+    "inside": [
+     {
+      "id": "fridge_shelf_0",
+      "type": "shelf",
+      "height_m": 0.45,
+      "extent": [
+       0.66,
+       0.55
+      ],
+      "offset": [
+       0.0,
+       -0.025
+      ],
+      "clear_above_m": 0.33,
+      "reachable": true,
+      "inside": true
+     },
+     {
+      "id": "fridge_shelf_1",
+      "type": "shelf",
+      "height_m": 0.8,
+      "extent": [
+       0.66,
+       0.55
+      ],
+      "offset": [
+       0.0,
+       -0.025
+      ],
+      "clear_above_m": 0.28,
+      "reachable": true,
+      "inside": true
+     },
+     {
+      "id": "fridge_shelf_2",
+      "type": "shelf",
+      "height_m": 1.1,
+      "extent": [
+       0.66,
+       0.55
+      ],
+      "offset": [
+       0.0,
+       -0.025
+      ],
+      "clear_above_m": 0.13,
+      "reachable": true,
+      "inside": true
+     },
+     {
+      "id": "freezer_floor",
+      "type": "shelf",
+      "height_m": 1.32,
+      "extent": [
+       0.66,
+       0.55
+      ],
+      "offset": [
+       0.0,
+       -0.025
+      ],
+      "clear_above_m": 0.38,
+      "reachable": true,
+      "inside": true
+     }
+    ]
+   },
+   "surfaces": "data/props/furniture.json#fridge",
+   "parts": [
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.9,
+      -0.025
+     ],
+     "size": [
+      0.76,
+      1.7,
+      0.7
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "kick",
+     "pos": [
+      0.0,
+      0.025,
+      -0.025
+     ],
+     "size": [
+      0.72,
+      0.05,
+      0.66
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "door_freezer",
+     "pos": [
+      0.0,
+      1.505,
+      0.34
+     ],
+     "size": [
+      0.75,
+      0.47,
+      0.03
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "door_fridge",
+     "pos": [
+      0.0,
+      0.655,
+      0.34
+     ],
+     "size": [
+      0.75,
+      1.19,
+      0.03
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "handle_f",
+     "pos": [
+      0.315,
+      1.42,
+      0.365
+     ],
+     "size": [
+      0.03,
+      0.2,
+      0.02
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "handle_r",
+     "pos": [
+      0.315,
+      1.025,
+      0.365
+     ],
+     "size": [
+      0.03,
+      0.35,
+      0.02
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "gasket",
+     "pos": [
+      0.0,
+      1.26,
+      0.335
+     ],
+     "size": [
+      0.74,
+      0.02,
+      0.02
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    }
+   ]
+  },
+  "stove": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] electric range 0.76 x 0.665 x 1.12 m (cooktop 0.91 m, 4 burners, oven); loot inside the oven (inside:true); the cooktop is not a loot surface (burners)",
+   "furniture": {
+    "label": "Stove / range",
+    "category": "appliance",
+    "surfaces": [],
+    "inside": [
+     {
+      "id": "oven_rack",
+      "type": "shelf",
+      "height_m": 0.3,
+      "extent": [
+       0.6,
+       0.45
+      ],
+      "offset": [
+       0.0,
+       -0.015
+      ],
+      "clear_above_m": 0.35,
+      "reachable": true,
+      "inside": true
+     }
+    ]
+   },
+   "surfaces": "data/props/furniture.json#stove",
+   "parts": [
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.445,
+      -0.025
+     ],
+     "size": [
+      0.76,
+      0.89,
+      0.64
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "cooktop",
+     "pos": [
+      0.0,
+      0.9,
+      -0.015
+     ],
+     "size": [
+      0.76,
+      0.02,
+      0.66
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "burner_0",
+     "pos": [
+      -0.19,
+      0.9175,
+      0.135
+     ],
+     "size": [
+      0.18,
+      0.015,
+      0.18
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "burner_1",
+     "pos": [
+      0.19,
+      0.9175,
+      0.135
+     ],
+     "size": [
+      0.18,
+      0.015,
+      0.18
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "burner_2",
+     "pos": [
+      -0.19,
+      0.9175,
+      -0.145
+     ],
+     "size": [
+      0.18,
+      0.015,
+      0.18
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "burner_3",
+     "pos": [
+      0.19,
+      0.9175,
+      -0.145
+     ],
+     "size": [
+      0.18,
+      0.015,
+      0.18
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "backguard",
+     "pos": [
+      0.0,
+      1.015,
+      -0.31
+     ],
+     "size": [
+      0.76,
+      0.21,
+      0.07
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "clock",
+     "pos": [
+      0.0,
+      1.025,
+      -0.2725
+     ],
+     "size": [
+      0.16,
+      0.05,
+      0.005
+     ],
+     "color": [
+      0.02,
+      0.03,
+      0.04
+     ]
+    },
+    {
+     "name": "oven_door",
+     "pos": [
+      0.0,
+      0.42,
+      0.305
+     ],
+     "size": [
+      0.72,
+      0.6,
+      0.02
+     ],
+     "color": [
+      0.45,
+      0.45,
+      0.44
+     ]
+    },
+    {
+     "name": "oven_window",
+     "pos": [
+      0.0,
+      0.425,
+      0.3175
+     ],
+     "size": [
+      0.48,
+      0.25,
+      0.005
+     ],
+     "color": [
+      0.1,
+      0.16,
+      0.2
+     ]
+    },
+    {
+     "name": "oven_handle",
+     "pos": [
+      0.0,
+      0.755,
+      0.33
+     ],
+     "size": [
+      0.6,
+      0.03,
+      0.03
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "oven_handle_post_L",
+     "pos": [
+      -0.255,
+      0.755,
+      0.305
+     ],
+     "size": [
+      0.03,
+      0.03,
+      0.02
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "oven_handle_post_R",
+     "pos": [
+      0.255,
+      0.755,
+      0.305
+     ],
+     "size": [
+      0.03,
+      0.03,
+      0.02
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "drawer",
+     "pos": [
+      0.0,
+      0.06,
+      0.305
+     ],
+     "size": [
+      0.72,
+      0.08,
+      0.02
+     ],
+     "color": [
+      0.45,
+      0.45,
+      0.44
+     ]
+    },
+    {
+     "name": "knob_0",
+     "pos": [
+      -0.25,
+      0.82,
+      0.3075
+     ],
+     "size": [
+      0.04,
+      0.04,
+      0.025
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "knob_1",
+     "pos": [
+      -0.09,
+      0.82,
+      0.3075
+     ],
+     "size": [
+      0.04,
+      0.04,
+      0.025
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "knob_2",
+     "pos": [
+      0.07,
+      0.82,
+      0.3075
+     ],
+     "size": [
+      0.04,
+      0.04,
+      0.025
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "knob_3",
+     "pos": [
+      0.23,
+      0.82,
+      0.3075
+     ],
+     "size": [
+      0.04,
+      0.04,
+      0.025
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    }
+   ]
+  },
+  "microwave": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] microwave 0.50 x 0.38 x 0.29 m: sits on a counter surface",
+   "sits_on": "counter",
+   "parts": [
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.145,
+      -0.011
+     ],
+     "size": [
+      0.5,
+      0.29,
+      0.36
+     ],
+     "color": [
+      0.45,
+      0.45,
+      0.44
+     ]
+    },
+    {
+     "name": "door",
+     "pos": [
+      -0.0625,
+      0.145,
+      0.179
+     ],
+     "size": [
+      0.365,
+      0.27,
+      0.02
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "window",
+     "pos": [
+      -0.075,
+      0.145,
+      0.19
+     ],
+     "size": [
+      0.29,
+      0.19,
+      0.002
+     ],
+     "color": [
+      0.1,
+      0.16,
+      0.2
+     ]
+    },
+    {
+     "name": "panel",
+     "pos": [
+      0.1825,
+      0.145,
+      0.1765
+     ],
+     "size": [
+      0.125,
+      0.27,
+      0.015
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    {
+     "name": "display",
+     "pos": [
+      0.1825,
+      0.24,
+      0.1855
+     ],
+     "size": [
+      0.085,
+      0.04,
+      0.003
+     ],
+     "color": [
+      0.02,
+      0.03,
+      0.04
+     ]
+    }
+   ]
+  },
+  "kitchen_sink": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] kitchen sink base cabinet 0.91 x 0.62 x 0.91 m (+ faucet 1.15 m), stainless basin; loot on the worktop beside the basin",
+   "furniture": {
+    "label": "Kitchen sink cabinet",
+    "category": "counter",
+    "surfaces": [
+     [
+      "left",
+      "counter",
+      "worktop_L"
+     ],
+     [
+      "right",
+      "counter",
+      "worktop_R"
+     ]
+    ]
+   },
+   "surfaces": "data/props/furniture.json#kitchen_sink",
+   "parts": [
+    {
+     "name": "carcass",
+     "pos": [
+      0.0,
+      0.41,
+      -0.0125
+     ],
+     "size": [
+      0.91,
+      0.62,
+      0.6
+     ],
+     "color": [
+      0.22,
+      0.11,
+      0.045
+     ]
+    },
+    {
+     "name": "apron_L",
+     "pos": [
+      -0.3625,
+      0.795,
+      -0.0125
+     ],
+     "size": [
+      0.185,
+      0.15,
+      0.6
+     ],
+     "color": [
+      0.22,
+      0.11,
+      0.045
+     ]
+    },
+    {
+     "name": "apron_R",
+     "pos": [
+      0.3625,
+      0.795,
+      -0.0125
+     ],
+     "size": [
+      0.185,
+      0.15,
+      0.6
+     ],
+     "color": [
+      0.22,
+      0.11,
+      0.045
+     ]
+    },
+    {
+     "name": "apron_F",
+     "pos": [
+      0.0,
+      0.795,
+      0.2375
+     ],
+     "size": [
+      0.54,
+      0.15,
+      0.1
+     ],
+     "color": [
+      0.22,
+      0.11,
+      0.045
+     ]
+    },
+    {
+     "name": "apron_B",
+     "pos": [
+      0.0,
+      0.795,
+      -0.2325
+     ],
+     "size": [
+      0.54,
+      0.15,
+      0.16
+     ],
+     "color": [
+      0.22,
+      0.11,
+      0.045
+     ]
+    },
+    {
+     "name": "toe",
+     "pos": [
+      0.0,
+      0.05,
+      -0.0325
+     ],
+     "size": [
+      0.88,
+      0.1,
+      0.54
+     ],
+     "color": [
+      0.12,
+      0.06,
+      0.025
+     ]
+    },
+    {
+     "name": "door_L",
+     "pos": [
+      -0.225,
+      0.485,
+      0.295
+     ],
+     "size": [
+      0.44,
+      0.73,
+      0.015
+     ],
+     "color": [
+      0.42,
+      0.27,
+      0.12
+     ]
+    },
+    {
+     "name": "door_R",
+     "pos": [
+      0.225,
+      0.485,
+      0.295
+     ],
+     "size": [
+      0.44,
+      0.73,
+      0.015
+     ],
+     "color": [
+      0.42,
+      0.27,
+      0.12
+     ]
+    },
+    {
+     "name": "knob_L",
+     "pos": [
+      -0.04,
+      0.725,
+      0.3075
+     ],
+     "size": [
+      0.02,
+      0.05,
+      0.01
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "knob_R",
+     "pos": [
+      0.04,
+      0.725,
+      0.3075
+     ],
+     "size": [
+      0.02,
+      0.05,
+      0.01
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "worktop_L",
+     "pos": [
+      -0.3625,
+      0.89,
+      -0.0025
+     ],
+     "size": [
+      0.185,
+      0.04,
+      0.62
+     ],
+     "color": [
+      0.45,
+      0.45,
+      0.44
+     ]
+    },
+    {
+     "name": "worktop_R",
+     "pos": [
+      0.3625,
+      0.89,
+      -0.0025
+     ],
+     "size": [
+      0.185,
+      0.04,
+      0.62
+     ],
+     "color": [
+      0.45,
+      0.45,
+      0.44
+     ]
+    },
+    {
+     "name": "worktop_F",
+     "pos": [
+      0.0,
+      0.89,
+      0.2475
+     ],
+     "size": [
+      0.54,
+      0.04,
+      0.12
+     ],
+     "color": [
+      0.45,
+      0.45,
+      0.44
+     ]
+    },
+    {
+     "name": "worktop_B",
+     "pos": [
+      0.0,
+      0.89,
+      -0.2325
+     ],
+     "size": [
+      0.54,
+      0.04,
+      0.16
+     ],
+     "color": [
+      0.45,
+      0.45,
+      0.44
+     ]
+    },
+    {
+     "name": "basin",
+     "pos": [
+      0.0,
+      0.725,
+      0.0175
+     ],
+     "size": [
+      0.54,
+      0.01,
+      0.34
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "basin_wall_L",
+     "pos": [
+      -0.265,
+      0.8,
+      0.0175
+     ],
+     "size": [
+      0.01,
+      0.14,
+      0.34
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "basin_wall_R",
+     "pos": [
+      0.265,
+      0.8,
+      0.0175
+     ],
+     "size": [
+      0.01,
+      0.14,
+      0.34
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "basin_wall_F",
+     "pos": [
+      0.0,
+      0.8,
+      0.1825
+     ],
+     "size": [
+      0.52,
+      0.14,
+      0.01
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "basin_wall_B",
+     "pos": [
+      0.0,
+      0.8,
+      -0.1475
+     ],
+     "size": [
+      0.52,
+      0.14,
+      0.01
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "faucet",
+     "pos": [
+      0.0,
+      1.03,
+      -0.2525
+     ],
+     "size": [
+      0.04,
+      0.24,
+      0.04
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "spout",
+     "pos": [
+      0.0,
+      1.13,
+      -0.1675
+     ],
+     "size": [
+      0.04,
+      0.04,
+      0.13
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    }
+   ]
+  },
+  "washer": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] front-load washer 0.69 x 0.71 x 1.08 m (top 0.92 m, console at the back); loot on the top in front of the console",
+   "furniture": {
+    "label": "Washing machine",
+    "category": "appliance",
+    "surfaces": [
+     [
+      "top",
+      "counter",
+      "top"
+     ]
+    ]
+   },
+   "surfaces": "data/props/furniture.json#washer",
+   "parts": [
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.465,
+      -0.01
+     ],
+     "size": [
+      0.69,
+      0.87,
+      0.695
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "feet",
+     "pos": [
+      0.0,
+      0.015,
+      -0.0075
+     ],
+     "size": [
+      0.64,
+      0.03,
+      0.65
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "top",
+     "pos": [
+      0.0,
+      0.91,
+      -0.0025
+     ],
+     "size": [
+      0.69,
+      0.02,
+      0.71
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "console",
+     "pos": [
+      0.0,
+      1.0,
+      -0.3075
+     ],
+     "size": [
+      0.69,
+      0.16,
+      0.1
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "dial",
+     "pos": [
+      0.235,
+      1.0875,
+      -0.3075
+     ],
+     "size": [
+      0.07,
+      0.015,
+      0.05
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    {
+     "name": "display",
+     "pos": [
+      -0.025,
+      1.085,
+      -0.3125
+     ],
+     "size": [
+      0.25,
+      0.01,
+      0.04
+     ],
+     "color": [
+      0.02,
+      0.03,
+      0.04
+     ]
+    },
+    {
+     "name": "door",
+     "pos": [
+      0.0,
+      0.51,
+      0.345
+     ],
+     "size": [
+      0.34,
+      0.42,
+      0.015
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "door_glass",
+     "pos": [
+      0.0,
+      0.51,
+      0.355
+     ],
+     "size": [
+      0.24,
+      0.3,
+      0.005
+     ],
+     "color": [
+      0.1,
+      0.16,
+      0.2
+     ]
+    },
+    {
+     "name": "kick",
+     "pos": [
+      0.0,
+      0.11,
+      0.34
+     ],
+     "size": [
+      0.6,
+      0.1,
+      0.005
+     ],
+     "color": [
+      0.45,
+      0.45,
+      0.44
+     ]
+    }
+   ]
+  },
+  "dryer": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] dryer 0.69 x 0.72 x 1.08 m (top 0.92 m); loot on the top",
+   "furniture": {
+    "label": "Clothes dryer",
+    "category": "appliance",
+    "surfaces": [
+     [
+      "top",
+      "counter",
+      "top"
+     ]
+    ]
+   },
+   "surfaces": "data/props/furniture.json#dryer",
+   "parts": [
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.465,
+      -0.015
+     ],
+     "size": [
+      0.69,
+      0.87,
+      0.695
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "feet",
+     "pos": [
+      0.0,
+      0.015,
+      -0.0125
+     ],
+     "size": [
+      0.64,
+      0.03,
+      0.65
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "top",
+     "pos": [
+      0.0,
+      0.91,
+      -0.0075
+     ],
+     "size": [
+      0.69,
+      0.02,
+      0.71
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "console",
+     "pos": [
+      0.0,
+      1.0,
+      -0.3125
+     ],
+     "size": [
+      0.69,
+      0.16,
+      0.1
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "dial",
+     "pos": [
+      0.235,
+      1.0875,
+      -0.3125
+     ],
+     "size": [
+      0.07,
+      0.015,
+      0.05
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    {
+     "name": "display",
+     "pos": [
+      -0.025,
+      1.085,
+      -0.3175
+     ],
+     "size": [
+      0.25,
+      0.01,
+      0.04
+     ],
+     "color": [
+      0.02,
+      0.03,
+      0.04
+     ]
+    },
+    {
+     "name": "door",
+     "pos": [
+      0.0,
+      0.52,
+      0.34
+     ],
+     "size": [
+      0.44,
+      0.4,
+      0.015
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "door_handle",
+     "pos": [
+      0.0,
+      0.675,
+      0.355
+     ],
+     "size": [
+      0.2,
+      0.03,
+      0.015
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    {
+     "name": "kick",
+     "pos": [
+      0.0,
+      0.11,
+      0.335
+     ],
+     "size": [
+      0.6,
+      0.1,
+      0.005
+     ],
+     "color": [
+      0.45,
+      0.45,
+      0.44
+     ]
+    }
+   ]
+  },
+  "water_heater": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] gas water heater 0.56 dia x 1.70 m (flue), basement / garage / utility closet",
+   "parts": [
+    {
+     "name": "tank_c",
+     "pos": [
+      0.0,
+      0.755,
+      -0.025
+     ],
+     "size": [
+      0.33,
+      1.39,
+      0.56
+     ],
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    },
+    {
+     "name": "tank_L1",
+     "pos": [
+      -0.203,
+      0.755,
+      -0.025
+     ],
+     "size": [
+      0.076,
+      1.39,
+      0.482
+     ],
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    },
+    {
+     "name": "tank_L2",
+     "pos": [
+      -0.2605,
+      0.755,
+      -0.025
+     ],
+     "size": [
+      0.039,
+      1.39,
+      0.33
+     ],
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    },
+    {
+     "name": "tank_R1",
+     "pos": [
+      0.203,
+      0.755,
+      -0.025
+     ],
+     "size": [
+      0.076,
+      1.39,
+      0.482
+     ],
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    },
+    {
+     "name": "tank_R2",
+     "pos": [
+      0.2605,
+      0.755,
+      -0.025
+     ],
+     "size": [
+      0.039,
+      1.39,
+      0.33
+     ],
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    },
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.03,
+      -0.025
+     ],
+     "size": [
+      0.4,
+      0.06,
+      0.4
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "top_cap",
+     "pos": [
+      0.0,
+      1.475,
+      -0.025
+     ],
+     "size": [
+      0.4,
+      0.05,
+      0.4
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    {
+     "name": "flue",
+     "pos": [
+      0.0,
+      1.6,
+      -0.025
+     ],
+     "size": [
+      0.1,
+      0.2,
+      0.1
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "pipe_L",
+     "pos": [
+      -0.115,
+      1.56,
+      0.04
+     ],
+     "size": [
+      0.03,
+      0.12,
+      0.03
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "pipe_R",
+     "pos": [
+      0.115,
+      1.56,
+      0.04
+     ],
+     "size": [
+      0.03,
+      0.12,
+      0.03
+     ],
+     "color": [
+      0.55,
+      0.36,
+      0.09
+     ]
+    },
+    {
+     "name": "control",
+     "pos": [
+      0.0,
+      0.28,
+      0.28
+     ],
+     "size": [
+      0.16,
+      0.16,
+      0.05
+     ],
+     "color": [
+      0.5,
+      0.03,
+      0.02
+     ]
+    }
+   ]
+  },
+  "toilet": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] toilet 0.38 x 0.69 x 0.78 m (back to the wall at z -0.35); loot on the tank lid",
+   "furniture": {
+    "label": "Toilet",
+    "category": "bath",
+    "surfaces": [
+     [
+      "tank_lid",
+      "table",
+      "tank_lid"
+     ]
+    ]
+   },
+   "surfaces": "data/props/furniture.json#toilet",
+   "parts": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.15,
+      0.06
+     ],
+     "size": [
+      0.24,
+      0.3,
+      0.3
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "bowl",
+     "pos": [
+      0.0,
+      0.34,
+      0.115
+     ],
+     "size": [
+      0.36,
+      0.08,
+      0.45
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "seat",
+     "pos": [
+      0.0,
+      0.3925,
+      0.135
+     ],
+     "size": [
+      0.36,
+      0.025,
+      0.41
+     ],
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    },
+    {
+     "name": "tank",
+     "pos": [
+      0.0,
+      0.57,
+      -0.25
+     ],
+     "size": [
+      0.38,
+      0.38,
+      0.18
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "tank_lid",
+     "pos": [
+      0.0,
+      0.77,
+      -0.245
+     ],
+     "size": [
+      0.38,
+      0.02,
+      0.19
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "flush",
+     "pos": [
+      -0.145,
+      0.675,
+      -0.15
+     ],
+     "size": [
+      0.05,
+      0.03,
+      0.02
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "hinge",
+     "pos": [
+      0.0,
+      0.405,
+      -0.135
+     ],
+     "size": [
+      0.2,
+      0.05,
+      0.05
+     ],
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    }
+   ]
+  },
+  "bath_vanity": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] bathroom vanity 0.78 x 0.50 x 0.86 m with basin (+ faucet 1.0 m); loot on the top beside the basin",
+   "furniture": {
+    "label": "Bathroom vanity",
+    "category": "bath",
+    "surfaces": [
+     [
+      "left",
+      "table",
+      "top_L"
+     ],
+     [
+      "right",
+      "table",
+      "top_R"
+     ]
+    ]
+   },
+   "surfaces": "data/props/furniture.json#bath_vanity",
+   "parts": [
+    {
+     "name": "carcass",
+     "pos": [
+      0.0,
+      0.42,
+      -0.01
+     ],
+     "size": [
+      0.76,
+      0.64,
+      0.46
+     ],
+     "color": [
+      0.22,
+      0.11,
+      0.045
+     ]
+    },
+    {
+     "name": "apron_L",
+     "pos": [
+      -0.29,
+      0.78,
+      -0.01
+     ],
+     "size": [
+      0.18,
+      0.08,
+      0.46
+     ],
+     "color": [
+      0.22,
+      0.11,
+      0.045
+     ]
+    },
+    {
+     "name": "apron_R",
+     "pos": [
+      0.29,
+      0.78,
+      -0.01
+     ],
+     "size": [
+      0.18,
+      0.08,
+      0.46
+     ],
+     "color": [
+      0.22,
+      0.11,
+      0.045
+     ]
+    },
+    {
+     "name": "apron_F",
+     "pos": [
+      0.0,
+      0.78,
+      0.185
+     ],
+     "size": [
+      0.4,
+      0.08,
+      0.07
+     ],
+     "color": [
+      0.22,
+      0.11,
+      0.045
+     ]
+    },
+    {
+     "name": "apron_B",
+     "pos": [
+      0.0,
+      0.78,
+      -0.18
+     ],
+     "size": [
+      0.4,
+      0.08,
+      0.12
+     ],
+     "color": [
+      0.22,
+      0.11,
+      0.045
+     ]
+    },
+    {
+     "name": "toe",
+     "pos": [
+      0.0,
+      0.05,
+      -0.025
+     ],
+     "size": [
+      0.72,
+      0.1,
+      0.41
+     ],
+     "color": [
+      0.12,
+      0.06,
+      0.025
+     ]
+    },
+    {
+     "name": "door_L",
+     "pos": [
+      -0.1875,
+      0.46,
+      0.2275
+     ],
+     "size": [
+      0.365,
+      0.68,
+      0.015
+     ],
+     "color": [
+      0.42,
+      0.27,
+      0.12
+     ]
+    },
+    {
+     "name": "door_R",
+     "pos": [
+      0.1875,
+      0.46,
+      0.2275
+     ],
+     "size": [
+      0.365,
+      0.68,
+      0.015
+     ],
+     "color": [
+      0.42,
+      0.27,
+      0.12
+     ]
+    },
+    {
+     "name": "top_L",
+     "pos": [
+      -0.295,
+      0.84,
+      0.0
+     ],
+     "size": [
+      0.19,
+      0.04,
+      0.5
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "top_R",
+     "pos": [
+      0.295,
+      0.84,
+      0.0
+     ],
+     "size": [
+      0.19,
+      0.04,
+      0.5
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "top_F",
+     "pos": [
+      0.0,
+      0.84,
+      0.2
+     ],
+     "size": [
+      0.4,
+      0.04,
+      0.1
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "top_B",
+     "pos": [
+      0.0,
+      0.84,
+      -0.185
+     ],
+     "size": [
+      0.4,
+      0.04,
+      0.13
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "basin",
+     "pos": [
+      0.0,
+      0.745,
+      0.015
+     ],
+     "size": [
+      0.4,
+      0.01,
+      0.27
+     ],
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    },
+    {
+     "name": "basin_wall_L",
+     "pos": [
+      -0.195,
+      0.785,
+      0.015
+     ],
+     "size": [
+      0.01,
+      0.07,
+      0.27
+     ],
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    },
+    {
+     "name": "basin_wall_R",
+     "pos": [
+      0.195,
+      0.785,
+      0.015
+     ],
+     "size": [
+      0.01,
+      0.07,
+      0.27
+     ],
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    },
+    {
+     "name": "basin_wall_F",
+     "pos": [
+      0.0,
+      0.785,
+      0.145
+     ],
+     "size": [
+      0.38,
+      0.07,
+      0.01
+     ],
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    },
+    {
+     "name": "basin_wall_B",
+     "pos": [
+      0.0,
+      0.785,
+      -0.115
+     ],
+     "size": [
+      0.38,
+      0.07,
+      0.01
+     ],
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    },
+    {
+     "name": "faucet",
+     "pos": [
+      0.0,
+      0.93,
+      -0.2
+     ],
+     "size": [
+      0.04,
+      0.14,
+      0.04
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "spout",
+     "pos": [
+      0.0,
+      0.98,
+      -0.14
+     ],
+     "size": [
+      0.04,
+      0.04,
+      0.08
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    }
+   ]
+  },
+  "bathtub": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] bathtub 0.76 x 1.52 x 0.55 m (long axis z, taps at -z); loot in the tub",
+   "furniture": {
+    "label": "Bathtub",
+    "category": "bath",
+    "surfaces": [
+     [
+      "tub_floor",
+      "floor",
+      "floor"
+     ]
+    ]
+   },
+   "surfaces": "data/props/furniture.json#bathtub",
+   "parts": [
+    {
+     "name": "floor",
+     "pos": [
+      0.0,
+      0.06,
+      0.0
+     ],
+     "size": [
+      0.64,
+      0.12,
+      1.4
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "wall_L",
+     "pos": [
+      -0.35,
+      0.275,
+      0.0
+     ],
+     "size": [
+      0.06,
+      0.55,
+      1.52
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "wall_R",
+     "pos": [
+      0.35,
+      0.275,
+      0.0
+     ],
+     "size": [
+      0.06,
+      0.55,
+      1.52
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "wall_F",
+     "pos": [
+      0.0,
+      0.275,
+      0.73
+     ],
+     "size": [
+      0.64,
+      0.55,
+      0.06
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "wall_B",
+     "pos": [
+      0.0,
+      0.275,
+      -0.73
+     ],
+     "size": [
+      0.64,
+      0.55,
+      0.06
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "spout",
+     "pos": [
+      0.0,
+      0.47,
+      -0.66
+     ],
+     "size": [
+      0.04,
+      0.04,
+      0.08
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    }
+   ]
+  },
+  "flat_tv": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] flat TV 1.10 x 0.18 x 0.70 m (50 in) on its foot: sits on a tv_console / dresser / table surface",
+   "sits_on": "table",
+   "parts": [
+    {
+     "name": "screen_back",
+     "pos": [
+      0.0,
+      0.39,
+      0.01
+     ],
+     "size": [
+      1.1,
+      0.62,
+      0.04
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "screen",
+     "pos": [
+      0.0,
+      0.39,
+      0.033
+     ],
+     "size": [
+      1.06,
+      0.58,
+      0.006
+     ],
+     "color": [
+      0.02,
+      0.03,
+      0.04
+     ]
+    },
+    {
+     "name": "neck",
+     "pos": [
+      0.0,
+      0.05,
+      -0.01
+     ],
+     "size": [
+      0.08,
+      0.06,
+      0.04
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "foot",
+     "pos": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "size": [
+      0.36,
+      0.02,
+      0.18
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    }
+   ]
+  },
+  "crt_tv": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] old CRT TV 0.60 x 0.475 x 0.75 m (antenna) for the cottage / barn office: sits on a table surface",
+   "sits_on": "table",
+   "parts": [
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.225,
+      -0.0175
+     ],
+     "size": [
+      0.6,
+      0.45,
+      0.45
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "bezel",
+     "pos": [
+      0.0,
+      0.23,
+      0.2175
+     ],
+     "size": [
+      0.58,
+      0.42,
+      0.02
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    {
+     "name": "tube",
+     "pos": [
+      -0.04,
+      0.23,
+      0.23
+     ],
+     "size": [
+      0.36,
+      0.3,
+      0.005
+     ],
+     "color": [
+      0.02,
+      0.03,
+      0.04
+     ]
+    },
+    {
+     "name": "knob_0",
+     "pos": [
+      0.21,
+      0.33,
+      0.235
+     ],
+     "size": [
+      0.06,
+      0.06,
+      0.015
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "knob_1",
+     "pos": [
+      0.21,
+      0.21,
+      0.235
+     ],
+     "size": [
+      0.06,
+      0.06,
+      0.015
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "antenna",
+     "pos": [
+      0.0,
+      0.6,
+      -0.0325
+     ],
+     "size": [
+      0.02,
+      0.3,
+      0.02
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    }
+   ]
+  },
+  "cash_register": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] cash register 0.40 x 0.41 x 0.33 m: sits on a counter surface (store_counter already has one built in)",
+   "sits_on": "counter",
+   "parts": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.05,
+      -0.005
+     ],
+     "size": [
+      0.4,
+      0.1,
+      0.4
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "drawer",
+     "pos": [
+      0.0,
+      0.045,
+      0.2
+     ],
+     "size": [
+      0.36,
+      0.07,
+      0.01
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    },
+    {
+     "name": "keys",
+     "pos": [
+      0.0,
+      0.12,
+      0.075
+     ],
+     "size": [
+      0.36,
+      0.04,
+      0.2
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "key_row",
+     "pos": [
+      0.0,
+      0.1425,
+      0.08
+     ],
+     "size": [
+      0.3,
+      0.005,
+      0.13
+     ],
+     "color": [
+      0.45,
+      0.45,
+      0.44
+     ]
+    },
+    {
+     "name": "tower",
+     "pos": [
+      0.0,
+      0.17,
+      -0.115
+     ],
+     "size": [
+      0.3,
+      0.14,
+      0.18
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "display",
+     "pos": [
+      0.0,
+      0.285,
+      -0.145
+     ],
+     "size": [
+      0.24,
+      0.09,
+      0.04
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "display_face",
+     "pos": [
+      0.0,
+      0.285,
+      -0.1225
+     ],
+     "size": [
+      0.2,
+      0.07,
+      0.005
+     ],
+     "color": [
+      0.06,
+      0.32,
+      0.06
+     ]
+    },
+    {
+     "name": "receipt",
+     "pos": [
+      0.1,
+      0.25,
+      -0.055
+     ],
+     "size": [
+      0.08,
+      0.02,
+      0.06
+     ],
+     "color": [
+      0.78,
+      0.77,
+      0.72
+     ]
+    }
+   ]
+  },
+  "coffee_machine": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] gas-station coffee brewer 0.60 x 0.40 x 0.55 m, 3 pots (decaf lid orange): sits on a counter surface",
+   "sits_on": "counter",
+   "parts": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.02,
+      0.0
+     ],
+     "size": [
+      0.6,
+      0.04,
+      0.4
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "tower",
+     "pos": [
+      0.0,
+      0.295,
+      -0.13
+     ],
+     "size": [
+      0.6,
+      0.51,
+      0.14
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "hood",
+     "pos": [
+      0.0,
+      0.485,
+      0.045
+     ],
+     "size": [
+      0.6,
+      0.13,
+      0.21
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "brand",
+     "pos": [
+      0.0,
+      0.49,
+      0.1525
+     ],
+     "size": [
+      0.4,
+      0.06,
+      0.005
+     ],
+     "color": [
+      0.5,
+      0.03,
+      0.02
+     ]
+    },
+    {
+     "name": "pot_0",
+     "pos": [
+      -0.18,
+      0.12,
+      0.04
+     ],
+     "size": [
+      0.12,
+      0.16,
+      0.12
+     ],
+     "color": [
+      0.1,
+      0.16,
+      0.2
+     ]
+    },
+    {
+     "name": "pot_lid_0",
+     "pos": [
+      -0.18,
+      0.22,
+      0.04
+     ],
+     "size": [
+      0.1,
+      0.04,
+      0.1
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "pot_handle_0",
+     "pos": [
+      -0.18,
+      0.13,
+      0.115
+     ],
+     "size": [
+      0.024,
+      0.1,
+      0.03
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "pot_1",
+     "pos": [
+      0.0,
+      0.12,
+      0.04
+     ],
+     "size": [
+      0.12,
+      0.16,
+      0.12
+     ],
+     "color": [
+      0.1,
+      0.16,
+      0.2
+     ]
+    },
+    {
+     "name": "pot_lid_1",
+     "pos": [
+      0.0,
+      0.22,
+      0.04
+     ],
+     "size": [
+      0.1,
+      0.04,
+      0.1
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "pot_handle_1",
+     "pos": [
+      0.0,
+      0.13,
+      0.115
+     ],
+     "size": [
+      0.024,
+      0.1,
+      0.03
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "pot_2",
+     "pos": [
+      0.18,
+      0.12,
+      0.04
+     ],
+     "size": [
+      0.12,
+      0.16,
+      0.12
+     ],
+     "color": [
+      0.1,
+      0.16,
+      0.2
+     ]
+    },
+    {
+     "name": "pot_lid_2",
+     "pos": [
+      0.18,
+      0.22,
+      0.04
+     ],
+     "size": [
+      0.1,
+      0.04,
+      0.1
+     ],
+     "color": [
+      0.7,
+      0.25,
+      0.03
+     ]
+    },
+    {
+     "name": "pot_handle_2",
+     "pos": [
+      0.18,
+      0.13,
+      0.115
+     ],
+     "size": [
+      0.024,
+      0.1,
+      0.03
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    }
+   ]
+  },
+  "hotdog_roller": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] hot-dog roller grill 0.54 x 0.40 x 0.31 m with sneeze guard: sits on a counter surface",
+   "sits_on": "counter",
+   "parts": [
+    {
+     "name": "base",
+     "pos": [
+      0.0,
+      0.06,
+      0.0
+     ],
+     "size": [
+      0.54,
+      0.12,
+      0.4
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "rollers",
+     "pos": [
+      0.0,
+      0.135,
+      0.0
+     ],
+     "size": [
+      0.48,
+      0.03,
+      0.32
+     ],
+     "color": [
+      0.32,
+      0.33,
+      0.34
+     ]
+    },
+    {
+     "name": "dog_0",
+     "pos": [
+      0.0,
+      0.1625,
+      -0.1175
+     ],
+     "size": [
+      0.4,
+      0.025,
+      0.025
+     ],
+     "color": [
+      0.45,
+      0.17,
+      0.07
+     ]
+    },
+    {
+     "name": "dog_1",
+     "pos": [
+      0.0,
+      0.1625,
+      -0.0575
+     ],
+     "size": [
+      0.4,
+      0.025,
+      0.025
+     ],
+     "color": [
+      0.45,
+      0.17,
+      0.07
+     ]
+    },
+    {
+     "name": "dog_2",
+     "pos": [
+      0.0,
+      0.1625,
+      0.0025
+     ],
+     "size": [
+      0.4,
+      0.025,
+      0.025
+     ],
+     "color": [
+      0.45,
+      0.17,
+      0.07
+     ]
+    },
+    {
+     "name": "dog_3",
+     "pos": [
+      0.0,
+      0.1625,
+      0.0625
+     ],
+     "size": [
+      0.4,
+      0.025,
+      0.025
+     ],
+     "color": [
+      0.45,
+      0.17,
+      0.07
+     ]
+    },
+    {
+     "name": "dog_4",
+     "pos": [
+      0.0,
+      0.1625,
+      0.1225
+     ],
+     "size": [
+      0.4,
+      0.025,
+      0.025
+     ],
+     "color": [
+      0.45,
+      0.17,
+      0.07
+     ]
+    },
+    {
+     "name": "sneeze_guard",
+     "pos": [
+      0.0,
+      0.21,
+      0.195
+     ],
+     "size": [
+      0.54,
+      0.18,
+      0.01
+     ],
+     "color": [
+      0.1,
+      0.16,
+      0.2
+     ]
+    },
+    {
+     "name": "guard_top",
+     "pos": [
+      0.0,
+      0.305,
+      0.0
+     ],
+     "size": [
+      0.54,
+      0.01,
+      0.4
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "post_L",
+     "pos": [
+      -0.265,
+      0.21,
+      -0.195
+     ],
+     "size": [
+      0.01,
+      0.18,
+      0.01
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "post_R",
+     "pos": [
+      0.265,
+      0.21,
+      -0.195
+     ],
+     "size": [
+      0.01,
+      0.18,
+      0.01
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    }
+   ]
+  },
+  "vending_machine": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] snack / drink vending machine 0.90 x 0.84 x 1.83 m, red (gas-station ref), dark glass (no light)",
+   "parts": [
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.915,
+      -0.012
+     ],
+     "size": [
+      0.9,
+      1.83,
+      0.82
+     ],
+     "color": [
+      0.5,
+      0.03,
+      0.02
+     ]
+    },
+    {
+     "name": "glass",
+     "pos": [
+      -0.125,
+      1.135,
+      0.408
+     ],
+     "size": [
+      0.55,
+      1.17,
+      0.02
+     ],
+     "color": [
+      0.1,
+      0.16,
+      0.2
+     ]
+    },
+    {
+     "name": "panel",
+     "pos": [
+      0.3,
+      1.135,
+      0.403
+     ],
+     "size": [
+      0.2,
+      1.17,
+      0.01
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "slot",
+     "pos": [
+      0.3,
+      1.375,
+      0.4105
+     ],
+     "size": [
+      0.1,
+      0.15,
+      0.005
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "buttons",
+     "pos": [
+      0.3,
+      1.125,
+      0.4105
+     ],
+     "size": [
+      0.1,
+      0.25,
+      0.005
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "tray",
+     "pos": [
+      -0.125,
+      0.25,
+      0.408
+     ],
+     "size": [
+      0.45,
+      0.2,
+      0.02
+     ],
+     "color": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    {
+     "name": "logo",
+     "pos": [
+      0.0,
+      1.77,
+      0.403
+     ],
+     "size": [
+      0.8,
+      0.06,
+      0.01
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "row_0",
+     "pos": [
+      -0.125,
+      0.74,
+      0.42
+     ],
+     "size": [
+      0.49,
+      0.12,
+      0.004
+     ],
+     "color": [
+      0.8,
+      0.62,
+      0.06
+     ]
+    },
+    {
+     "name": "row_1",
+     "pos": [
+      -0.125,
+      1.01,
+      0.42
+     ],
+     "size": [
+      0.49,
+      0.12,
+      0.004
+     ],
+     "color": [
+      0.25,
+      0.45,
+      0.7
+     ]
+    },
+    {
+     "name": "row_2",
+     "pos": [
+      -0.125,
+      1.28,
+      0.42
+     ],
+     "size": [
+      0.49,
+      0.12,
+      0.004
+     ],
+     "color": [
+      0.25,
+      0.55,
+      0.12
+     ]
+    },
+    {
+     "name": "row_3",
+     "pos": [
+      -0.125,
+      1.55,
+      0.42
+     ],
+     "size": [
+      0.49,
+      0.12,
+      0.004
+     ],
+     "color": [
+      0.7,
+      0.25,
+      0.03
+     ]
+    }
+   ]
+  },
+  "ice_merchandiser": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] gas-station ICE merchandiser 1.30 x 0.82 x 1.25 m (blue ICE panels); loot on top or inside (bags of ice, inside:true)",
+   "furniture": {
+    "label": "Ice merchandiser (gas station)",
+    "category": "appliance",
+    "surfaces": [
+     [
+      "top",
+      "counter",
+      "top"
+     ]
+    ],
+    "inside": [
+     {
+      "id": "inside",
+      "type": "shelf",
+      "height_m": 0.2,
+      "extent": [
+       1.2,
+       0.65
+      ],
+      "offset": [
+       0.0,
+       -0.03
+      ],
+      "clear_above_m": 0.85,
+      "reachable": true,
+      "inside": true
+     }
+    ]
+   },
+   "surfaces": "data/props/furniture.json#ice_merchandiser",
+   "parts": [
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.64,
+      -0.02
+     ],
+     "size": [
+      1.3,
+      1.12,
+      0.78
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "kick",
+     "pos": [
+      0.0,
+      0.04,
+      -0.02
+     ],
+     "size": [
+      1.24,
+      0.08,
+      0.72
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "top",
+     "pos": [
+      0.0,
+      1.225,
+      -0.01
+     ],
+     "size": [
+      1.3,
+      0.05,
+      0.8
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "door_L",
+     "pos": [
+      -0.315,
+      0.635,
+      0.38
+     ],
+     "size": [
+      0.61,
+      1.03,
+      0.02
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "door_R",
+     "pos": [
+      0.315,
+      0.635,
+      0.38
+     ],
+     "size": [
+      0.61,
+      1.03,
+      0.02
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "ice_L",
+     "pos": [
+      -0.315,
+      0.675,
+      0.3925
+     ],
+     "size": [
+      0.37,
+      0.25,
+      0.005
+     ],
+     "color": [
+      0.03,
+      0.12,
+      0.45
+     ]
+    },
+    {
+     "name": "ice_R",
+     "pos": [
+      0.315,
+      0.675,
+      0.3925
+     ],
+     "size": [
+      0.37,
+      0.25,
+      0.005
+     ],
+     "color": [
+      0.03,
+      0.12,
+      0.45
+     ]
+    },
+    {
+     "name": "handle_L",
+     "pos": [
+      -0.065,
+      0.975,
+      0.4
+     ],
+     "size": [
+      0.03,
+      0.15,
+      0.02
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    },
+    {
+     "name": "handle_R",
+     "pos": [
+      0.065,
+      0.975,
+      0.4
+     ],
+     "size": [
+      0.03,
+      0.15,
+      0.02
+     ],
+     "color": [
+      0.55,
+      0.56,
+      0.58
+     ]
+    }
+   ]
+  },
+  "chest_freezer": {
+   "collide": "bbox",
+   "bullets": "bbox",
+   "kind": "appliance",
+   "note": "[3.1] chest freezer 1.11 x 0.73 x 0.86 m (garage / shop back room); loot on the lid or inside",
+   "furniture": {
+    "label": "Chest freezer",
+    "category": "appliance",
+    "surfaces": [
+     [
+      "lid",
+      "table",
+      "lid"
+     ]
+    ],
+    "inside": [
+     {
+      "id": "inside",
+      "type": "floor",
+      "height_m": 0.12,
+      "extent": [
+       1.0,
+       0.6
+      ],
+      "offset": [
+       0.0,
+       -0.01
+      ],
+      "clear_above_m": 0.6,
+      "reachable": true,
+      "inside": true
+     }
+    ]
+   },
+   "surfaces": "data/props/furniture.json#chest_freezer",
+   "parts": [
+    {
+     "name": "body",
+     "pos": [
+      0.0,
+      0.43,
+      -0.01
+     ],
+     "size": [
+      1.1,
+      0.78,
+      0.7
+     ],
+     "color": [
+      0.75,
+      0.75,
+      0.72
+     ]
+    },
+    {
+     "name": "feet",
+     "pos": [
+      0.0,
+      0.02,
+      -0.01
+     ],
+     "size": [
+      1.04,
+      0.04,
+      0.64
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.105
+     ]
+    },
+    {
+     "name": "lid",
+     "pos": [
+      0.0,
+      0.84,
+      -0.01
+     ],
+     "size": [
+      1.11,
+      0.04,
+      0.71
+     ],
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    },
+    {
+     "name": "handle",
+     "pos": [
+      0.0,
+      0.78,
+      0.3525
+     ],
+     "size": [
+      0.24,
+      0.04,
+      0.025
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    }
+   ]
+  }
+ }
+}

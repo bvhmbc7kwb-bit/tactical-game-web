@@ -1,6 +1,6 @@
 {
  "schema": "tactical-game voxel model specs",
- "spec_version": 3.5,
+ "spec_version": 3.6,
  "date": "2026-11-28",
  "conventions": {
   "units": "meters",
@@ -13585,6 +13585,285 @@
      "note": "top centre: pickup prompt anchor / hand target"
     }
    ]
+  },
+  "Voxel_Silencer_Pistol": {
+   "origin": "center of the mount's back face (x = 0)",
+   "facing": "+X",
+   "version": 1.0,
+   "v1_notes": "[3.1] pistol suppressor: 36 mm can (39 mm baffle rings), 160 mm long, flush mount on Voxel_Pistol.muzzle_tip. Top = bore + 20.5 mm = 2.0 mm under the pistol sight line (bore + 22.5 mm), so the front post and notch stay clear in ADS (the rifle can is 59 mm and blocked them). Used through attachments.json silencer.model_by_gun.pistol.",
+   "parts": [
+    {
+     "name": "mount_base",
+     "pos": [
+      0.0175,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.035,
+      0.036,
+      0.036
+     ],
+     "color": [
+      0.22,
+      0.22,
+      0.22
+     ],
+     "node": "body"
+    },
+    {
+     "name": "body",
+     "pos": [
+      0.08,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.09,
+      0.036,
+      0.036
+     ],
+     "color": [
+      0.22,
+      0.22,
+      0.22
+     ],
+     "node": "body"
+    },
+    {
+     "name": "tip",
+     "pos": [
+      0.14,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.03,
+      0.03,
+      0.03
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "node": "body"
+    },
+    {
+     "name": "baffle_ring_1",
+     "pos": [
+      0.05,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.005,
+      0.039,
+      0.039
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "node": "body",
+     "on": "body"
+    },
+    {
+     "name": "baffle_ring_2",
+     "pos": [
+      0.07,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.005,
+      0.039,
+      0.039
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "node": "body",
+     "on": "body"
+    },
+    {
+     "name": "baffle_ring_3",
+     "pos": [
+      0.09,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.005,
+      0.039,
+      0.039
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "node": "body",
+     "on": "body"
+    },
+    {
+     "name": "baffle_ring_4",
+     "pos": [
+      0.11,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.005,
+      0.039,
+      0.039
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "node": "body",
+     "on": "body"
+    },
+    {
+     "name": "wrench_flat_top",
+     "pos": [
+      0.017,
+      0.01875,
+      0.0
+     ],
+     "size": [
+      0.022,
+      0.0015,
+      0.022
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "node": "body",
+     "on": "mount_base"
+    },
+    {
+     "name": "wrench_flat_bottom",
+     "pos": [
+      0.017,
+      -0.01875,
+      0.0
+     ],
+     "size": [
+      0.022,
+      0.0015,
+      0.022
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "node": "body",
+     "on": "mount_base"
+    },
+    {
+     "name": "index_mark",
+     "pos": [
+      0.016,
+      0.019,
+      0.0
+     ],
+     "size": [
+      0.008,
+      0.003,
+      0.005
+     ],
+     "color": [
+      0.85,
+      0.85,
+      0.8
+     ],
+     "node": "body",
+     "on": "mount_base",
+     "also": [
+      "wrench_flat_top"
+     ]
+    },
+    {
+     "name": "end_cap_ring",
+     "pos": [
+      0.132,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.008,
+      0.033,
+      0.033
+     ],
+     "color": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "node": "body",
+     "on": "tip",
+     "also": [
+      "body"
+     ]
+    },
+    {
+     "name": "bore",
+     "pos": [
+      0.15325,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.0045,
+      0.01,
+      0.01
+     ],
+     "color": [
+      0.07,
+      0.07,
+      0.08
+     ],
+     "node": "body",
+     "on": "tip"
+    }
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {
+     "name": "mount",
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "forward": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "note": "attaches to Voxel_Pistol.muzzle_tip"
+    }
+   ],
+   "attach": {
+    "parent": "Voxel_Pistol",
+    "parent_socket": "muzzle_tip",
+    "child_socket": "mount",
+    "rotation": "identity"
+   }
   }
  },
  "poses": {
@@ -13755,5 +14034,6 @@
  "v32_notes": "v3.2 (web-2.6) adds Voxel_Pistol; every v3.1 model is unchanged.",
  "v33_notes": "web-2.7: no coplanar overlapping faces between parts of any weapon or attachment model, alone or mounted (tools/verify_models.py now fails the deploy on any). Fixed: 2x scope rear housing (eyepiece / ring / lens), suppressor end cap + index mark, rifle buttpad/stock, charging handle, magwell flare, trigger guard. Sizes, sockets and attach points unchanged.",
  "v34_notes": "v3.4 (web-2.8) adds Voxel_Sniper, Voxel_Shotgun, Voxel_Compensator, Voxel_RedDot, Voxel_DrumMag, Voxel_Flashlight and the slot sockets AR_Voxel_Rifle.mag_well / rail_side and Voxel_Pistol.mag_well; every older part is unchanged.",
- "v35_notes": "[3.0] v3.5 adds item models (every older part unchanged): Voxel_Crowbar + Voxel_Knife (melee, FAB-3) and the poses hold_melee / melee_viewmodel; Voxel_Ammo_9mm / _556 / _308 / _12g (ammo pickups, FAB-2). Voxel_Backpack (FAB-4) + socket Operator_Base.backpack; Voxel_Medkit / _FoodCan / _WaterBottle (3.2 loot) + Voxel_Loot_Bag (ground drop). Per-model `item` blocks document the item id, kind, hands / rest socket and size."
+ "v35_notes": "[3.0] v3.5 adds item models (every older part unchanged): Voxel_Crowbar + Voxel_Knife (melee, FAB-3) and the poses hold_melee / melee_viewmodel; Voxel_Ammo_9mm / _556 / _308 / _12g (ammo pickups, FAB-2). Voxel_Backpack (FAB-4) + socket Operator_Base.backpack; Voxel_Medkit / _FoodCan / _WaterBottle (3.2 loot) + Voxel_Loot_Bag (ground drop). Per-model `item` blocks document the item id, kind, hands / rest socket and size.",
+ "v36_notes": "[3.1] Voxel_Silencer_Pistol (ADS-safe 36 mm pistol can, used via attachments.json silencer.model_by_gun.pistol) + sight-picture check in tools/verify_models.py."
 }

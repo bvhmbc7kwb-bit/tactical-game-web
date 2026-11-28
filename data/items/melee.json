@@ -1,16 +1,16 @@
 {
   "format": "siege-melee",
-  "version": "3.0",
+  "version": "3.1",
   "note": "[3.0] Melee weapons. Quiet by design: noise radii are 3.0 additions measured against the 2.9 noise data (see `noise_source`). Zombies (data/zombies.json) have 100 health and take x3 on the head (head_mult), so `damage` x hits is meant to be read against that. One melee slot (not a backpack slot). The player starts with the knife; a found weapon replaces it (the old one is dropped on the ground). Costs come out of data/player/stamina.json.",
   "slot": "melee",
   "start": "knife",
   "weapons": [
     { "id": "knife", "label": "Combat knife", "model": "Voxel_Knife", "sound": "knife", "found_in_loot": false,
       "damage": 34, "head_mult": 3.0, "backstab_mult": 3.0, "range_m": 1.5, "arc_deg": 70, "interval_s": 0.5, "windup_s": 0.12,
-      "stamina_cost": 8, "noise_radius_m": 3, "noise_radius_miss_m": 1.5, "move_speed_mult": 1.0, "rumble": { "strength": 0.2, "ms": 40 } },
+      "stamina_cost": 10, "noise_radius_m": 3, "noise_radius_miss_m": 1.5, "move_speed_mult": 1.0, "rumble": { "strength": 0.2, "ms": 40 } },
     { "id": "crowbar", "label": "Crowbar", "model": "Voxel_Crowbar", "sound": "crowbar", "found_in_loot": true,
       "damage": 60, "head_mult": 3.0, "backstab_mult": 1.5, "range_m": 1.9, "arc_deg": 90, "interval_s": 0.9, "windup_s": 0.3,
-      "stamina_cost": 14, "noise_radius_m": 8, "noise_radius_miss_m": 4, "move_speed_mult": 0.95, "rumble": { "strength": 0.4, "ms": 70 } }
+      "stamina_cost": 20, "noise_radius_m": 8, "noise_radius_miss_m": 4, "move_speed_mult": 0.95, "rumble": { "strength": 0.4, "ms": 70 } }
   ],
   "backstab": { "angle_deg": 100, "note": "Target facing away from the player within this cone (zombie forward vs player direction). Applies backstab_mult to the body damage; knife body backstab = 102, one hit." },
   "noise_source": "web-prototype/data/noise.json (2.9, authoritative: footsteps and aim; gun shots in data/weapons.json noise.shot_m). Not duplicated here. [3.0] glass_break_m lives in data/noise.json `events` (moved at the merge).",

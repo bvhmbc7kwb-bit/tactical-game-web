@@ -19,7 +19,7 @@ import { Hud } from './hud.js';
 import { loadScavenge, Scavenge } from './scavenge.js'; // [3.0] scavenging flow (data/scavenge.json flags.scavenging)
 import { Minimap } from './minimap.js'; // [3.0] minimap HUD (2D canvas, standalone)
 import { Sfx } from './audio.js';
-import { Settings } from './bindings.js';
+import { Settings, setPaperRange } from './bindings.js';
 import { Menu } from './menu.js';
 import { BUILD, VERSION } from './version.js';
 import { reportError, onError } from './report.js';
@@ -37,6 +37,7 @@ function makeGround() {
   tex.magFilter = THREE.NearestFilter; tex.anisotropy = 4; tex.colorSpace = THREE.SRGBColorSpace;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ map: tex }));
   ground.rotation.x = -Math.PI / 2; ground.name = 'ground';
+  ground.position.y = -0.03; // [3.1] under every floor / slab that sits at y 0 (range hall, lots): no z-fight far away
   return ground;
 }
 
@@ -51,7 +52,10 @@ async function boot() {
     json('data/maps/city.json', 'city'), json('data/props/city_props.json', 'city props'), json('data/zombies.json', 'zombies'), // web-2.8 city: spawn, crates, zombies
     json('data/noise.json', 'noise'), // web-2.9 zombie hearing radii
   ]);
+  setPaperRange(tuning.targets?.paper); // [3.1] paper sliders: tuning.json targets.paper.max_m (50 m hall), not a hardcoded 100
   const settings = new Settings();
+  const KC = tuning.targets?.paper?.carrier; // [3.1] range target carrier (off until tuning names it, i.e. once the 50 m hall is placed)
+  const carrierSpec = KC ? (await json(KC.props_file || 'data/props/range31.json', 'range props')).props?.[KC.prop || 'range_target_carrier'] || null : null;
   const scavData = await loadScavenge(json); // [3.0] always reads data/scavenge.json (the flag); the rest only when it is on
 
   const canvas = $('game');
@@ -104,14 +108,15 @@ async function boot() {
   const hud = new Hud();
   const sfx = new Sfx();
   const input = new Input(tuning, settings);
-  const targets = new Targets(scene, specs, tuning);
+  const targets = new Targets(scene, specs, tuning, { carrier: carrierSpec });
   // web-2.7: ONE shared destruction system for every building; buildings are generic and data-driven (building.js)
   const destruction = new DestructionSystem(scene);
   const buildings = buildingData.map(d => new Building(scene, d, destruction));
   const house = buildings[0]; // the range house (kept for tools/tests and older callers)
   scene.add(roadside.root);
   const world = new WorldSet(buildings, roadside, destruction); // collision, bullets and impacts see every building + roadside + vehicles
-  const vehicles = roadside.vehicleSpawns.map(sp => new Vehicle(scene, sp, tuning.vehicle || {}));
+  world.groundRegions = city.surfaces || []; // [3.1] footstep ground regions (Cartographer: city.json surfaces [{ box: [x0, z0, x1, z1], surface }])
+  const vehicles = roadside.vehicleSpawns.map(sp => new Vehicle(scene, sp, tuning.vehicle || {}, { glassMat: destruction.material(sp.spec.glass?.opacity ?? 0.3) })); // [3.1] shared building-glass material
   world.vehicles.push(...vehicles);
   let truck = vehicles[0] || null; // the vehicle being driven (or last driven); vehicles[] can hold more
   // ---- world lighting (web-2.9 day / night): one clock drives sky, fog, hemisphere, sun / moon, the unlit ground and the
@@ -125,7 +130,7 @@ async function boot() {
   player.world = world;
   // web-2.8 city: spawn on the main street sidewalk, stay inside the city bounds
   player.bounds = city.bounds;
-  const spawn = () => { const s = city.spawn; player.pos.set(...s.pos); player.yaw = s.yaw_deg * Math.PI / 180; player.pitch = 0; player.vel.set(0, 0, 0); player.camY = null; };
+  const spawn = () => { const s = city.spawn; player.fall.safeX = player.fall.safeZ = null; player.fall.ride = null; player.pos.set(...s.pos); player.yaw = s.yaw_deg * Math.PI / 180; player.pitch = 0; player.vel.set(0, 0, 0); player.camY = null; };
   spawn();
   const crates = world.add(new Crates(scene, city, cityProps.props.ammo_crate));
   crates.onLid = (c, open) => sfx.door(open);
@@ -172,6 +177,19 @@ async function boot() {
     else if (c === 'heal') { health.heal(); hud.toast('Health full'); }
   };
   for (const b of buildings) b.onDoor = (d, open) => sfx.door(open);
+  // [3.1] doors (data/doors.json basic): swing away from the player, never shove - the leaf stops at the player or a
+  // zombie (and props, in building.js), bumps, retries retry_s, then holds ajar. Noise: noise.json events door_*_m.
+  { const P = tuning.player || {}, me = { pos: player.pos, get radius() { return P.radius_m ?? 0.25; }, get height() { return player.crouched ? (P.height_crouch_m ?? 1.2) : (P.height_stand_m ?? 1.75); } };
+    const bodies = [], zr = zombieData.radius_m ?? 0.3, zb = [];
+    for (const b of buildings) {
+      b.doorBodies = () => {
+        bodies.length = 0; if (!drivingNow()) bodies.push(me);
+        let k = 0; for (const z of zombies.zombies) if (z.alive && b.near(z.pos.x, z.pos.z, 2)) { const q = zb[k] || (zb[k] = { pos: null, radius: zr, height: 1.8 }); q.pos = z.pos; bodies.push(q); k++; }
+        return bodies;
+      };
+      b.onDoorNoise = (d, kind, pos) => noise.emit(kind, pos, noiseData.events?.[`${kind}_m`] ?? 0);
+      b.onDoorBump = () => sfx.crash?.(0.08);
+    } }
   for (const v of vehicles) v.onImpact = speed => { sfx.crash(Math.min(1, speed / 12)); if (v.driver) input.rumble(Math.min(0.6, speed / 15), 120); }; // thud (+ rumble if vibration is on)
   // ---- doors: X (tap) uses a door you are close to and facing; otherwise it reloads ----
   let usable = null;
@@ -187,7 +205,7 @@ async function boot() {
   // null or a candidate { kind, label, touch, use() }. A new interactable type (e.g. an ammo crate) = one more provider.
   const interactables = [
     (eye, fwd) => { for (const b of buildings) { const d = b.usableDoor(eye, fwd); if (d) { const open = b.isOpen(d);
-      return { kind: 'door', door: d, building: b, label: open ? 'Close' : 'Open', touch: open ? 'CLOSE' : 'OPEN', use: () => b.toggleDoor(d) }; } } return null; },
+      return { kind: 'door', door: d, building: b, label: open ? 'Close' : 'Open', touch: open ? 'CLOSE' : 'OPEN', use: () => b.toggleDoor(d, undefined, player.pos, fwd) }; } } return null; },
     (eye, fwd) => { const c = crates.usable(player.pos, fwd); return c && { kind: 'crate', crate: c, label: c.mode === 'pick' ? 'Open ammo crate' : 'Open loot crate', touch: 'CRATE', use: () => openCrate(c) }; }, // web-2.8
     (eye, fwd) => { for (const v of vehicles) if (v.canEnter(player.pos, fwd)) return { kind: 'vehicle', vehicle: v, truck: v, label: `Enter ${v.label}`, touch: 'ENTER', use: () => enterTruck(v) }; return null; },
   ];
@@ -226,7 +244,7 @@ async function boot() {
   // ---- truck (web-2.7): enter / exit / reset; weapons are put away while driving ----
   const drivingNow = () => !!(truck && truck.driver === player);
   const vLabel = id => input.lastSource === 'keyboard' ? ({ vExit: 'F', vReset: 'hold F', vCamera: 'V', vLights: 'L' }[id]) : input.lastSource === 'touch' ? 'EXIT btn' : settings.label(id);
-  const enterTruck = (v = truck) => {
+  const enterTruck = (v = truck) => { player.fall.ride = null; // [3.1] #30 not riding on top any more
     truck = v; truck.driver = player; truck.camInit = false; truck.lookYaw = 0; truck.lookPitch = 0; truck.lightsOn = dayNight.isNight; // web-2.9: headlights on at night
     input.setMode('vehicle'); input.mouse.fire = input.mouse.aim = false;
     weapon.view.visible = false; hud.setScoped(false); player.thirdPerson = false;
@@ -246,7 +264,7 @@ async function boot() {
     if (!p) { hud.toast('No room to get out here'); return false; }
     releaseHeadlights();
     truck.driver = null; player.driveCam = null; truck.updateLamps(); truck.glass.visible = true; truck.cab.visible = false;
-    player.pos.set(p.x, world.supportAt(p.x, p.z, truck.pos.y + 0.3), p.z); player.vel.set(0, 0, 0); player.fall.vy = 0;
+    player.pos.set(p.x, world.supportAt(p.x, p.z, truck.pos.y + 0.3), p.z); player.vel.set(0, 0, 0); player.fall.vy = 0; player.fall.safeX = player.fall.safeZ = null; player.fall.ride = null; // [3.1] #30 teleport
     player.yaw = truck.yaw + Math.PI; player.pitch = 0;
     input.setMode('foot'); sfx.engine(false); sfx.horn(false); sfx.door(false);
     $('hud').classList.remove('driving');
@@ -378,10 +396,11 @@ async function boot() {
     // web-2.9: clock (paused while the menu is open), noise rings, health (death -> restart)
     if (!menu.isOpen) { if (dayNight.update(dt)) settings.timeHour = Math.round(dayNight.hour * 100) / 100; health.update(dt); } // silent: saved with the next real change
     for (const v of vehicles) v.night = dayNight.night;
+    if (!(Math.abs(roadside.lastNight - dayNight.night) <= 0.005)) { roadside.setNight(dayNight.night); roadside.lastNight = dayNight.night; } // [3.1] light pools + lamp heads
     noise.update(dt);
     player.camera.getWorldPosition(_cam);
     crates.update(dt, _cam);
-    if (!menu.isOpen) zombies.update(dt, { camera: player.camera, playerPos: player.pos, camPos: _cam, vehicles });
+    if (!menu.isOpen) zombies.update(dt, { camera: player.camera, playerPos: player.pos, camPos: _cam, vehicles, night: dayNight.night, flashlight: weapon.lightOn || !!(truck && truck.lightsOn) }); // [3.1] sight_m by light
     for (const b of buildings) b.setDetail(_cam);
   };
   // ---- loop ----
@@ -456,7 +475,8 @@ async function boot() {
     weapon.update(dt, st, player);
     scav?.update(dt, st);
     weapon.updateBeam(player); // web-2.9: the flashlight beam leaves the lens of the fitted flashlight, along the gun
-    noise.emitMovement(dt, player.pos, { speed: Math.hypot(player.vel.x, player.vel.z), sprinting: player.sprinting, crouched: player.crouched, aiming: weapon.aim > 0.5 });
+    if (noise.moveT - dt <= 0) player.surface = world.surfaceAt(player.pos.x, player.pos.z, player.pos.y); // [3.1] footstep surface (only when a step can sound)
+    noise.emitMovement(dt, player.pos, { speed: Math.hypot(player.vel.x, player.vel.z), sprinting: player.sprinting, crouched: player.crouched, aiming: weapon.aim > 0.5, surface: player.surface });
     { const o = weapon.guns[weapon.slots[1 - weapon.slotIdx]]; touch.setLabel('weapon', o ? (o.def.short || o.label).toUpperCase() : '—'); } // the other slot's gun ([3.0] may be empty)
     updateUsable();
     if (player.thirdPerson) { weapon.view.visible = false; hud.setScoped(false); }

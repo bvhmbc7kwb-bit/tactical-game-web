@@ -12,9 +12,9 @@
  "up": "+y",
  "color_space": "linear",
  "placement": {
-  "pos": [0.0, 0.05, 51.0],
+  "pos": [36.0, 0.05, -52.5],
   "yaw_deg": 180,
-  "note": "on the station lot (top 0.05); local +z (front) faces world -z toward the canopy and the road. Outer walls = world x[-5,5] z[47,55] (the web-2.6 store box)."
+  "note": "[3.1] tools/layout31.py: on the station lot (top 0.05); local +z (front) faces world -z toward the canopy and main st."
  },
  "props_file": [
   "data/props/props.json",

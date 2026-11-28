@@ -20,12 +20,15 @@ const _v = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3
 const METAL = { color: [0.05, 0.05, 0.055], count: 3, size: 0.015, speed: 1.6 };
 
 export class Vehicle {
-  constructor(scene, { pl, spec }, tuning = {}) {
+  constructor(scene, { pl, spec }, tuning = {}, opts = {}) {
     this.T = { ...DEF, ...tuning, chase: { ...DEF.chase, ...(tuning.chase || {}) } };
     this.spec = spec; this.id = pl.id; this.label = pl.label || 'truck'; // prompt: "Enter truck"
     this.spawn = { x: pl.pos[0], y: pl.pos[1], z: pl.pos[2], yaw: (pl.yaw_deg || 0) * Math.PI / 180 };
     const boxes = spec.parts.map(partBox), all = bbox(boxes);
     this.hw = Math.max(-all[0], all[3]); this.hl = Math.max(-all[2], all[5]); this.h = all[4];  // half width incl. mirrors
+    // [3.1] #30: what the player can stand on / walk into on top of the truck (roof, hood, bed floor, bed sides, cab
+    // back): the solid exterior parts (not the cab interior, not tiny trim) as local boxes
+    this.standBoxes = spec.parts.filter(p => p.role !== 'cab' && Math.max(...p.size) >= 0.05 && Math.min(p.size[0], p.size[2]) >= 0.02).map(partBox);
     // meshes (web-2.9): body, glass (hidden in the cab view), cab interior (only in the cab view), steering wheel +
     // gauge needles (pivots), lamp groups (head / tail / brake / reverse / marker / dash: unlit, brightness per frame),
     // front wheels (steer pivots). All on the shared voxel / glow programs: no new shader.
@@ -35,7 +38,17 @@ export class Vehicle {
     const body = spec.parts.filter(p => !p.glow && !front(p) && p.role !== 'glass' && p.role !== 'cab' && !piv.test(p.role || ''));
     this.body = new THREE.Mesh(mergeBoxes(body), voxelMaterial()); this.body.name = 'truck_body'; this.root.add(this.body);
     const glass = spec.parts.filter(p => p.role === 'glass');
-    this.glass = new THREE.Mesh(mergeBoxes(glass.length ? glass : [{ pos: [0, 1.5, 0], size: [0.01, 0.01, 0.01], color: [0, 0, 0] }]), voxelMaterial()); this.glass.name = 'truck_glass'; this.root.add(this.glass);
+    const G = spec.glass;
+    if (G?.see_through && opts.glassMat && glass.length) {
+      // [3.1] tinted see-through glass (Fabricator spec.glass): the SHARED building-glass material (DestructionSystem
+      // .material(opacity), Lambert transparent, depthWrite off) on ONE InstancedMesh of a unit cube, one instance per
+      // glass part, instance colour = tint. Same program as the building windows: 0 new programs, 1 draw call. Drawn in
+      // the cab view too (you see out through it).
+      const m = this.glass = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), opts.glassMat, glass.length);
+      const M = new THREE.Matrix4(), q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), c = new THREE.Color().setRGB(...(G.tint || [0.22, 0.27, 0.3]));
+      glass.forEach((p, i) => { m.setMatrixAt(i, M.compose(P.fromArray(p.pos), q, S.fromArray(p.size))); m.setColorAt(i, c); });
+      m.renderOrder = G.render_order ?? 3; m.name = 'truck_glass'; this.glassSeeThrough = G.cab_view === 'draw'; this.root.add(m);
+    } else { this.glass = new THREE.Mesh(mergeBoxes(glass.length ? glass : [{ pos: [0, 1.5, 0], size: [0.01, 0.01, 0.01], color: [0, 0, 0] }]), voxelMaterial()); this.glass.name = 'truck_glass'; this.root.add(this.glass); }
     const cabParts = spec.parts.filter(p => p.role === 'cab' && !p.glow);
     this.cab = new THREE.Group(); this.cab.name = 'truck_cab'; this.root.add(this.cab); this.cab.visible = false;
     if (cabParts.length) this.cab.add(new THREE.Mesh(mergeBoxes(cabParts), voxelMaterial()));
@@ -61,7 +74,7 @@ export class Vehicle {
       m.userData = { ...G }; this.needles[k] = m;
     }
     this.lightsOn = false; this.braking = 0; this.reversing = false; this.night = 0; this.invert = { x: false, y: false };
-    this.beams = this.makeBeams(spec.lamps?.head || []);
+    this.beams = spec.lamps?.beam ? this.makeBeamShells(spec.lamps.head || [], spec.lamps.beam) : this.makeBeams(spec.lamps?.head || []);
     this.wheels = [];
     for (const side of ['FR', 'FL']) {
       const parts = spec.parts.filter(p => p.name.includes(`_${side}`)); if (!parts.length) continue;
@@ -199,8 +212,31 @@ export class Vehicle {
     for (const [x, z] of cands) { const w = this.toWorld(x, 0, z); if (free(w.x, w.z, this.pos.y)) return w; }
     return null;
   }
-  /** On foot: push the player circle out of the truck footprint (when nobody is driving it). */
+  /** world -> local (x, z) */
+  toLocalXZ(x, z) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw), dx = x - this.pos.x, dz = z - this.pos.z; return [dx * c - dz * s, dx * s + dz * c]; }
+  /** [3.1] #30 player support on the truck: highest solid part top under (x, z) that a body at y can step onto (0 = none). */
+  supportAt(x, z, y, up = 0.35) {
+    const [lx, lz] = this.toLocalXZ(x, z); if (Math.abs(lx) > this.hw + 0.05 || Math.abs(lz) > this.hl + 0.05) return 0;
+    let s = 0; const ly = y - this.pos.y;
+    for (const b of this.standBoxes) if (lx >= b[0] && lx <= b[3] && lz >= b[2] && lz <= b[5] && b[4] <= ly + up + 1e-4 && b[4] > s) s = b[4];
+    return s > 0 ? this.pos.y + s : 0;
+  }
+  /** On foot: push the player circle out of the truck footprint (when nobody is driving it). [3.1] #30: a player up ON
+   *  the truck (roof / hood / bed) is only pushed out of the parts that stick up above their feet (the cab back from the
+   *  bed), in the truck's frame - never off the whole footprint. */
   pushOut(pos, radius, height) {
+    if (!this.driver && pos.y >= this.pos.y + 0.6 && pos.y <= this.pos.y + this.h + 0.05) {
+      let [lx, lz] = this.toLocalXZ(pos.x, pos.z); const ly = pos.y - this.pos.y; let moved = false;
+      if (Math.abs(lx) > this.hw + radius || Math.abs(lz) > this.hl + radius) return;
+      for (const b of this.standBoxes) {
+        if (b[4] <= ly + 0.35 || b[1] >= ly + height) continue;
+        const qx = Math.max(b[0], Math.min(lx, b[3])), qz = Math.max(b[2], Math.min(lz, b[5])), ox = lx - qx, oz = lz - qz, d = Math.hypot(ox, oz);
+        if (d >= radius || d < 1e-6) continue;
+        lx = qx + ox / d * radius; lz = qz + oz / d * radius; moved = true;
+      }
+      if (moved) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); pos.x = this.pos.x + lx * c + lz * s; pos.z = this.pos.z - lx * s + lz * c; }
+      return;
+    }
     if (this.driver || pos.y > this.pos.y + this.h - 0.2 || pos.y + height < this.pos.y) return;
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw), dx = pos.x - this.pos.x, dz = pos.z - this.pos.z;
     let lx = dx * c - dz * s, lz = dx * s + dz * c;
@@ -247,7 +283,7 @@ export class Vehicle {
     if (Math.abs(lx) + Math.abs(ly) > 1e-4) { this.lookYaw -= lx * ix; this.lookPitch = Math.max(-0.5, Math.min(0.7, this.lookPitch - ly * iy)); this.lookIdle = 0; }
     else if ((this.lookIdle += dt) > 1.5 && this.camMode === 'chase') { this.lookYaw *= Math.exp(-3 * dt); this.lookPitch *= Math.exp(-3 * dt); }
     const inCab = this.camMode !== 'chase' && !!this.driver;
-    this.glass.visible = !inCab; this.cab.visible = inCab;
+    this.glass.visible = !inCab || !!this.glassSeeThrough; this.cab.visible = inCab; // [3.1] see-through glass stays in the cab view
     if (this.camMode === 'chase') {
       const C = this.T.chase, yaw = this.yaw + this.lookYaw;
       const want = _o.set(this.pos.x - Math.sin(yaw) * C.dist * Math.cos(this.lookPitch), this.pos.y + C.height + Math.sin(this.lookPitch) * C.dist, this.pos.z - Math.cos(yaw) * C.dist * Math.cos(this.lookPitch));
@@ -280,7 +316,7 @@ export class Vehicle {
     set(L.marker, on ? 1.0 * k : (T.off ?? 0.3) * 1.5);
     set(L.dash, this.driver ? 1.0 : 0.15);
     for (const b of this.beams || []) b.visible = on && (this.night || 0) > 0.05;
-    if (this.beams) this.beamMat.opacity = (T.beam_opacity ?? 0.16) * Math.min(1, (this.night || 0) * 1.4);
+    if (this.beams) this.beamMat.opacity = (this.beamPeak ?? T.beam_opacity ?? 0.16) * Math.min(1, (this.night || 0) * 1.4);
   }
   /** Cheap fake beams: two additive cones in front of the headlamps (the real light is the one shared spot, see
    * claimSpot). Same additive / basic program as the muzzle flash. */
@@ -290,6 +326,39 @@ export class Vehicle {
     const g = new THREE.ConeGeometry(rad, len, 12, 1, true); g.translate(0, -len / 2, 0); g.rotateX(-Math.PI / 2 + 0.06); // apex at the lamp, opening forward (+z), dipped a little
     this.beamMat = new THREE.MeshBasicMaterial({ color: 0xfff1c8, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     return heads.map((h, i) => { const m = new THREE.Mesh(g, this.beamMat); m.position.set(h[0], h[1], h[2]); m.name = `truck_beam_${i}`; m.visible = false; m.renderOrder = 2; this.root.add(m); return m; });
+  }
+  /** [3.1] Fabricator beams (spec.lamps.beam): per head lamp 3 FrontSide elliptical shells (r0 at the lens -> rx x ry at
+   *  len, dipped dip_deg, toed out toe_deg) + a ground pool of flat elliptical rings, ALL merged into ONE geometry = one
+   *  draw call. Per-shell opacity is baked into vertex colours (additive: colour x alpha), the material opacity is the
+   *  peak x night ramp. MeshBasicMaterial + vertex colours = the existing glow program (0 new programs). */
+  makeBeamShells(heads, B) {
+    const pos = [], col = [], idx = [], C = this.T.lamps?.beam_color || [1, 0.95, 0.82];
+    const peak = Math.max(...B.shells.map(s => s.opacity), ...(B.ground_pool?.rings || []).map(r => r.opacity));
+    const seg = B.segments || 16, dip = (B.dip_deg ?? 3.5) * Math.PI / 180, toe = (B.toe_deg ?? 2) * Math.PI / 180, v = new THREE.Vector3(), e = new THREE.Euler();
+    const push = (x, y, z, k) => { pos.push(x, y, z); col.push(C[0] * k, C[1] * k, C[2] * k); return pos.length / 3 - 1; };
+    for (const h of heads) {
+      e.set(dip, Math.sign(h[0] || 1) * toe, 0, 'YXZ');
+      for (const s of B.shells) {
+        const k = s.opacity / peak, base = pos.length / 3;
+        for (let i = 0; i <= seg; i++) {
+          const a = i / seg * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+          v.set(ca * s.r0, sa * s.r0, 0).applyEuler(e); push(h[0] + v.x, h[1] + v.y, h[2] + v.z, k);
+          v.set(ca * s.rx, sa * s.ry, s.len).applyEuler(e); push(h[0] + v.x, h[1] + v.y, h[2] + v.z, 0); // fades to 0 at the far rim
+        }
+        for (let i = 0; i < seg; i++) { const a = base + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } // outward faces (FrontSide)
+      }
+    }
+    const P = B.ground_pool;
+    if (P) for (const r of P.rings) { // flat elliptical discs on the road in front of the truck, facing up
+      const s = P.segments || 20, k = r.opacity / peak, c0 = push(0, P.ground_y ?? 0.03, P.center_z ?? 7, k);
+      for (let i = 0; i <= s; i++) { const a = i / s * Math.PI * 2; push(Math.cos(a) * r.rx, P.ground_y ?? 0.03, (P.center_z ?? 7) + Math.sin(a) * r.rz, 0); }
+      for (let i = 0; i < s; i++) idx.push(c0, c0 + 2 + i, c0 + 1 + i);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+    this.beamMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: peak, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide });
+    this.beamPeak = peak;
+    const m = new THREE.Mesh(g, this.beamMat); m.name = 'truck_beams'; m.visible = false; m.renderOrder = 2; this.root.add(m);
+    return [m];
   }
   updateBeams() { /* beams are children of the truck: nothing per camera yet (kept as a hook) */ }
   /** Headlights = the ONE flashlight SpotLight, moved onto the truck while you drive with the lights on (the light

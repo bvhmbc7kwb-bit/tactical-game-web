@@ -1,0 +1,1543 @@
+{
+ "format": "siege-map",
+ "version": "0.2",
+ "profile": "voxel-3d",
+ "id": "firing-range",
+ "name": "Indoor firing range (16 x 68.6 m inside, 56 m hall)",
+ "destruction": {
+  "system": "shared",
+  "note": "walls/glass break through web-prototype/js/destruction.js; this map only declares materials, panel_grid and openings (docs/TECH_NOTES.md)."
+ },
+ "units": "m",
+ "up": "+y",
+ "color_space": "linear",
+ "placement": {
+  "pos": [
+   0.0,
+   0.0,
+   -25.7
+  ],
+  "yaw_deg": 0,
+  "note": "local +z = front (main door)"
+ },
+ "props_file": [
+  "data/props/props.json",
+  "data/props/interior_props.json",
+  "data/props/range31.json",
+  "data/props/detail31.json",
+  "data/props/city_props.json"
+ ],
+ "materials": {
+  "glass": {
+   "color": [
+    0.5,
+    0.62,
+    0.7
+   ],
+   "opacity": 0.3,
+   "hp": 1,
+   "breakable": true,
+   "kind": "glass",
+   "debris": {
+    "break_count": 10,
+    "break_size": 0.035
+   }
+  },
+  "slab": {
+   "color": [
+    0.4,
+    0.4,
+    0.39
+   ],
+   "breakable": false
+  },
+  "ceiling": {
+   "color": [
+    0.86,
+    0.86,
+    0.84
+   ],
+   "breakable": false
+  },
+  "roof": {
+   "color": [
+    0.18,
+    0.18,
+    0.19
+   ],
+   "breakable": false
+  },
+  "stair": {
+   "color": [
+    0.52,
+    0.52,
+    0.5
+   ],
+   "breakable": false
+  },
+  "planks": {
+   "colors": [
+    [
+     0.36,
+     0.22,
+     0.1
+    ],
+    [
+     0.32,
+     0.19,
+     0.08
+    ],
+    [
+     0.4,
+     0.25,
+     0.12
+    ],
+    [
+     0.3,
+     0.18,
+     0.08
+    ]
+   ],
+   "plank": [
+    0.2,
+    1.2
+   ],
+   "breakable": false
+  },
+  "rng_block": {
+   "color": [
+    0.46,
+    0.45,
+    0.42
+   ],
+   "hp": 400,
+   "breakable": false,
+   "kind": "wall",
+   "debris": {
+    "break_size": 0.08,
+    "chip_size": 0.035
+   },
+   "note": "painted concrete block (never breaks)"
+  },
+  "rng_band": {
+   "color": [
+    0.22,
+    0.24,
+    0.26
+   ],
+   "hp": 400,
+   "breakable": false,
+   "kind": "wall",
+   "debris": {
+    "break_size": 0.08,
+    "chip_size": 0.035
+   },
+   "note": "dark base band"
+  },
+  "rng_floor": {
+   "colors": [
+    [
+     0.36,
+     0.36,
+     0.35
+    ],
+    [
+     0.34,
+     0.34,
+     0.33
+    ]
+   ],
+   "tile": [
+    2.0,
+    2.0
+   ],
+   "breakable": false
+  }
+ },
+ "panel_grid": {
+  "max_w": 2.0,
+  "max_h": 2.0,
+  "overlap": 0.005
+ },
+ "floor_y": 0.01,
+ "walls": [
+  {
+   "id": "back",
+   "axis": "x",
+   "line": -34.4,
+   "outside": "-z",
+   "from": -8.2,
+   "to": 8.2,
+   "thickness": 0.2,
+   "base_y": 0.01,
+   "height": 6.0,
+   "material": "rng_block",
+   "bands": [
+    {
+     "material": "rng_band",
+     "from": 0.0,
+     "to": 0.9
+    }
+   ],
+   "openings": []
+  },
+  {
+   "id": "front",
+   "axis": "x",
+   "line": 34.4,
+   "outside": "+z",
+   "from": -8.2,
+   "to": 8.2,
+   "thickness": 0.2,
+   "base_y": 0.01,
+   "height": 6.0,
+   "material": "rng_block",
+   "bands": [
+    {
+     "material": "rng_band",
+     "from": 0.0,
+     "to": 0.9
+    }
+   ],
+   "openings": [
+    {
+     "id": "rng_door_L",
+     "type": "door",
+     "center": -0.6,
+     "sill": 0.0,
+     "width": 0.9,
+     "height": 2.1,
+     "frame": "door_frame_90x210",
+     "leaf": {
+      "prop": "door_leaf_90x210",
+      "hinge": "low",
+      "hinge_inset": 0.025,
+      "swing": "out",
+      "open_deg": 92,
+      "start": "closed",
+      "swing_s": 0.45,
+      "use_range_m": 1.9,
+      "use_facing_deg": 55,
+      "stops_bullets": true,
+      "breakable": false
+     },
+     "rough": {
+      "a0": -1.11,
+      "a1": -0.09,
+      "y0": 0.0,
+      "y1": 2.18
+     }
+    },
+    {
+     "id": "rng_door_R",
+     "type": "door",
+     "center": 0.6,
+     "sill": 0.0,
+     "width": 0.9,
+     "height": 2.1,
+     "frame": "door_frame_90x210",
+     "leaf": {
+      "prop": "door_leaf_90x210",
+      "hinge": "low",
+      "hinge_inset": 0.025,
+      "swing": "out",
+      "open_deg": 92,
+      "start": "closed",
+      "swing_s": 0.45,
+      "use_range_m": 1.9,
+      "use_facing_deg": 55,
+      "stops_bullets": true,
+      "breakable": false
+     },
+     "rough": {
+      "a0": 0.09,
+      "a1": 1.11,
+      "y0": 0.0,
+      "y1": 2.18
+     }
+    },
+    {
+     "id": "rng_win_F1",
+     "type": "window",
+     "center": -4.5,
+     "sill": 1.0,
+     "width": 1.0,
+     "height": 1.0,
+     "frame": "win_100x100_grey",
+     "glass": "glass",
+     "rough": {
+      "a0": -5.06,
+      "a1": -3.94,
+      "y0": 0.95,
+      "y1": 2.06
+     }
+    },
+    {
+     "id": "rng_win_F2",
+     "type": "window",
+     "center": 4.5,
+     "sill": 1.0,
+     "width": 1.0,
+     "height": 1.0,
+     "frame": "win_100x100_grey",
+     "glass": "glass",
+     "rough": {
+      "a0": 3.94,
+      "a1": 5.06,
+      "y0": 0.95,
+      "y1": 2.06
+     }
+    }
+   ]
+  },
+  {
+   "id": "left",
+   "axis": "z",
+   "line": -8.1,
+   "outside": "-x",
+   "from": -34.3,
+   "to": 34.3,
+   "thickness": 0.2,
+   "base_y": 0.01,
+   "height": 6.0,
+   "material": "rng_block",
+   "bands": [
+    {
+     "material": "rng_band",
+     "from": 0.0,
+     "to": 0.9
+    }
+   ],
+   "openings": [
+    {
+     "id": "rng_side_door",
+     "type": "door",
+     "center": 31.4,
+     "sill": 0.0,
+     "width": 0.9,
+     "height": 2.1,
+     "frame": "door_frame_90x210",
+     "leaf": {
+      "prop": "door_leaf_90x210",
+      "hinge": "low",
+      "hinge_inset": 0.025,
+      "swing": "out",
+      "open_deg": 92,
+      "start": "closed",
+      "swing_s": 0.45,
+      "use_range_m": 1.9,
+      "use_facing_deg": 55,
+      "stops_bullets": true,
+      "breakable": false
+     },
+     "rough": {
+      "a0": 30.89,
+      "a1": 31.91,
+      "y0": 0.0,
+      "y1": 2.18
+     }
+    }
+   ]
+  },
+  {
+   "id": "right",
+   "axis": "z",
+   "line": 8.1,
+   "outside": "+x",
+   "from": -34.3,
+   "to": 34.3,
+   "thickness": 0.2,
+   "base_y": 0.01,
+   "height": 6.0,
+   "material": "rng_block",
+   "bands": [
+    {
+     "material": "rng_band",
+     "from": 0.0,
+     "to": 0.9
+    }
+   ],
+   "openings": []
+  },
+  {
+   "id": "partition",
+   "axis": "x",
+   "line": 28.4,
+   "outside": "+z",
+   "from": -8.0,
+   "to": 8.0,
+   "thickness": 0.2,
+   "base_y": 0.01,
+   "height": 6.0,
+   "material": "rng_block",
+   "bands": [],
+   "openings": [
+    {
+     "id": "part_door_W",
+     "type": "door",
+     "center": -5.0,
+     "sill": 0.0,
+     "width": 0.9,
+     "height": 2.1,
+     "frame": "door_frame_90x210",
+     "leaf": {
+      "prop": "door_leaf_90x210",
+      "hinge": "low",
+      "hinge_inset": 0.025,
+      "swing": "out",
+      "open_deg": 92,
+      "start": "closed",
+      "swing_s": 0.45,
+      "use_range_m": 1.9,
+      "use_facing_deg": 55,
+      "stops_bullets": true,
+      "breakable": false
+     },
+     "rough": {
+      "a0": -5.51,
+      "a1": -4.49,
+      "y0": 0.0,
+      "y1": 2.18
+     }
+    },
+    {
+     "id": "part_door_E",
+     "type": "door",
+     "center": 5.0,
+     "sill": 0.0,
+     "width": 0.9,
+     "height": 2.1,
+     "frame": "door_frame_90x210",
+     "leaf": {
+      "prop": "door_leaf_90x210",
+      "hinge": "low",
+      "hinge_inset": 0.025,
+      "swing": "out",
+      "open_deg": 92,
+      "start": "closed",
+      "swing_s": 0.45,
+      "use_range_m": 1.9,
+      "use_facing_deg": 55,
+      "stops_bullets": true,
+      "breakable": false
+     },
+     "rough": {
+      "a0": 4.49,
+      "a1": 5.51,
+      "y0": 0.0,
+      "y1": 2.18
+     }
+    }
+   ]
+  }
+ ],
+ "floors": [
+  {
+   "id": "floor_0",
+   "rect": [
+    -8.2,
+    -34.5,
+    8.2,
+    34.5
+   ],
+   "y0": 0.0,
+   "y1": 0.01,
+   "material": "rng_floor",
+   "sides": "slab"
+  }
+ ],
+ "ceiling": {
+  "rects": [
+   [
+    -8.0,
+    -34.3,
+    8.0,
+    34.3
+   ]
+  ],
+  "y": 6.01,
+  "thickness": 0.05,
+  "material": "ceiling",
+  "emissive": [
+   0.3,
+   0.3,
+   0.29
+  ],
+  "tile_m": 1.0
+ },
+ "roof": {
+  "rects": [
+   [
+    -8.2,
+    -34.5,
+    8.2,
+    34.5
+   ]
+  ],
+  "thickness": 0.15,
+  "overhang": 0.2,
+  "material": "roof"
+ },
+ "steps": [],
+ "props": [
+  {
+   "id": "booth_0",
+   "prop": "range_booth_240",
+   "pos": [
+    -6.0,
+    0.01,
+    25.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "booth_1",
+   "prop": "range_booth_240",
+   "pos": [
+    -3.6,
+    0.01,
+    25.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "booth_2",
+   "prop": "range_booth_240",
+   "pos": [
+    -1.2,
+    0.01,
+    25.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "booth_3",
+   "prop": "range_booth_240",
+   "pos": [
+    1.2,
+    0.01,
+    25.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "booth_4",
+   "prop": "range_booth_240",
+   "pos": [
+    3.6,
+    0.01,
+    25.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "booth_5",
+   "prop": "range_booth_240",
+   "pos": [
+    6.0,
+    0.01,
+    25.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "booth_end",
+   "prop": "range_booth_divider",
+   "pos": [
+    7.225,
+    0.01,
+    25.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "firing_line_0",
+   "prop": "range_firing_line",
+   "pos": [
+    -6.0,
+    0.01,
+    25.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "firing_line_1",
+   "prop": "range_firing_line",
+   "pos": [
+    -3.6,
+    0.01,
+    25.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "firing_line_2",
+   "prop": "range_firing_line",
+   "pos": [
+    -1.2,
+    0.01,
+    25.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "firing_line_3",
+   "prop": "range_firing_line",
+   "pos": [
+    1.2,
+    0.01,
+    25.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "firing_line_4",
+   "prop": "range_firing_line",
+   "pos": [
+    3.6,
+    0.01,
+    25.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "firing_line_5",
+   "prop": "range_firing_line",
+   "pos": [
+    6.0,
+    0.01,
+    25.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "rail_0_0",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    1.2,
+    0.0,
+    20.3
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_0_1",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    1.2,
+    0.0,
+    10.3
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_0_2",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    1.2,
+    0.0,
+    0.3
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_0_3",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    1.2,
+    0.0,
+    -9.7
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_0_4",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    1.2,
+    0.0,
+    -19.7
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_1_0",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    3.6,
+    0.0,
+    20.3
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_1_1",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    3.6,
+    0.0,
+    10.3
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_1_2",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    3.6,
+    0.0,
+    0.3
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_1_3",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    3.6,
+    0.0,
+    -9.7
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_1_4",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    3.6,
+    0.0,
+    -19.7
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_2_0",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    6.0,
+    0.0,
+    20.3
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_2_1",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    6.0,
+    0.0,
+    10.3
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_2_2",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    6.0,
+    0.0,
+    0.3
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_2_3",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    6.0,
+    0.0,
+    -9.7
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "rail_2_4",
+   "prop": "range_carrier_rail_10m",
+   "pos": [
+    6.0,
+    0.0,
+    -19.7
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "floor_mark_0_5",
+   "prop": "range_floor_mark",
+   "pos": [
+    1.2,
+    0.01,
+    20.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "floor_mark_0_10",
+   "prop": "range_floor_mark",
+   "pos": [
+    1.2,
+    0.01,
+    15.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "floor_mark_0_25",
+   "prop": "range_floor_mark",
+   "pos": [
+    1.2,
+    0.01,
+    0.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "floor_mark_0_50",
+   "prop": "range_floor_mark",
+   "pos": [
+    1.2,
+    0.01,
+    -24.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "floor_mark_1_5",
+   "prop": "range_floor_mark",
+   "pos": [
+    3.6,
+    0.01,
+    20.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "floor_mark_1_10",
+   "prop": "range_floor_mark",
+   "pos": [
+    3.6,
+    0.01,
+    15.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "floor_mark_1_25",
+   "prop": "range_floor_mark",
+   "pos": [
+    3.6,
+    0.01,
+    0.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "floor_mark_1_50",
+   "prop": "range_floor_mark",
+   "pos": [
+    3.6,
+    0.01,
+    -24.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "floor_mark_2_5",
+   "prop": "range_floor_mark",
+   "pos": [
+    6.0,
+    0.01,
+    20.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "floor_mark_2_10",
+   "prop": "range_floor_mark",
+   "pos": [
+    6.0,
+    0.01,
+    15.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "floor_mark_2_25",
+   "prop": "range_floor_mark",
+   "pos": [
+    6.0,
+    0.01,
+    0.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "floor_mark_2_50",
+   "prop": "range_floor_mark",
+   "pos": [
+    6.0,
+    0.01,
+    -24.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "baffle_0",
+   "prop": "range_baffle_16m",
+   "pos": [
+    0.0,
+    0.01,
+    15.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "baffle_1",
+   "prop": "range_baffle_16m",
+   "pos": [
+    0.0,
+    0.01,
+    5.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "baffle_2",
+   "prop": "range_baffle_16m",
+   "pos": [
+    0.0,
+    0.01,
+    -4.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "baffle_3",
+   "prop": "range_baffle_16m",
+   "pos": [
+    0.0,
+    0.01,
+    -14.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "baffle_4",
+   "prop": "range_baffle_16m",
+   "pos": [
+    0.0,
+    0.01,
+    -24.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "backstop_0",
+   "prop": "range_backstop_4m",
+   "pos": [
+    -6.0,
+    0.01,
+    -34.299
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "backstop_1",
+   "prop": "range_backstop_4m",
+   "pos": [
+    -2.0,
+    0.01,
+    -34.299
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "backstop_2",
+   "prop": "range_backstop_4m",
+   "pos": [
+    2.0,
+    0.01,
+    -34.299
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "backstop_3",
+   "prop": "range_backstop_4m",
+   "pos": [
+    6.0,
+    0.01,
+    -34.299
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "hot_sign",
+   "prop": "range_hot_sign",
+   "pos": [
+    0.0,
+    2.51,
+    28.299
+   ],
+   "yaw_deg": 180
+  },
+  {
+   "id": "rules_sign",
+   "prop": "range_rules_sign",
+   "pos": [
+    -2.4,
+    1.21,
+    28.299
+   ],
+   "yaw_deg": 180
+  },
+  {
+   "id": "sound_panel_L0",
+   "prop": "range_sound_panel",
+   "pos": [
+    -7.999,
+    1.41,
+    20.7
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "sound_panel_L1",
+   "prop": "range_sound_panel",
+   "pos": [
+    -7.999,
+    1.41,
+    8.7
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "sound_panel_L2",
+   "prop": "range_sound_panel",
+   "pos": [
+    -7.999,
+    1.41,
+    -3.3
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "sound_panel_R0",
+   "prop": "range_sound_panel",
+   "pos": [
+    7.999,
+    1.41,
+    14.7
+   ],
+   "yaw_deg": 270
+  },
+  {
+   "id": "sound_panel_R1",
+   "prop": "range_sound_panel",
+   "pos": [
+    7.999,
+    1.41,
+    2.7
+   ],
+   "yaw_deg": 270
+  },
+  {
+   "id": "sound_panel_R2",
+   "prop": "range_sound_panel",
+   "pos": [
+    7.999,
+    1.41,
+    -9.3
+   ],
+   "yaw_deg": 270
+  },
+  {
+   "id": "bench_1",
+   "prop": "range_bench_180",
+   "pos": [
+    -2.4,
+    0.01,
+    27.95
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "bench_2",
+   "prop": "range_bench_180",
+   "pos": [
+    2.4,
+    0.01,
+    27.95
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lobby_bench",
+   "prop": "kit_street_bench",
+   "pos": [
+    3.0,
+    0.01,
+    33.8
+   ],
+   "yaw_deg": 180
+  },
+  {
+   "id": "counter",
+   "prop": "shop_counter",
+   "pos": [
+    -4.5,
+    0.01,
+    32.9
+   ],
+   "yaw_deg": 180
+  },
+  {
+   "id": "cabinet_1",
+   "prop": "storage_cabinet",
+   "pos": [
+    7.4,
+    0.01,
+    32.1
+   ],
+   "yaw_deg": 270
+  },
+  {
+   "id": "cabinet_2",
+   "prop": "storage_cabinet",
+   "pos": [
+    7.4,
+    0.01,
+    30.7
+   ],
+   "yaw_deg": 270
+  },
+  {
+   "id": "plant",
+   "prop": "plant",
+   "pos": [
+    -7.4,
+    0.01,
+    29.0
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "roof_ac_1",
+   "prop": "roof_ac",
+   "pos": [
+    -3.0,
+    6.21,
+    15.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "roof_ac_2",
+   "prop": "roof_ac",
+   "pos": [
+    3.0,
+    6.21,
+    -14.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "roof_vent",
+   "prop": "roof_vent",
+   "pos": [
+    0.0,
+    6.21,
+    0.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_0_0",
+   "prop": "range_lamp",
+   "pos": [
+    -4.0,
+    6.01,
+    27.0
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_0_1",
+   "prop": "range_lamp",
+   "pos": [
+    4.0,
+    6.01,
+    27.0
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_1_0",
+   "prop": "range_lamp",
+   "pos": [
+    -4.0,
+    6.01,
+    16.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_1_1",
+   "prop": "range_lamp",
+   "pos": [
+    4.0,
+    6.01,
+    16.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_2_0",
+   "prop": "range_lamp",
+   "pos": [
+    -4.0,
+    6.01,
+    6.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_2_1",
+   "prop": "range_lamp",
+   "pos": [
+    4.0,
+    6.01,
+    6.7
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_3_0",
+   "prop": "range_lamp",
+   "pos": [
+    -4.0,
+    6.01,
+    -3.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_3_1",
+   "prop": "range_lamp",
+   "pos": [
+    4.0,
+    6.01,
+    -3.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_4_0",
+   "prop": "range_lamp",
+   "pos": [
+    -4.0,
+    6.01,
+    -13.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_4_1",
+   "prop": "range_lamp",
+   "pos": [
+    4.0,
+    6.01,
+    -13.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_5_0",
+   "prop": "range_lamp",
+   "pos": [
+    -4.0,
+    6.01,
+    -23.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_5_1",
+   "prop": "range_lamp",
+   "pos": [
+    4.0,
+    6.01,
+    -23.3
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_6_0",
+   "prop": "range_lamp",
+   "pos": [
+    -4.0,
+    6.01,
+    31.4
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp_6_1",
+   "prop": "range_lamp",
+   "pos": [
+    4.0,
+    6.01,
+    31.4
+   ],
+   "yaw_deg": 0
+  }
+ ],
+ "lights": [
+  {
+   "id": "light_0_0",
+   "type": "point",
+   "attach": "lamp_0_0",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_0_1",
+   "type": "point",
+   "attach": "lamp_0_1",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_1_0",
+   "type": "point",
+   "attach": "lamp_1_0",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_1_1",
+   "type": "point",
+   "attach": "lamp_1_1",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_2_0",
+   "type": "point",
+   "attach": "lamp_2_0",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_2_1",
+   "type": "point",
+   "attach": "lamp_2_1",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_3_0",
+   "type": "point",
+   "attach": "lamp_3_0",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_3_1",
+   "type": "point",
+   "attach": "lamp_3_1",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_4_0",
+   "type": "point",
+   "attach": "lamp_4_0",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_4_1",
+   "type": "point",
+   "attach": "lamp_4_1",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_5_0",
+   "type": "point",
+   "attach": "lamp_5_0",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_5_1",
+   "type": "point",
+   "attach": "lamp_5_1",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_6_0",
+   "type": "point",
+   "attach": "lamp_6_0",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  },
+  {
+   "id": "light_6_1",
+   "type": "point",
+   "attach": "lamp_6_1",
+   "anchor": "light",
+   "color": [
+    1.0,
+    0.92,
+    0.78
+   ],
+   "intensity": 9.0,
+   "distance": 14.0,
+   "decay": 2,
+   "bake": true,
+   "bake_ref": 0.9
+  }
+ ],
+ "animators": [],
+ "lod": {
+  "interior_m": 80.0,
+  "note": "interior props (furniture, stairs) are hidden while the camera is farther than this from the building (js/building.js)"
+ },
+ "meta": {
+  "theme": "indoor firing range: lobby, 6 booths, 56 m hall",
+  "generator": "tools/gen_city.py",
+  "range": {
+   "firing_line_z": 0.0,
+   "max_target_m": 50.0,
+   "hall_m": 56.0,
+   "booths_x": [
+    -6.0,
+    -3.6,
+    -1.2,
+    1.2,
+    3.6,
+    6.0
+   ],
+   "note": "targets / steel / paper come from tuning.json (js/targets.js); the hall is sized to hold them (tools/layout31.py RANGE)"
+  }
+ }
+}

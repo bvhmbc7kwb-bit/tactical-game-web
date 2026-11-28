@@ -7,6 +7,7 @@
 // Draw calls per building: panels (1 InstancedMesh per render class), static, glow, roof, door leaves, spinners.
 import * as THREE from 'three';
 import { mergeBoxes, voxelMaterial, concatGeometries } from './models.js';
+import { surfaceFor } from './surface.js';
 
 const D2R = Math.PI / 180;
 export const STEP_UP = 0.35; // highest ledge the player walks up without jumping
@@ -25,7 +26,10 @@ export async function loadMap(url, version) {
 export async function loadBuildings(listUrl, version) {
   const r = await fetch(`${listUrl}?v=${version}`, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${listUrl} ${r.status}`);
   const list = await r.json();
-  return Promise.all(list.buildings.map(u => loadMap(u, version)));
+  // [3.1] door types (data/doors.json, Tactician): every map door picks one with leaf.type (default 'basic')
+  const du = listUrl.replace(/maps\/[^/]*$/, 'doors.json');
+  const doorTypes = await fetch(`${du}?v=${version}`, { cache: 'no-cache' }).then(x => (x.ok ? x.json() : null)).then(j => j?.types || null).catch(() => null);
+  return Promise.all(list.buildings.map(u => loadMap(u, version).then(m => ({ ...m, doorTypes }))));
 }
 
 const bx = (lo, hi, color, extra) => ({ pos: lo.map((v, i) => (v + hi[i]) / 2), size: lo.map((v, i) => hi[i] - v), color, ...extra });
@@ -42,6 +46,8 @@ function placeBox(b, pos, yawDeg) {
   }
   return [pos[0] + Math.min(...xs), pos[1] + b[1], pos[2] + Math.min(...zs), pos[0] + Math.max(...xs), pos[1] + b[4], pos[2] + Math.max(...zs)];
 }
+/** [3.1] XZ overlap depth of two world boxes (min of the x / z overlaps; <= 0 = apart). */
+function boxXZ(a, b) { return Math.min(Math.min(a[3], b[3]) - Math.max(a[0], b[0]), Math.min(a[5], b[5]) - Math.max(a[2], b[2])); }
 function partsBox(parts) {
   const lo = [0, 1, 2].map(i => Math.min(...parts.map(p => p.pos[i] - p.size[i] / 2)));
   const hi = [0, 1, 2].map(i => Math.max(...parts.map(p => p.pos[i] + p.size[i] / 2)));
@@ -49,8 +55,8 @@ function partsBox(parts) {
 }
 
 export class Building {
-  constructor(scene, { map, props }, destruction) {
-    this.map = map; this.props = props; this.scene = scene;
+  constructor(scene, { map, props, doorTypes = null }, destruction) {
+    this.map = map; this.props = props; this.scene = scene; this.doorTypes = doorTypes || {};
     const root = this.root = new THREE.Group(); root.name = `map:${map.id}`;
     root.position.fromArray(map.placement.pos); root.rotation.y = (map.placement.yaw_deg || 0) * D2R;
     scene.add(root); root.updateMatrixWorld(true);
@@ -119,12 +125,14 @@ export class Building {
       }
       staticGeos.push(mergeBoxes(boxes));
       const wb = this.toWorld([x0, f.y0, z0, x1, top, z1]);
+      wb.s = surfaceFor(f.surface || mat.surface, f.material); // [3.1] footstep surface
       this.walk.push(wb); this.shoot.push(wb);
     }
     for (const s of map.steps || []) {
       const b = s.box;
       (inside((b[0] + b[3]) / 2, (b[2] + b[5]) / 2, b[1]) ? interiorGeos : staticGeos).push(mergeBoxes([bx([b[0], b[1], b[2]], [b[3], b[4], b[5]], M[s.material].color)]));
       const wb = this.toWorld([b[0], 0, b[2], b[3], b[4], b[5]]);
+      wb.s = surfaceFor(s.surface || M[s.material]?.surface, s.material); // [3.1] footstep surface
       this.walk.push(wb); this.shoot.push(wb);
       // web-2.8 solid steps (stairs): block walking like a wall until you are within a step's height of the top
       if (s.solid) this.colliders.push({ b: this.toWorld(b), panel: null });
@@ -157,7 +165,7 @@ export class Building {
       }
       // web-2.9: an opening frame's bbox spans its whole doorway / window, so for frames 'bbox' means each part's own box
       // (jambs + head): an open doorway never stops a round, on every building (closed leaves are the door's own boxes).
-      const boxes = key => { const c = spec[key]; return c === 'none' ? [] : c === 'bbox' ? (pl.frame ? spec.parts.map(q => partsBox([q])) : [partsBox(spec.parts)]) : c; };
+      const boxes = key => { const c = spec[key]; return c === 'none' ? [] : c === 'bbox' ? (pl.frame ? spec.parts.map(q => partsBox([q])) : [partsBox(spec.parts)]) : c.map(b => b.box || b); }; // [3.1] bullets may be { box, mat } (roadside format, Fabricator kits)
       for (const b of boxes('collide')) this.colliders.push({ b: this.toWorld(placeBox(b, pl.pos, pl.yaw_deg || 0)), panel: null });
       for (const b of boxes('bullets')) this.shoot.push(this.toWorld(placeBox(b, pl.pos, pl.yaw_deg || 0)));
       this.anchors[pl.id] = { pl, spec };
@@ -263,25 +271,41 @@ export class Building {
     this.doors = [];
     for (const { w, o, sign } of this.doorDefs) {
       const lf = o.leaf, spec = this.props[lf.prop], ax = w.axis === 'x';
-      const inset = lf.hinge_inset ?? 0.025, hingeAlong = o.center - o.width / 2 + inset;
+      // [3.1] the door TYPE (data/doors.json) wins over the 3.0 per-door fields; no type data = 3.0 behaviour
+      const T = this.doorTypes[lf.type || 'basic'] || null;
+      // [3.1] Fabricator's leaf is used as-is (no stretch). With a door type, the hinge axis is placed so the slab's
+      // hinge-side edge sits leaf_clearance_m (0.5 mm) inside the opening: the leaf runs partsBox x0..x1 around its hinge
+      // axis (x0 = -24.5 mm behind it), so the axis lands 25 mm in from the jamb and the latch side also clears by 0.5 mm.
+      const pb = partsBox(spec.parts), open = T?.open_deg ?? lf.open_deg ?? 90;
+      const inset = T ? (T.leaf_clearance_m ?? 0) - Math.min(0, pb[0]) : (lf.hinge_inset ?? 0.025), hingeAlong = o.center - o.width / 2 + inset;
       const hinge = ax ? [hingeAlong, w.base_y, w.line] : [w.line, w.base_y, hingeAlong];
       // closed: slab (prop +x) along the wall axis; it opens toward the inside (opposite of `outside`)
       const along = ax ? [1, 0, 0] : [0, 0, 1], nin = ax ? [0, 0, -sign] : [-sign, 0, 0];
       const dirSign = (lf.swing === 'out' ? -1 : 1) * Math.sign(along[2] * nin[0] - along[0] * nin[2]) || 1;
       const mesh = new THREE.Mesh(mergeBoxes(spec.parts), voxelMaterial()); mesh.name = `door:${o.id}`;
       mesh.position.fromArray(hinge); this.root.add(mesh);
-      const pb = partsBox(spec.parts), open = lf.open_deg ?? 90;
-      const d = { id: o.id, mesh, hinge, closedYaw: ax ? 0 : -90, dirSign, openDeg: open, rate: open / (lf.swing_s ?? 0.45),
-        angle: lf.start === 'open' ? open : 0, target: lf.start === 'open' ? open : 0, start: lf.start === 'open' ? open : 0,
-        len: pb[3], y0: hinge[1] + pb[1], y1: hinge[1] + pb[4], t: 0.036, range: lf.use_range_m ?? 1.9,
-        cosFacing: Math.cos((lf.use_facing_deg ?? 55) * D2R), boxes: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0]),
-        center: new THREE.Vector3(), moving: false };
-      // swept area (broad-phase / AABB): the quarter circle the leaf can cover
+      const len = pb[3], top = pb[4];
+      const openS = T?.open_s ?? lf.swing_s ?? 0.45, closeS = T?.close_s ?? openS;
+      const d = { id: o.id, mesh, hinge, closedYaw: ax ? 0 : -90, dirSign, openDeg: open, rateOpen: open / openS, rateClose: open / closeS,
+        easeDeg: T?.ease_out_deg ?? 0, angle: lf.start === 'open' ? open : 0, target: lf.start === 'open' ? open : 0, start: lf.start === 'open' ? open : 0,
+        len, y0: hinge[1] + pb[1], y1: hinge[1] + top, t: 0.036, range: T?.use_range_m ?? lf.use_range_m ?? 1.9,
+        cosFacing: Math.cos((T?.use_facing_deg ?? lf.use_facing_deg ?? 55) * D2R), boxes: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0]),
+        center: new THREE.Vector3(), moving: false, type: T ? (lf.type || 'basic') : null,
+        swingMode: lf.swing_mode ?? (T ? (T.swing === 'away_from_player' ? 'away' : 'fixed') : 'away'),
+        deadband: T?.side_deadband_m ?? 0.1, reverse: T?.reverse_mid_swing ?? true, retryS: T?.blocked?.retry_s ?? 1.0,
+        shove: T?.shove ?? false, blocked: false, blockedT: 0, bumped: false, held: false };
+      // swept area (broad-phase / AABB): the half circle the leaf can cover (both sides)
       const r = d.len + 0.05, hw = this.toWorld([hinge[0] - r, d.y0, hinge[2] - r, hinge[0] + r, d.y1, hinge[2] + r]);
       d.swept = hw;
       this.layDoor(d);
       for (const b of d.boxes) this.colliders.push({ b, panel: null, door: d });
       this.doors.push(d);
+    }
+    // [3.1] props that can block a leaf: static colliders inside the swept area that the CLOSED leaf does not already
+    // touch (the frame, jambs and walls are left out). Computed once; nothing per frame unless a door moves.
+    for (const d of this.doors) {
+      const S = d.swept, closed = d.boxes.map(b => b.slice());
+      d.props = this.colliders.filter(c => !c.panel && !c.door && boxXZ(c.b, S) > 0 && closed.every(b => boxXZ(c.b, b) <= 0)).map(c => c.b);
     }
   }
   /** Pose the leaf mesh and its 4 collision/bullet boxes for the current angle (boxes are updated in place). */
@@ -298,9 +322,48 @@ export class Building {
     const m = this.toWorld([hx + cx * d.len / 2, d.y0, hz + cz * d.len / 2, hx + cx * d.len / 2, d.y1, hz + cz * d.len / 2]);
     d.center.set(m[0], d.y0 + 1.1, m[2]);
   }
-  get anyDoorMoving() { return this.doors.some(d => d.angle !== d.target); }
-  isOpen(d) { return d.target > 0; }
-  toggleDoor(d, open = !this.isOpen(d)) { d.target = open ? d.openDeg : 0; this.onDoor?.(d, open); return open; }
+  get anyDoorMoving() { return this.doors.some(d => d.angle !== d.target && !d.held); }
+  isOpen(d) { return d.target !== 0; }
+  /** World XZ of the leaf's middle at a signed angle (deg), without moving the leaf. [3.1] */
+  leafMid(d, angle) {
+    const yaw = (d.closedYaw + d.dirSign * angle) * D2R, m = d.len / 2, [hx, , hz] = d.hinge;
+    const w = this.toWorld([hx + Math.cos(yaw) * m, 0, hz - Math.sin(yaw) * m, hx + Math.cos(yaw) * m, 0, hz - Math.sin(yaw) * m]);
+    return [w[0], w[2]];
+  }
+  /** [3.1] Which way a door opens when used from world point `from` (x, z): always away from that side of the doorway
+   *  (debug list 2.9: no one-way doors, no shove). A leaf with swing "fixed" keeps its 2.x one-way swing (future door types). */
+  openSign(d, from, fwd = null) {
+    if (d.swingMode === 'fixed' || !from) return 1;
+    const a = this.leafMid(d, d.openDeg), b = this.leafMid(d, -d.openDeg);
+    // standing in the doorway (closer than side_deadband_m to the door plane): swing away from where the camera looks
+    const m = this.leafMid(d, 0), h = this.toWorld([...d.hinge, ...d.hinge]), ux = m[0] - h[0], uz = m[1] - h[2], L = Math.hypot(ux, uz) || 1;
+    const plane = Math.abs(((from.x - h[0]) * -uz + (from.z - h[2]) * ux) / L);
+    if (fwd && plane < d.deadband) { const fx = m[0] + fwd.x, fz = m[1] + fwd.z; return Math.hypot(a[0] - fx, a[1] - fz) >= Math.hypot(b[0] - fx, b[1] - fz) ? 1 : -1; } // the faced side counts as the near side
+    return Math.hypot(a[0] - from.x, a[1] - from.z) >= Math.hypot(b[0] - from.x, b[1] - from.z) ? 1 : -1;
+  }
+  /** Use a door. from = the player's position (x, z), fwd = view direction (for the doorway deadband). [3.1] Opening
+   *  swings away from the player; using it mid-swing reverses from the current angle (reverse_mid_swing). */
+  toggleDoor(d, open = !this.isOpen(d), from = null, fwd = null) {
+    let sign;
+    if (open && d.angle !== 0 && d.reverse) sign = Math.sign(d.angle);          // reopen mid-close: same side
+    else sign = this.openSign(d, from, fwd);
+    if (open && d.angle === 0) this.doorNoise(d, 'door_open');
+    d.target = open ? sign * d.openDeg : 0; d.blocked = false; d.blockedT = 0; d.bumped = false; d.held = false;
+    this.onDoor?.(d, open); return open;
+  }
+  doorNoise(d, kind) { this.onDoorNoise?.(d, kind, d.center); }
+  /** [3.1] How deep the leaf boxes cut into the bodies near the door (players / zombies as XZ circles), 0 = clear. */
+  doorPenetration(d, bodies) {
+    let pen = 0;
+    if (d.props) for (const p of d.props) for (const b of d.boxes) { if (b[4] <= p[1] || b[1] >= p[4]) continue; const o = boxXZ(p, b); if (o > pen) pen = o; }
+    if (bodies) for (const q of bodies) for (const b of d.boxes) {
+      if (b[4] <= q.pos.y + 0.05 || b[1] >= q.pos.y + q.height) continue;
+      const cx = Math.max(b[0], Math.min(q.pos.x, b[3])), cz = Math.max(b[2], Math.min(q.pos.z, b[5]));
+      const p = q.radius - Math.hypot(q.pos.x - cx, q.pos.z - cz);
+      if (p > pen) pen = p;
+    }
+    return pen;
+  }
   /** The door the player can use: within range of the leaf's middle and roughly in front of the view. */
   usableDoor(eye, fwd) {
     let best = null, bestD = Infinity;
@@ -319,10 +382,25 @@ export class Building {
   update(dt) {
     for (const s of this.spinners) s.mesh.rotation.y += s.w * dt;
     for (const d of this.doors) {
-      if (d.angle === d.target) continue;
-      const step = d.rate * dt, diff = d.target - d.angle;
-      d.angle = Math.abs(diff) <= step ? d.target : d.angle + Math.sign(diff) * step; // constant-speed swing (swing_s)
+      if (d.angle === d.target || d.held) continue;
+      // [3.1] open_s / close_s at constant speed, the last ease_out_deg eased (never below 25% speed)
+      const closing = Math.abs(d.target) < Math.abs(d.angle) || Math.sign(d.target) !== Math.sign(d.angle) && d.angle !== 0;
+      const rate = closing ? d.rateClose : d.rateOpen, diff = d.target - d.angle;
+      const ease = d.easeDeg > 0 && Math.abs(diff) < d.easeDeg ? Math.max(0.25, Math.abs(diff) / d.easeDeg) : 1;
+      const step = rate * ease * dt, prev = d.angle;
+      const bodies = this.doorBodies?.() || null, pen0 = this.doorPenetration(d, bodies);
+      d.angle = Math.abs(diff) <= step ? d.target : d.angle + Math.sign(diff) * step;
       this.layDoor(d);
+      // [3.1] no shove (addendum 2.2 / 2.4): a leaf that would cut deeper into the player, a zombie, a prop or a vehicle
+      // stops at contact (ajar), bumps once, keeps trying for retry_s, then holds that angle until it is used again
+      if (!d.shove && this.doorPenetration(d, bodies) > pen0 + 1e-4) {
+        d.angle = prev; this.layDoor(d); d.blocked = true; d.blockedT += dt;
+        if (!d.bumped) { d.bumped = true; this.doorNoise(d, 'door_bump'); this.onDoorBump?.(d); }
+        if (d.blockedT >= d.retryS) { d.held = true; d.target = d.angle; }
+        continue;
+      }
+      d.blocked = false;
+      if (d.angle === 0 && prev !== 0) this.doorNoise(d, 'door_close'); // the latch
     }
   }
 
@@ -330,12 +408,21 @@ export class Building {
   near(x, z, m = 1) { const A = this.aabb; return x > A.min.x - m && x < A.max.x + m && z > A.min.z - m && z < A.max.z + m; }
 
   /** Height of the floor/steps under (x, z) that something at height y can step onto (`up` = max step, 0 = ground). */
-  supportAt(x, z, y, up = STEP_UP) {
+  supportAt(x, z, y, up = STEP_UP, tops = false) {
     let s = 0;
     for (const b of this.walk) if (x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] && b[4] <= y + up + 1e-4 && b[4] > s) s = b[4];
+    // [3.1] #30: the top of any solid prop / furniture / frame is walkable for the player (land on a crate, a counter)
+    if (tops) for (const c of this.colliders) { if (c.panel || c.door) continue; const b = c.b;
+      if (x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] && b[4] <= y + up + 1e-4 && b[4] > s) s = b[4]; }
     return s;
   }
 
+  /** [3.1] Surface tag of the floor / step the feet (y) stand on at (x, z), or null when not on one of this building's. */
+  surfaceAt(x, z, y) {
+    let best = -Infinity, s;
+    for (const b of this.walk) if (x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] && Math.abs(b[4] - y) < 0.08 && b[4] > best) { best = b[4]; s = b.s; }
+    return best === -Infinity ? null : (s || surfaceFor(this.map?.surface) || 'concrete');
+  }
   /** Every box that blocks movement right now (intact panels, furniture, frames, door leaves): calls f(box). */
   forEachBlocker(f) { for (const c of this.colliders) if (!c.panel || this.dest.blocks(c.panel)) f(c.b); }
 
@@ -408,7 +495,7 @@ export class Building {
   setAmbient(k) { this.roofMesh.material.emissive.copy(this.ceilLift).multiplyScalar(k); }
   get lightsOn() { return this.lights.filter(l => l.intensity > 0).length; }
   get brokenCount() { return this.dest.brokenCount; }
-  resetDoors() { for (const d of this.doors) { d.angle = d.target = d.start; this.layDoor(d); } }
+  resetDoors() { for (const d of this.doors) { d.angle = d.target = d.start; d.blocked = d.held = d.bumped = false; d.blockedT = 0; this.layDoor(d); } }
   /** This building only (the menu's "Reset building damage" resets every building through the destruction system). */
   resetAll() {
     this.dest.repair();
@@ -421,7 +508,7 @@ export class Building {
     const d = this.dest.stats();
     return { id: this.map.id, panels: d.panels, broken: d.broken, glass: d.glass, props: this.placed.length,
       propSpecs: Object.keys(this.props).length, lights: this.lights.length, lightsOn: this.lightsOn, fixtures: this.fixtures.length,
-      fixturesBroken: this.fixtures.filter(f => f.broken).length, doors: this.doors.length, doorsOpen: this.doors.filter(x => x.target > 0).length,
+      fixturesBroken: this.fixtures.filter(f => f.broken).length, doors: this.doors.length, doorsOpen: this.doors.filter(x => x.target !== 0).length,
       colliders: this.colliders.length, tris: Math.round(this.tris + this.doors.reduce((n, x) => n + x.mesh.geometry.index.count / 3, 0)),
       meshes: this.dest.meshes.length + 3 + this.doors.length + Object.keys(this.propMeshes).length };
   }

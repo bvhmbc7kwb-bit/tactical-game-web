@@ -17,8 +17,13 @@ class Target {
 }
 
 export class Targets {
-  constructor(scene, specs, tuning) {
+  constructor(scene, specs, tuning, opts = {}) {
     this.scene = scene; this.specs = specs; this.cfg = tuning.targets;
+    // [3.1] range target carrier (Fabricator range_target_carrier): when tuning targets.paper.carrier names it and main
+    // passes its prop spec, each paper lane is a trolley on the overhead rail instead of the wooden stand. It rides along
+    // z (min_m..max_m, carrier.speed_mps) to the slider distance, the paper face sits on sockets.target_face and faces
+    // +z (the shooter) without turning, and hits / holes land on that face.
+    this.carrier = this.cfg.paper?.carrier && opts.carrier ? { ...this.cfg.paper.carrier, spec: opts.carrier } : null;
     this.list = []; this.hitMeshes = []; this._hits = [];
     this._v = new THREE.Vector3(); this._w = new THREE.Vector3(); this._s3 = new THREE.Vector3();
     this._m4 = new THREE.Matrix4(); this._qI = new THREE.Quaternion();
@@ -109,10 +114,14 @@ export class Targets {
    * keeps them on the sheet (Clear holes empties them).
    */
   addPaper(i, x, dist) {
-    const c = this.cfg.paper, [W, H] = c.sheet_m, CY = c.center_y_m;
+    const c = this.cfg.paper, K = this.carrier, F = K?.spec.sockets?.target_face;
+    const [W, H] = K ? (K.spec.target_face_m || c.sheet_m) : c.sheet_m, CY = K ? F[1] : c.center_y_m;
+    if (K) x = K.lanes_x?.[i] ?? x;
     if (!this.paperMat) this.paperMat = new THREE.MeshLambertMaterial({ map: paperTexture(c) });
     if (!this.holeMat) this.holeMat = new THREE.MeshBasicMaterial({ color: 0x0b0b0b, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     if (!this.holeGeo) this.holeGeo = new THREE.CircleGeometry(0.5, 10);
+    if (K && !this.standGeo) // the trolley, arm, clip bar and backer; its printed paper / ring parts give way to the textured sheet
+      this.standGeo = mergeBoxes(K.spec.parts.filter(p => !/^(paper|ring_)/.test(p.name || '')));
     if (!this.standGeo) {
       const WOODC = [0.3, 0.2, 0.1], CARD = [0.42, 0.31, 0.19], top = CY + H / 2 + 0.06, b = [];
       const box = (lo, hi, color) => b.push({ pos: lo.map((v, k) => (v + hi[k]) / 2), size: lo.map((v, k) => hi[k] - v), color });
@@ -128,24 +137,33 @@ export class Targets {
     const root = new THREE.Group(); root.name = `paper_${i + 1}`;
     const stand = new THREE.Mesh(this.standGeo, voxelMaterial()); root.add(stand);
     const sheet = new THREE.Mesh(CUBE, this.paperMat); sheet.name = 'paper_sheet';
-    sheet.scale.set(W, H, 0.004); sheet.position.set(0, CY, -0.006); root.add(sheet);
+    const front = K ? F[2] : -0.004;
+    sheet.scale.set(W, H, 0.004); sheet.position.set(0, CY, front - 0.002); root.add(sheet);
     const holes = new THREE.InstancedMesh(this.holeGeo, this.holeMat, c.holes_per_target);
     holes.count = 0; holes.frustumCulled = false; holes.name = 'paper_holes';
     holes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     root.add(holes);
     this.scene.add(root);
     const t = new Target('paper', root, root, [sheet], 1);
-    Object.assign(t, { lane: i, x, dist, holes, holeNext: 0, holeCount: 0, shots: 0, cy: CY, sheetFront: -0.004 });
+    Object.assign(t, { lane: i, x, dist, holes, holeNext: 0, holeCount: 0, shots: 0, cy: CY, sheetFront: front, carrier: !!K });
     this.list.push(t); this.hitMeshes.push(sheet);
     this.papers.push(t);
-    this.setPaperDistance(i, dist);
+    this.setPaperDistance(i, dist, true);
   }
 
   /** Move paper target `i` to `d` meters (stand + holes move together; it turns to face the firing line at x = 0). */
-  setPaperDistance(i, d) {
+  setPaperDistance(i, d, snap = false) {
     const t = this.papers[i]; if (!t) return;
     const c = this.cfg.paper; d = Math.min(c.max_m, Math.max(c.min_m, d));
     t.dist = d;
+    if (t.carrier) { if (snap || t.at == null) this.placePaper(t, d); return; } // [3.1] the carrier rides there (update)
+    this.placePaper(t, d);
+  }
+  /** Put paper target `t` at `d` m down-range (carrier: along its rail, never turned). */
+  placePaper(t, d) {
+    const c = this.cfg.paper, o = this.carrier?.origin || [0, 0];
+    t.at = d;
+    if (t.carrier) { t.root.position.set(o[0] + t.x, 0, o[1] - d); t.root.rotation.y = 0; t.root.updateMatrixWorld(true); t.sphere.set(this._v.set(o[0] + t.x, t.cy, o[1] - d).clone(), 0.5); return; }
     t.root.position.set(t.x, 0, -d);
     t.root.rotation.y = c.face_shooter ? Math.atan2(-t.x, d) : 0;
     t.root.updateMatrixWorld(true);
@@ -168,7 +186,7 @@ export class Targets {
   /** Compile the hole shader at load: give each target one (invisible-sized) hole while renderer.compile runs. */
   prewarm(on) { for (const t of this.papers) { if (on) t.holes.setMatrixAt(0, this._m4.makeScale(1e-6, 1e-6, 1e-6)); t.holes.count = on ? Math.max(1, t.holeCount) : t.holeCount; } }
 
-  /** Range distances: every target distance (plates, dummies, crates, star) plus the paper-lane marks to 100 m. */
+  /** Range distances: every target distance (plates, dummies, crates, star) plus the paper-lane marks to tuning.json paper.max_m (50 m indoor hall, [3.1]). */
   distances() {
     const c = this.cfg, set = new Set([...c.plates, ...c.dummies, ...c.crates].map(e => e[1]));
     if (c.star) set.add(c.star.dist);
@@ -351,6 +369,10 @@ export class Targets {
   }
 
   update(dt) {
+    if (this.carrier) for (const t of this.papers) if (t.at !== t.dist) { // [3.1] carrier: glide to the slider distance
+      const v = (this.carrier.speed_mps ?? 3) * dt, e = t.dist - t.at;
+      this.placePaper(t, Math.abs(e) <= v ? t.dist : t.at + Math.sign(e) * v);
+    }
     for (const t of this.list) {
       if (t.flash > 0) {
         t.flash -= dt;

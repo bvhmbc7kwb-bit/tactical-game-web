@@ -59,7 +59,7 @@ export class MapIndex {
     });
     const R = cfg.road || { asphalt_m: 9, with_sidewalk_m: 12 };
     this.streets = (roadside?.road?.streets || []).map(s => {
-      const hw = R.with_sidewalk_m / 2, ha = R.asphalt_m / 2, x = s.axis === 'x';
+      const ha = (s.asphalt_m ?? R.asphalt_m) / 2, hw = s.asphalt_m ? ha + (s.sidewalk_m ?? 2.5) : R.with_sidewalk_m / 2, x = s.axis === 'x'; // [3.1] per-street widths from roadside.json
       const box = h => x ? [s.from, s.line - h, s.to, s.line + h] : [s.line - h, s.from, s.line + h, s.to];
       const sn = cfg.names?.street_names?.[s.id];
       return { id: s.id, name: sn || `${s.id}${cfg.names?.street_suffix ?? ' st'}`, walk: box(hw), asphalt: box(ha) };

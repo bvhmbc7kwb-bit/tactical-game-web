@@ -80,7 +80,9 @@ export class Scavenge {
     P.jump.headroom = makeHeadroom(this.THREE, this.world);
     const NE = this.noise?.cfg?.events || {}, jl = NE.jump_land_m; // [3.0] data/noise.json events
     this.noiseFn = makeNoise(this.noise, this.zombies);
-    P.jump.onLand = v => { if (jl) this.noiseFn('jump', { x: P.pos.x, y: P.pos.y, z: P.pos.z }, jl); this.rumble.play('land'); };
+    P.jump.onLand = v => { // [3.1] landing noise x noise.json surface_mult of what you land on
+      const s = this.world?.surfaceAt?.(P.pos.x, P.pos.z, P.pos.y); P.surface = s || P.surface;
+      if (jl) this.noiseFn('jump', { x: P.pos.x, y: P.pos.y, z: P.pos.z }, jl * (this.noise?.surfaceMult?.(s) ?? 1)); this.rumble.play('land'); };
     P.stamina.onExhausted = () => { this.hud.toast('Exhausted'); this.rumble.play('exhausted'); };
     // ---- melee ----
     const THREE = this.THREE;
@@ -157,7 +159,7 @@ export class Scavenge {
     const items = I.slots.map((s, i) => ({ id: String(i), label: s ? this.itemLabel(s) : '— empty —', tag: s ? 'A / Y drop' : '' }));
     items.push({ id: 'melee', label: `Melee: ${I.melee ? this.itemLabel({ kind: 'melee', id: I.melee }) : 'none'}`, tag: I.melee ? 'Y drop' : '' });
     W.slots.forEach((g, k) => items.push({ id: `gun${k}`, label: `Weapon ${k + 1}: ${g ? W.guns[g].label : 'empty'}`, tag: g && W.slots.filter(Boolean).length > 1 ? 'Y drop' : '' }));
-    const top = { title: `Backpack (${I.slots.filter(Boolean).length} / ${I.slots.length})`, cols: 4, note: 'D-pad moves · A = item / equip / unequip · Y / G = drop · B = close', items,
+    const top = { title: `Backpack (${I.slots.filter(Boolean).length} / ${I.slots.length})`, note: 'D-pad moves · A = item / equip / unequip · Y / G = drop · B = close', items,
       onAlt: (id, b) => (b === 3 ? (this.dropSlot(id), this.backpackMenu()) : null),
       onPick: id => {
         if (/^gun\d$/.test(id)) { const g = W.slots[+id[3]]; return g ? this.att.gunMenu(g, () => this.backpackMenu()) : top; }
