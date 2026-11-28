@@ -14,7 +14,7 @@ export const ACTIONS = [
   { id: 'sprint',   label: 'Sprint',               mode: 'hold', def: 4,  key: 'Shift' },
   { id: 'crouch',   label: 'Crouch',               mode: 'tap',  def: 1,  key: 'C' },
   { id: 'reload',   label: 'Reload',               mode: 'tap',  def: 2,  key: 'R' },
-  { id: 'leanL',    label: 'Lean left',            mode: 'tap',  def: 10, key: 'Q' },
+  { id: 'leanL',    label: 'Lean left',            mode: 'tap',  def: null, key: 'Q' }, // controller default: context button while aiming
   { id: 'leanR',    label: 'Lean right',           mode: 'tap',  def: 11, key: 'E' },
   { id: 'view',     label: '3rd-person inspect',   mode: 'tap',  def: 8,  key: 'V' },
 ];
@@ -26,6 +26,7 @@ export const TOGGLES = [ // on/off switches shown in the menu (not controller-bo
   { key: 'silencerOn', label: 'Suppressor',       section: 'att', def: false },
   { key: 'vibration', label: 'Controller vibration', section: 'opt', def: false },
   { key: 'invertY',   label: 'Invert look Y',     section: 'opt', def: false },
+  { key: 'unaimCancelsLean', label: 'Un-aiming cancels lean', section: 'opt', def: true },
 ];
 
 export const SLIDERS = [
@@ -33,6 +34,11 @@ export const SLIDERS = [
   { key: 'sensY',   label: 'Look sensitivity Y (up/down)', min: 0.25, max: 3, step: 0.05, def: 1 },
   { key: 'adsMult', label: 'ADS sensitivity multiplier', min: 0.3, max: 1.5, step: 0.05, def: 1 },
 ];
+
+// Smart context button: one button that does `hip` when not aiming and `ads` while aiming (ADS held or toggled on).
+// The action is chosen on the press and kept until release, so a press never changes meaning half-way.
+export const CONTEXT_ACTIONS = ['sprint', 'crouch', 'leanL', 'leanR', 'reload', 'view'];
+export const DEFAULT_CONTEXT = { on: true, button: 10, hip: 'sprint', ads: 'leanL' }; // LS click: sprint / lean left
 
 const KEY = 'tactical-game-web-settings-v2'; // same key as web-2.0 so saved bindings/sensitivity carry over; new fields are optional
 
@@ -50,7 +56,19 @@ export class Settings {
           const v = s.bindings[a.id];
           if (v === null || (Number.isInteger(v) && v >= 0 && v < BUTTON_COUNT && v !== MENU_BUTTON)) this.bindings[a.id] = v;
         }
+        if (s.context && typeof s.context === 'object') { // web-2.2+ save
+          const c = s.context;
+          if (typeof c.on === 'boolean') this.context.on = c.on;
+          if (Number.isInteger(c.button) && c.button >= 0 && c.button < BUTTON_COUNT && c.button !== MENU_BUTTON) this.context.button = c.button;
+          if (CONTEXT_ACTIONS.includes(c.hip)) this.context.hip = c.hip;
+          if (CONTEXT_ACTIONS.includes(c.ads)) this.context.ads = c.ads;
+        } else if (s.bindings) {
+          // Migration from web-2.0/2.1 saves: the context button (LS click) takes over from whatever was on it
+          // (by default Lean left). Everything else - other bindings, modes, sensitivity, toggles - is kept.
+          this.migratedFrom = this.actionOn(this.context.button)?.id || 'none';
+        }
         this.dedupe();
+        if (this.migratedFrom) this.save(); // write the migrated settings once (the toast still shows this session)
       }
     } catch { /* ignore corrupt storage */ }
   }
@@ -60,11 +78,12 @@ export class Settings {
     for (const sl of SLIDERS) this[sl.key] = sl.def;
     for (const t of TOGGLES) this[t.key] = t.def;
     this.modes = { ...DEFAULT_MODES };
+    this.context = { ...DEFAULT_CONTEXT };
     if (notify) this.changed();
   }
 
-  dedupe() { // a corrupt/edited save could bind one button twice; keep the first
-    const seen = new Set();
+  dedupe() { // a corrupt/edited save could bind one button twice; keep the first. The context button is never also a binding.
+    const seen = new Set(this.context.on ? [this.context.button] : []);
     for (const a of ACTIONS) {
       const b = this.bindings[a.id];
       if (b == null) continue;
@@ -73,7 +92,7 @@ export class Settings {
   }
 
   save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ bindings: this.bindings, sensX: this.sensX, sensY: this.sensY, adsMult: this.adsMult, modes: this.modes, ...Object.fromEntries(TOGGLES.map(t => [t.key, this[t.key]])) })); } catch { /* private mode */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ bindings: this.bindings, sensX: this.sensX, sensY: this.sensY, adsMult: this.adsMult, modes: this.modes, context: this.context, ...Object.fromEntries(TOGGLES.map(t => [t.key, this[t.key]])) })); } catch { /* private mode */ }
   }
   changed() { this.save(); for (const f of this.listeners) f(); }
   onChange(f) { this.listeners.push(f); }
@@ -88,6 +107,7 @@ export class Settings {
    */
   bind(actionId, button) {
     if (button === MENU_BUTTON) return { rejected: true };
+    if (this.context.on && button === this.context.button) return { rejected: 'context' };
     const old = this.bindings[actionId];
     const other = this.actionOn(button);
     let res = {};
@@ -103,4 +123,17 @@ export class Settings {
   set(key, value) { this[key] = value; this.changed(); }
   setMode(id, mode) { this.modes[id] = mode; this.changed(); }
   isModeable(id) { return MODEABLE.includes(id); }
+
+  /** Context button settings. Choosing a button (or switching the feature on) unbinds whatever action used that button. */
+  setContext(patch) {
+    const c = { ...this.context, ...patch };
+    if (c.button === MENU_BUTTON) return { rejected: true };
+    let freed = null;
+    if (c.on) { const a = this.actionOn(c.button); if (a) { freed = a; this.bindings[a.id] = null; } }
+    this.context = c;
+    this.changed();
+    return { freed };
+  }
+  /** Which action the context button triggers right now (null when off). */
+  contextAction(aiming) { return this.context.on ? (aiming ? this.context.ads : this.context.hip) : null; }
 }

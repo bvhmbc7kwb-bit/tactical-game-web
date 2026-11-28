@@ -1,5 +1,8 @@
-// Builds voxel models from the shared spec data (data/specs.json, a copy of docs/models/specs.json).
-// Every part is the ONE shared unit cube, scaled to `size` and centered at `pos`.
+// Builds voxel models from the shared spec data (data/specs.json, a copy of docs/models/specs.json, spec v3).
+// Every part is a unit cube scaled to `size` and centered at `pos` (meters). For speed, each rigid
+// `node` of a model (Operator: body/head/arm_R/arm_L/hand_R/hand_L, Rifle: body/magazine, attachments:
+// body) is merged into ONE BufferGeometry with per-vertex colors, so a model costs one draw call per
+// node instead of one per voxel. Faces fully covered by another box of the same node are culled.
 import * as THREE from 'three';
 
 export const CUBE = new THREE.BoxGeometry(1, 1, 1);
@@ -14,23 +17,99 @@ export function colorMaterial(rgb, { unique = false } = {}) {
   return m;
 }
 
+// One shared vertex-colored material for all voxel models (unique copies only for hit-flash targets).
+const VOXEL_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
+export function voxelMaterial(unique = false) { return unique ? new THREE.MeshLambertMaterial({ vertexColors: true }) : VOXEL_MAT; }
+
 export async function loadSpecs(url = 'data/specs.json') {
   const r = await fetch(url, { cache: 'no-cache' });
   if (!r.ok) throw new Error(`specs ${r.status}`);
   return r.json();
 }
 
-function partMesh(p, opts) {
-  const mesh = new THREE.Mesh(CUBE, colorMaterial(p.color, opts));
-  mesh.position.fromArray(p.pos);
-  mesh.scale.fromArray(p.size);
-  mesh.name = p.name;
-  return mesh;
+/** All boxes of a model (parts + expanded repeat blocks) as { name, pos, size, color, node }. */
+export function modelBoxes(m) {
+  const out = m.parts.map(p => ({ ...p, node: p.node || 'body' }));
+  for (const rep of m.repeat || []) {
+    for (let k = 0; k < rep.count; k++) {
+      out.push({ name: `${rep.name}_${String(k + 1).padStart(2, '0')}`, pos: rep.first_pos.map((v, i) => v + rep.step[i] * k),
+        size: rep.size, color: rep.color, node: rep.node || 'body' });
+    }
+  }
+  return out;
+}
+
+// face table: axis, sign, and the 4 corners (unit cube, CCW seen from outside)
+const FACES = [
+  [0, 1, [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]]],
+  [0, -1, [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]]],
+  [1, 1, [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]]],
+  [1, -1, [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]]],
+  [2, 1, [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]],
+  [2, -1, [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]]],
+];
+const EPS = 1e-6, OUT = 1e-4;
+
+/** Merge boxes into one geometry (positions relative to `origin`), culling faces covered by another box. */
+export function mergeBoxes(boxes, origin = [0, 0, 0]) {
+  const lo = boxes.map(b => b.pos.map((c, i) => c - b.size[i] / 2));
+  const hi = boxes.map(b => b.pos.map((c, i) => c + b.size[i] / 2));
+  const pos = [], nor = [], col = [], idx = [];
+  let culled = 0, faces = 0;
+  for (let a = 0; a < boxes.length; a++) {
+    const b = boxes[a];
+    for (const [ax, s, corners] of FACES) {
+      faces++;
+      const v = s > 0 ? hi[a][ax] : lo[a][ax];
+      const u = (ax + 1) % 3, w = (ax + 2) % 3;
+      let hidden = false;
+      for (let c = 0; c < boxes.length && !hidden; c++) {
+        if (c === a) continue;
+        const reaches = s > 0 ? (lo[c][ax] <= v + EPS && hi[c][ax] >= v + OUT) : (hi[c][ax] >= v - EPS && lo[c][ax] <= v - OUT);
+        hidden = reaches && lo[c][u] <= lo[a][u] + EPS && hi[c][u] >= hi[a][u] - EPS && lo[c][w] <= lo[a][w] + EPS && hi[c][w] >= hi[a][w] - EPS;
+      }
+      if (hidden) { culled++; continue; }
+      const base = pos.length / 3;
+      for (const k of corners) {
+        pos.push(b.pos[0] - origin[0] + k[0] * b.size[0] / 2, b.pos[1] - origin[1] + k[1] * b.size[1] / 2, b.pos[2] - origin[2] + k[2] * b.size[2] / 2);
+        nor.push(ax === 0 ? s : 0, ax === 1 ? s : 0, ax === 2 ? s : 0);
+        col.push(b.color[0], b.color[1], b.color[2]);
+      }
+      idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeBoundingSphere(); g.computeBoundingBox();
+  g.userData = { voxels: boxes.length, faces, culled };
+  return g;
+}
+
+const geoCache = new Map(); // geometry per model node is shared by every instance of that model
+
+function nodeOrigin(boxes, node) {
+  const base = boxes.find(b => b.name === node); // arm_X / hand_X nodes pivot on their base part
+  return base ? base.pos : [0, 0, 0];
+}
+
+export function nodeGeometry(specs, modelName, node) {
+  const key = `${specs.spec_version}:${modelName}:${node}`;
+  if (geoCache.has(key)) return geoCache.get(key);
+  const all = modelBoxes(specs.models[modelName]);
+  const boxes = all.filter(b => b.node === node);
+  const origin = nodeOrigin(all, node);
+  const geo = mergeBoxes(boxes, origin);
+  geo.userData.origin = origin;
+  geoCache.set(key, geo);
+  return geo;
 }
 
 /**
  * Build one model. Returns a Group with:
- *   userData.parts   name -> Mesh
+ *   userData.nodes   node name -> Mesh (merged geometry, one draw call)
  *   userData.sockets name -> Object3D (positioned at the socket)
  */
 export function buildModel(specs, modelName, opts = {}) {
@@ -38,19 +117,16 @@ export function buildModel(specs, modelName, opts = {}) {
   if (!m) throw new Error(`no model ${modelName}`);
   const g = new THREE.Group();
   g.name = modelName;
-  const parts = {};
-  for (const p of m.parts) {
-    const mesh = partMesh(p, opts);
+  const mat = voxelMaterial(!!opts.unique);
+  const nodes = {};
+  for (const node of [...new Set(modelBoxes(m).map(b => b.node))]) {
+    const geo = nodeGeometry(specs, modelName, node);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = node;
+    mesh.position.fromArray(geo.userData.origin);
+    mesh.userData.voxels = geo.userData.voxels;
     g.add(mesh);
-    parts[p.name] = mesh;
-  }
-  for (const rep of m.repeat || []) {
-    for (let k = 0; k < rep.count; k++) {
-      const pos = rep.first_pos.map((v, i) => v + rep.step[i] * k);
-      const mesh = partMesh({ name: `${rep.name}_${k + 1}`, pos, size: rep.size, color: rep.color }, opts);
-      g.add(mesh);
-      parts[mesh.name] = mesh;
-    }
+    nodes[node] = mesh;
   }
   const sockets = {};
   for (const s of m.sockets || []) {
@@ -60,9 +136,10 @@ export function buildModel(specs, modelName, opts = {}) {
     g.add(o);
     sockets[s.name] = o;
   }
-  g.userData.parts = parts;
+  g.userData.nodes = nodes;
   g.userData.sockets = sockets;
   g.userData.spec = m;
+  g.userData.material = mat;
   return g;
 }
 
@@ -92,10 +169,10 @@ export function silencerLength(specs) {
   return max;
 }
 
-/** Skin-colored hand cube sized like Operator_Base hands, placed on a rifle socket (arms hidden per v2 note). */
+/** The gloved hand node of Operator_Base (hand + its details), centered on a rifle socket (hold_rifle pose). */
 export function handOnSocket(specs, rifle, handName, socketName, opts = {}) {
-  const hp = specs.models.Operator_Base.parts.find(p => p.name === handName);
-  const mesh = partMesh({ ...hp, pos: [0, 0, 0] }, opts);
+  const mesh = new THREE.Mesh(nodeGeometry(specs, 'Operator_Base', handName), voxelMaterial(!!opts.unique));
+  mesh.name = handName; mesh.userData.voxels = mesh.geometry.userData.voxels;
   rifle.userData.sockets[socketName].add(mesh);
   return mesh;
 }
@@ -105,8 +182,8 @@ export function buildOperator(specs, pose = 'stand', opts = {}) {
   const op = buildModel(specs, 'Operator_Base', opts);
   if (pose === 'hold_rifle') {
     const hold = specs.poses.hold_rifle;
-    const parts = op.userData.parts;
-    for (const n of ['arm_R', 'arm_L', 'hand_R', 'hand_L']) parts[n].visible = false;
+    const nodes = op.userData.nodes;
+    for (const n of ['arm_R', 'arm_L', 'hand_R', 'hand_L']) if (nodes[n]) nodes[n].visible = false;
     const kit = buildRifleKit(specs, opts);
     kit.rifle.position.fromArray(hold.rifle_root.pos);
     kit.rifle.rotation.y = THREE.MathUtils.degToRad(hold.rifle_root.yaw_deg);

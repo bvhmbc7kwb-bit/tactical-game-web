@@ -71,8 +71,8 @@ export class Targets {
     const op = buildOperator(this.specs, 'stand', { unique: true }); // faces +Z = toward the player
     pivot.add(op);
     this.scene.add(root);
-    const meshes = Object.values(op.userData.parts);
-    for (const m of meshes) m.userData.head = /^(head|hair|eye|pupil)/.test(m.name);
+    const meshes = Object.values(op.userData.nodes); // merged nodes; they share one unique material per dummy
+    for (const m of meshes) m.userData.head = m.name === 'head'; // head node = head, helmet, face details
     this.register(new Target('dummy', root, pivot, meshes, 100), 0.9, 1.2);
   }
 

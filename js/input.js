@@ -5,6 +5,7 @@
 //   pressed:Set of one-shot actions, pad:{down,strong,ly} for the menu.
 
 import { ACTIONS, BUTTON_COUNT, MENU_BUTTON, TRIGGERS, MODEABLE } from './bindings.js';
+const LEANS = ['leanL', 'leanR'];
 
 const KEY_ACTIONS = { KeyR: 'reload', KeyV: 'view', KeyH: 'menu', Escape: 'menuEsc' };
 const MENU_ONLY = new Set(['menu', 'menuEsc']);
@@ -18,6 +19,10 @@ export class Input {
     // touch aim/sprint/crouch/lean are latched on-screen toggles (always toggles, whatever the Hold/Toggle setting)
     this.touch = { moveX: 0, moveY: 0, dx: 0, dy: 0, fire: false, aim: false, sprint: false, crouch: false, leanL: false, leanR: false };
     this.rawPrev = {}; this.tog = {}; this.lastRumble = 0;
+    this.aimPrev = false;      // resolved aim last frame (any source) - picks the context button's action on press
+    this.ctxTarget = null;     // action the held context button is driving (latched on the press)
+    this.suppress = {};        // raw input ignored until released (no stuck sprint/lean across ADS changes)
+    this.onTouchSync = null;   // called when touch latches are cleared so the on-screen buttons update
     this.queued = new Set();
     this.queuedFire = false;
     this.prev = new Array(BUTTON_COUNT).fill(false);
@@ -109,6 +114,18 @@ export class Input {
       if (a.mode === 'tap' && !MODEABLE.includes(a.id)) { if (down[idx] && !this.prev[idx]) out.pressed.add(a.id); }
       else { out.hold[a.id] = down[idx]; if (a.id === 'fire' && down[idx] && !this.prev[idx]) out.fireEdge = true; }
     }
+    // Smart context button: hip action when not aiming, ADS action while aiming; latched for the whole press.
+    const C = this.settings.context;
+    if (C.on && C.button != null) {
+      const cb = C.button;
+      if (down[cb] && !this.prev[cb]) {
+        this.ctxTarget = this.settings.contextAction(this.aimPrev);
+        if (this.ctxTarget && !MODEABLE.includes(this.ctxTarget)) out.pressed.add(this.ctxTarget); // reload / view: one-shot
+      }
+      if (!down[cb]) this.ctxTarget = null;
+      if (this.ctxTarget && MODEABLE.includes(this.ctxTarget)) out.hold[this.ctxTarget] = true;
+    } else this.ctxTarget = null;
+    out.ctx = this.ctxTarget;
     if (down[MENU_BUTTON] && !this.prev[MENU_BUTTON]) out.pressed.add('menu');
     this.prev = down;
     const [mx, my] = this.deadzone2(gp.axes[0] || 0, gp.axes[1] || 0);
@@ -165,7 +182,14 @@ export class Input {
       for (const a of g.pressed) s.pressed.add(a);
     }
     // Hold vs Toggle per action (settings.modes). While the menu is open nothing flips, so menu presses (e.g. B = back) can't toggle crouch.
+    // `aim` is resolved first so sprint/lean can react to ADS changes in the same frame.
+    let aimOn = this.aimPrev;
     for (const id of MODEABLE) {
+      if (id !== 'aim') {
+        // Suppressed inputs count as released until the player lets go of them (prevents stuck sprint/lean).
+        if (id === 'sprint' && aimOn) this.suppress.sprint = true; // sprint can't start or be toggled on while aiming
+        if (this.suppress[id]) { if (!raw[id] && !(id === 'sprint' && aimOn)) this.suppress[id] = false; else raw[id] = false; }
+      }
       const down = !!raw[id], edge = down && !this.rawPrev[id];
       this.rawPrev[id] = down;
       let active;
@@ -178,6 +202,13 @@ export class Input {
         active = !!this.tog[id];
       } else { this.tog[id] = false; active = down; }
       s[id] = active || !!this.touch[id];
+      if (id === 'aim' && this.enabled) { // menu open: ADS state is frozen, so opening the menu never cancels a lean
+        aimOn = s.aim;
+        if (aimOn && !this.aimPrev) this.onAimStart();
+        else if (!aimOn && this.aimPrev) this.onAimEnd(raw);
+        this.aimPrev = aimOn;
+      }
+      if (id === 'sprint' && aimOn && this.touch.sprint) { this.touch.sprint = false; s.sprint = active; this.onTouchSync?.(); } // touch SPRINT can't latch during ADS
     }
     const m = Math.hypot(s.moveX, s.moveY);
     if (m > 1) { s.moveX /= m; s.moveY /= m; }
@@ -187,6 +218,25 @@ export class Input {
     }
     return s;
   }
+
+  /** Entering ADS stops sprint (toggle latch and touch latch cleared; a held sprint input must be re-pressed). */
+  onAimStart() {
+    this.tog.sprint = false; this.suppress.sprint = true;
+    if (this.touch.sprint) { this.touch.sprint = false; this.onTouchSync?.(); }
+  }
+  /** Leaving ADS: optionally cancels both leans (setting "Un-aiming cancels lean"). Held lean inputs must be re-pressed. */
+  onAimEnd(raw) {
+    if (!this.settings.unaimCancelsLean) return;
+    let touched = false;
+    for (const id of LEANS) {
+      this.tog[id] = false;
+      if (raw[id]) this.suppress[id] = true;
+      if (this.touch[id]) { this.touch[id] = false; touched = true; }
+    }
+    if (touched) this.onTouchSync?.();
+  }
+  /** Clear every latch (used by Reset and when the menu opens). */
+  resetLatches() { this.tog = {}; this.suppress = {}; this.ctxTarget = null; }
 
   rumble(strength = 0.25, ms = 90) {
     if (!this.settings.vibration) return;

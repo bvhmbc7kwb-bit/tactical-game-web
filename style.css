@@ -124,3 +124,8 @@ input[type=range] { touch-action: none; }
 .row .mode.fixed { background: transparent; border-color: rgba(255,255,255,.12); color: rgba(255,255,255,.4); }
 .row .mode.tg { background: #3b3320; border-color: rgba(255,204,77,.6); color: var(--accent); }
 .row.focus .mode:not(.fixed)::before { content: '◀ '; opacity: .6; } .row.focus .mode:not(.fixed)::after { content: ' ▶'; opacity: .6; }
+/* web-2.2: context button rows */
+.row.bind .btn { font-size: .85em; }
+.row.ctx .cyc { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); cursor: pointer; user-select: none; }
+.row.ctx.dim { opacity: .45; }
+.row .lbl small { font-weight: 500; opacity: .6; }

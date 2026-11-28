@@ -1,1127 +1,408 @@
 {
-  "schema": "tactical-game voxel model specs",
-  "spec_version": 2,
-  "date": "2026-11-27",
-  "conventions": {
-    "units": "meters",
-    "axes": "right-handed, Y up",
-    "box": "every part is the shared unit cube scaled to 'size' (full extents) and centered at 'pos' in the model's local space",
-    "colors": "linear RGB 0..1",
-    "sides": "left/right are the model's own left/right. Operator faces +Z, so its right is -X. Rifle and attachments point +X with +Y up, so their right is +Z."
+ "schema": "tactical-game voxel model specs",
+ "spec_version": 3,
+ "date": "2026-11-27",
+ "conventions": {
+  "units": "meters",
+  "axes": "right-handed, Y up",
+  "box": "every part is the shared unit cube scaled to 'size' (full extents) and centered at 'pos' in the model's local space",
+  "colors": "linear RGB 0..1",
+  "sides": "left/right are the model's own left/right. Operator faces +Z, so its right is -X. Rifle and attachments point +X with +Y up, so their right is +Z.",
+  "v3_fields": "Optional per-part fields: 'on' (host part; overlap intended), 'also' (other parts it may touch), 'node' (rigid group: parts in one node move together and can be merged into one mesh)."
+ },
+ "tolerance_m": 0.0005,
+ "models": {
+  "Operator_Base": {
+   "origin": "feet center on the ground (boot bottoms at y = 0)",
+   "facing": "+Z",
+   "parts": [
+    {"name": "head", "pos": [0, 1.422, 0], "size": [0.405, 0.405, 0.405], "color": [0.8, 0.6, 0.45], "node": "head"},
+    {"name": "eye_R", "pos": [-0.09, 1.45, 0.2125], "size": [0.07, 0.05, 0.02], "color": [0.95, 0.95, 0.95], "on": "head", "node": "head"},
+    {"name": "eye_L", "pos": [0.09, 1.45, 0.2125], "size": [0.07, 0.05, 0.02], "color": [0.95, 0.95, 0.95], "on": "head", "node": "head"},
+    {"name": "pupil_R", "pos": [-0.09, 1.445, 0.2275], "size": [0.03, 0.03, 0.01], "color": [0.08, 0.08, 0.1], "on": "eye_R", "node": "head"},
+    {"name": "pupil_L", "pos": [0.09, 1.445, 0.2275], "size": [0.03, 0.03, 0.01], "color": [0.08, 0.08, 0.1], "on": "eye_L", "node": "head"},
+    {"name": "brow_R", "pos": [-0.09, 1.489, 0.2085], "size": [0.07, 0.012, 0.012], "color": [0.25, 0.16, 0.09], "on": "head", "node": "head"},
+    {"name": "brow_L", "pos": [0.09, 1.489, 0.2085], "size": [0.07, 0.012, 0.012], "color": [0.25, 0.16, 0.09], "on": "head", "node": "head"},
+    {"name": "nose", "pos": [0.0, 1.415, 0.215], "size": [0.04, 0.05, 0.025], "color": [0.62, 0.42, 0.3], "on": "head", "node": "head"},
+    {"name": "mouth", "pos": [0.0, 1.3425, 0.2055], "size": [0.1, 0.015, 0.006], "color": [0.45, 0.2, 0.17], "on": "head", "node": "head"},
+    {"name": "ear_R", "pos": [-0.21, 1.415, 0.005], "size": [0.015, 0.07, 0.05], "color": [0.62, 0.42, 0.3], "on": "head", "node": "head"},
+    {"name": "ear_L", "pos": [0.21, 1.415, 0.005], "size": [0.015, 0.07, 0.05], "color": [0.62, 0.42, 0.3], "on": "head", "node": "head"},
+    {"name": "helmet", "pos": [0.0, 1.6055, -0.0035], "size": [0.444, 0.191, 0.437], "color": [0.3, 0.33, 0.24], "on": "head", "node": "head"},
+    {"name": "helmet_brim", "pos": [0.0, 1.515, 0.225], "size": [0.4, 0.02, 0.02], "color": [0.2, 0.22, 0.16], "on": "helmet", "node": "head"},
+    {"name": "nvg_shroud", "pos": [0.0, 1.61, 0.226], "size": [0.08, 0.06, 0.022], "color": [0.07, 0.07, 0.08], "on": "helmet", "node": "head"},
+    {"name": "helmet_rail_R", "pos": [-0.227, 1.565, 0.0], "size": [0.01, 0.03, 0.24], "color": [0.2, 0.22, 0.16], "on": "helmet", "node": "head"},
+    {"name": "helmet_rail_L", "pos": [0.227, 1.565, 0.0], "size": [0.01, 0.03, 0.24], "color": [0.2, 0.22, 0.16], "on": "helmet", "node": "head"},
+    {"name": "helmet_patch", "pos": [0.0, 1.615, -0.227], "size": [0.12, 0.07, 0.01], "color": [0.55, 0.47, 0.33], "on": "helmet", "node": "head"},
+    {"name": "helmet_strobe", "pos": [0.0, 1.635, -0.236], "size": [0.04, 0.03, 0.008], "color": [0.07, 0.07, 0.08], "on": "helmet_patch", "node": "head"},
+    {"name": "chin_strap_R", "pos": [-0.20475, 1.405, 0.0475], "size": [0.0045, 0.21, 0.015], "color": [0.07, 0.07, 0.08], "on": "head", "also": [ "helmet" ], "node": "head"},
+    {"name": "chin_strap_L", "pos": [0.20475, 1.405, 0.0475], "size": [0.0045, 0.21, 0.015], "color": [0.07, 0.07, 0.08], "on": "head", "also": [ "helmet" ], "node": "head"},
+    {"name": "torso", "pos": [0, 0.972, 0], "size": [0.45, 0.63, 0.252], "color": [0.15, 0.15, 0.15], "node": "body"},
+    {"name": "vest", "pos": [0, 0.999, 0.045], "size": [0.495, 0.585, 0.288], "color": [0.35, 0.42, 0.22], "node": "body"},
+    {"name": "front_plate", "pos": [0.0, 1.07475, 0.194], "size": [0.38, 0.2895, 0.01], "color": [0.27, 0.32, 0.17], "on": "vest", "node": "body"},
+    {"name": "back_plate", "pos": [0.0, 1.08475, -0.131], "size": [0.38, 0.2695, 0.01], "color": [0.27, 0.32, 0.17], "on": "torso", "node": "body"},
+    {"name": "shoulder_strap_R", "pos": [-0.13, 1.29825, 0.0265], "size": [0.06, 0.0135, 0.325], "color": [0.27, 0.32, 0.17], "on": "vest", "also": [ "head" ], "node": "body"},
+    {"name": "shoulder_strap_L", "pos": [0.13, 1.29825, 0.0265], "size": [0.06, 0.0135, 0.325], "color": [0.27, 0.32, 0.17], "on": "vest", "also": [ "head" ], "node": "body"},
+    {"name": "cummerbund_R", "pos": [-0.2525, 0.94, 0.04], "size": [0.01, 0.32, 0.24], "color": [0.42, 0.48, 0.28], "on": "vest", "node": "body"},
+    {"name": "cummerbund_L", "pos": [0.2525, 0.94, 0.04], "size": [0.01, 0.32, 0.24], "color": [0.42, 0.48, 0.28], "on": "vest", "node": "body"},
+    {"name": "mag_pouch_1", "pos": [-0.13, 0.82, 0.209], "size": [0.1, 0.16, 0.04], "color": [0.35, 0.42, 0.22], "on": "vest", "node": "body"},
+    {"name": "pouch_flap_1", "pos": [-0.13, 0.885, 0.2315], "size": [0.1, 0.03, 0.005], "color": [0.27, 0.32, 0.17], "on": "mag_pouch_1", "node": "body"},
+    {"name": "pouch_tab_1", "pos": [-0.13, 0.8625, 0.2305], "size": [0.024, 0.015, 0.003], "color": [0.07, 0.07, 0.08], "on": "mag_pouch_1", "also": [ "pouch_flap_1" ], "node": "body"},
+    {"name": "mag_pouch_2", "pos": [0.0, 0.82, 0.209], "size": [0.1, 0.16, 0.04], "color": [0.35, 0.42, 0.22], "on": "vest", "node": "body"},
+    {"name": "pouch_flap_2", "pos": [0.0, 0.885, 0.2315], "size": [0.1, 0.03, 0.005], "color": [0.27, 0.32, 0.17], "on": "mag_pouch_2", "node": "body"},
+    {"name": "pouch_tab_2", "pos": [0.0, 0.8625, 0.2305], "size": [0.024, 0.015, 0.003], "color": [0.07, 0.07, 0.08], "on": "mag_pouch_2", "also": [ "pouch_flap_2" ], "node": "body"},
+    {"name": "mag_pouch_3", "pos": [0.13, 0.82, 0.209], "size": [0.1, 0.16, 0.04], "color": [0.35, 0.42, 0.22], "on": "vest", "node": "body"},
+    {"name": "pouch_flap_3", "pos": [0.13, 0.885, 0.2315], "size": [0.1, 0.03, 0.005], "color": [0.27, 0.32, 0.17], "on": "mag_pouch_3", "node": "body"},
+    {"name": "pouch_tab_3", "pos": [0.13, 0.8625, 0.2305], "size": [0.024, 0.015, 0.003], "color": [0.07, 0.07, 0.08], "on": "mag_pouch_3", "also": [ "pouch_flap_3" ], "node": "body"},
+    {"name": "admin_pouch", "pos": [0.0, 0.98, 0.203], "size": [0.16, 0.08, 0.008], "color": [0.42, 0.48, 0.28], "on": "front_plate", "node": "body"},
+    {"name": "name_tape", "pos": [0.0, 1.185, 0.2], "size": [0.12, 0.03, 0.002], "color": [0.55, 0.47, 0.33], "on": "front_plate", "node": "body"},
+    {"name": "radio_pouch", "pos": [0.27375, 1.01, 0.0], "size": [0.0325, 0.12, 0.08], "color": [0.35, 0.42, 0.22], "on": "cummerbund_L", "node": "body"},
+    {"name": "radio_antenna", "pos": [0.275, 1.16, -0.025], "size": [0.01, 0.18, 0.01], "color": [0.07, 0.07, 0.08], "on": "radio_pouch", "node": "body"},
+    {"name": "ifak", "pos": [0.0, 0.86, -0.146], "size": [0.14, 0.12, 0.04], "color": [0.45, 0.12, 0.1], "on": "torso", "node": "body"},
+    {"name": "ifak_cross", "pos": [0.0, 0.86, -0.168], "size": [0.024, 0.04, 0.004], "color": [0.95, 0.95, 0.95], "on": "ifak", "node": "body"},
+    {"name": "belt", "pos": [0.0, 0.67, 0.0], "size": [0.47, 0.06, 0.272], "color": [0.07, 0.07, 0.08], "on": "torso", "also": [ "leg_R", "leg_L" ], "node": "body"},
+    {"name": "belt_buckle", "pos": [0.0, 0.67, 0.14], "size": [0.06, 0.04, 0.008], "color": [0.33, 0.33, 0.34], "on": "belt", "node": "body"},
+    {"name": "dump_pouch", "pos": [0.0, 0.645, -0.141], "size": [0.16, 0.09, 0.01], "color": [0.27, 0.32, 0.17], "on": "belt", "also": [ "leg_R", "leg_L" ], "node": "body"},
+    {"name": "arm_R", "pos": [-0.378, 0.972, 0], "size": [0.162, 0.585, 0.162], "color": [0.25, 0.25, 0.25], "node": "arm_R"},
+    {"name": "sleeve_cuff_R", "pos": [-0.378, 0.73, 0.0], "size": [0.17, 0.03, 0.17], "color": [0.15, 0.15, 0.15], "on": "arm_R", "node": "arm_R"},
+    {"name": "shoulder_patch_R", "pos": [-0.461, 1.15, 0.0], "size": [0.004, 0.06, 0.06], "color": [0.27, 0.32, 0.17], "on": "arm_R", "node": "arm_R"},
+    {"name": "hand_R", "pos": [-0.378, 0.639, 0], "size": [0.144, 0.144, 0.144], "color": [0.18, 0.17, 0.15], "node": "hand_R"},
+    {"name": "knuckle_pad_R", "pos": [-0.378, 0.635, 0.076], "size": [0.12, 0.03, 0.008], "color": [0.1, 0.1, 0.1], "on": "hand_R", "node": "hand_R"},
+    {"name": "glove_cuff_R", "pos": [-0.378, 0.705, 0.0], "size": [0.154, 0.02, 0.154], "color": [0.1, 0.1, 0.1], "on": "hand_R", "also": [ "arm_R", "sleeve_cuff_R" ], "node": "hand_R"},
+    {"name": "thumb_R", "pos": [-0.298, 0.635, 0.02], "size": [0.016, 0.05, 0.04], "color": [0.18, 0.17, 0.15], "on": "hand_R", "node": "hand_R"},
+    {"name": "arm_L", "pos": [0.378, 0.972, 0], "size": [0.162, 0.585, 0.162], "color": [0.25, 0.25, 0.25], "node": "arm_L"},
+    {"name": "sleeve_cuff_L", "pos": [0.378, 0.73, 0.0], "size": [0.17, 0.03, 0.17], "color": [0.15, 0.15, 0.15], "on": "arm_L", "node": "arm_L"},
+    {"name": "shoulder_patch_L", "pos": [0.461, 1.15, 0.0], "size": [0.004, 0.06, 0.06], "color": [0.55, 0.47, 0.33], "on": "arm_L", "node": "arm_L"},
+    {"name": "hand_L", "pos": [0.378, 0.639, 0], "size": [0.144, 0.144, 0.144], "color": [0.18, 0.17, 0.15], "node": "hand_L"},
+    {"name": "knuckle_pad_L", "pos": [0.378, 0.635, 0.076], "size": [0.12, 0.03, 0.008], "color": [0.1, 0.1, 0.1], "on": "hand_L", "node": "hand_L"},
+    {"name": "glove_cuff_L", "pos": [0.378, 0.705, 0.0], "size": [0.154, 0.02, 0.154], "color": [0.1, 0.1, 0.1], "on": "hand_L", "also": [ "arm_L", "sleeve_cuff_L" ], "node": "hand_L"},
+    {"name": "thumb_L", "pos": [0.298, 0.635, 0.02], "size": [0.016, 0.05, 0.04], "color": [0.18, 0.17, 0.15], "on": "hand_L", "node": "hand_L"},
+    {"name": "leg_R", "pos": [-0.162, 0.432, 0], "size": [0.198, 0.63, 0.198], "color": [0.35, 0.35, 0.38], "node": "body"},
+    {"name": "knee_pad_R", "pos": [-0.162, 0.43, 0.1105], "size": [0.17, 0.12, 0.023], "color": [0.07, 0.07, 0.08], "on": "leg_R", "node": "body"},
+    {"name": "knee_strap_R", "pos": [-0.162, 0.4225, -0.002], "size": [0.2, 0.015, 0.202], "color": [0.07, 0.07, 0.08], "on": "leg_R", "also": [ "knee_pad_R" ], "node": "body"},
+    {"name": "cargo_pocket_R", "pos": [-0.2695, 0.46, 0.005], "size": [0.017, 0.12, 0.09], "color": [0.28, 0.28, 0.31], "on": "leg_R", "node": "body"},
+    {"name": "boot_R", "pos": [-0.162, 0.1115, 0], "size": [0.234, 0.173, 0.288], "color": [0.25, 0.15, 0.08], "node": "body"},
+    {"name": "sole_R", "pos": [-0.162, 0.0125, 0.003], "size": [0.24, 0.025, 0.3], "color": [0.06, 0.06, 0.06], "on": "boot_R", "node": "body"},
+    {"name": "toe_cap_R", "pos": [-0.162, 0.0525, 0.147], "size": [0.234, 0.055, 0.006], "color": [0.16, 0.1, 0.05], "on": "boot_R", "also": [ "sole_R" ], "node": "body"},
+    {"name": "lace_R1", "pos": [-0.162, 0.115, 0.1465], "size": [0.076, 0.01, 0.005], "color": [0.45, 0.4, 0.3], "on": "boot_R", "node": "body"},
+    {"name": "lace_R2", "pos": [-0.162, 0.145, 0.1465], "size": [0.076, 0.01, 0.005], "color": [0.45, 0.4, 0.3], "on": "boot_R", "node": "body"},
+    {"name": "lace_R3", "pos": [-0.162, 0.175, 0.1465], "size": [0.076, 0.01, 0.005], "color": [0.45, 0.4, 0.3], "on": "boot_R", "node": "body"},
+    {"name": "leg_L", "pos": [0.162, 0.432, 0], "size": [0.198, 0.63, 0.198], "color": [0.35, 0.35, 0.38], "node": "body"},
+    {"name": "knee_pad_L", "pos": [0.162, 0.43, 0.1105], "size": [0.17, 0.12, 0.023], "color": [0.07, 0.07, 0.08], "on": "leg_L", "node": "body"},
+    {"name": "knee_strap_L", "pos": [0.162, 0.4225, -0.002], "size": [0.2, 0.015, 0.202], "color": [0.07, 0.07, 0.08], "on": "leg_L", "also": [ "knee_pad_L" ], "node": "body"},
+    {"name": "cargo_pocket_L", "pos": [0.2695, 0.46, 0.005], "size": [0.017, 0.12, 0.09], "color": [0.28, 0.28, 0.31], "on": "leg_L", "node": "body"},
+    {"name": "boot_L", "pos": [0.162, 0.1115, 0], "size": [0.234, 0.173, 0.288], "color": [0.25, 0.15, 0.08], "node": "body"},
+    {"name": "sole_L", "pos": [0.162, 0.0125, 0.003], "size": [0.24, 0.025, 0.3], "color": [0.06, 0.06, 0.06], "on": "boot_L", "node": "body"},
+    {"name": "toe_cap_L", "pos": [0.162, 0.0525, 0.147], "size": [0.234, 0.055, 0.006], "color": [0.16, 0.1, 0.05], "on": "boot_L", "also": [ "sole_L" ], "node": "body"},
+    {"name": "lace_L1", "pos": [0.162, 0.115, 0.1465], "size": [0.076, 0.01, 0.005], "color": [0.45, 0.4, 0.3], "on": "boot_L", "node": "body"},
+    {"name": "lace_L2", "pos": [0.162, 0.145, 0.1465], "size": [0.076, 0.01, 0.005], "color": [0.45, 0.4, 0.3], "on": "boot_L", "node": "body"},
+    {"name": "lace_L3", "pos": [0.162, 0.175, 0.1465], "size": [0.076, 0.01, 0.005], "color": [0.45, 0.4, 0.3], "on": "boot_L", "node": "body"},
+    {"name": "holster", "pos": [-0.273, 0.535, 0.015], "size": [0.024, 0.17, 0.09], "color": [0.07, 0.07, 0.08], "on": "leg_R", "node": "body"}
+   ],
+   "intended_overlaps": [
+    [
+     "head",
+     "torso",
+     "neck join"
+    ],
+    [
+     "head",
+     "vest",
+     "neck join (vest collar)"
+    ],
+    [
+     "torso",
+     "vest",
+     "vest is worn over the torso"
+    ],
+    [
+     "torso",
+     "leg_R",
+     "hip join"
+    ],
+    [
+     "torso",
+     "leg_L",
+     "hip join"
+    ],
+    [
+     "vest",
+     "leg_R",
+     "vest hem over hip"
+    ],
+    [
+     "vest",
+     "leg_L",
+     "vest hem over hip"
+    ],
+    [
+     "arm_R",
+     "hand_R",
+     "wrist join"
+    ],
+    [
+     "arm_L",
+     "hand_L",
+     "wrist join"
+    ],
+    [
+     "leg_R",
+     "boot_R",
+     "ankle join"
+    ],
+    [
+     "leg_L",
+     "boot_L",
+     "ankle join"
+    ]
+   ],
+   "sockets": [
+    {"name": "shoulder_R", "pos": [-0.378, 1.2645, 0], "forward": [0, 0, 1], "up": [0, 1, 0], "note": "arm_R + hand_R pivot (top center of the arm)"},
+    {"name": "shoulder_L", "pos": [0.378, 1.2645, 0], "forward": [0, 0, 1], "up": [0, 1, 0], "note": "arm_L + hand_L pivot"},
+    {"name": "hand_R", "pos": [-0.378, 0.639, 0], "forward": [0, 0, 1], "up": [0, 1, 0], "note": "center of hand_R in the standing pose; moves with arm_R"},
+    {"name": "hand_L", "pos": [0.378, 0.639, 0], "forward": [0, 0, 1], "up": [0, 1, 0], "note": "center of hand_L in the standing pose; moves with arm_L"},
+    {"name": "eye_camera", "pos": [0, 1.45, 0.2025], "forward": [0, 0, 1], "up": [0, 1, 0], "note": "suggested first-person camera: between the eyes, on the head's front face"},
+    {"name": "weapon_hold", "pos": [-0.1, 1.0, 0.52], "forward": [0, 0, 1], "up": [0, 1, 0], "note": "hold_rifle pose: AR_Voxel_Rifle.grip goes here, rifle +X along +Z (rotate -90 deg about +Y)"}
+   ],
+   "version": 3,
+   "v3_notes": "v2 hair is replaced by a helmet (top still 1.70 m); vest pockets become three mag pouches; hands are gloved; boots split into upper + sole (sole bottom y = 0)."
   },
-  "tolerance_m": 0.0005,
-  "models": {
-    "Operator_Base": {
-      "origin": "feet center on the ground (boot bottoms at y = 0)",
-      "facing": "+Z",
-      "parts": [
-        {
-          "name": "head",
-          "pos": [
-            0,
-            1.422,
-            0
-          ],
-          "size": [
-            0.405,
-            0.405,
-            0.405
-          ],
-          "color": [
-            0.8,
-            0.6,
-            0.45
-          ]
-        },
-        {
-          "name": "hair",
-          "pos": [
-            0,
-            1.602,
-            0
-          ],
-          "size": [
-            0.432,
-            0.198,
-            0.432
-          ],
-          "color": [
-            0.35,
-            0.22,
-            0.12
-          ]
-        },
-        {
-          "name": "eye_R",
-          "pos": [
-            -0.09,
-            1.45,
-            0.2125
-          ],
-          "size": [
-            0.07,
-            0.05,
-            0.02
-          ],
-          "color": [
-            0.95,
-            0.95,
-            0.95
-          ]
-        },
-        {
-          "name": "eye_L",
-          "pos": [
-            0.09,
-            1.45,
-            0.2125
-          ],
-          "size": [
-            0.07,
-            0.05,
-            0.02
-          ],
-          "color": [
-            0.95,
-            0.95,
-            0.95
-          ]
-        },
-        {
-          "name": "pupil_R",
-          "pos": [
-            -0.09,
-            1.445,
-            0.2275
-          ],
-          "size": [
-            0.03,
-            0.03,
-            0.01
-          ],
-          "color": [
-            0.08,
-            0.08,
-            0.1
-          ]
-        },
-        {
-          "name": "pupil_L",
-          "pos": [
-            0.09,
-            1.445,
-            0.2275
-          ],
-          "size": [
-            0.03,
-            0.03,
-            0.01
-          ],
-          "color": [
-            0.08,
-            0.08,
-            0.1
-          ]
-        },
-        {
-          "name": "torso",
-          "pos": [
-            0,
-            0.972,
-            0
-          ],
-          "size": [
-            0.45,
-            0.63,
-            0.252
-          ],
-          "color": [
-            0.15,
-            0.15,
-            0.15
-          ]
-        },
-        {
-          "name": "vest",
-          "pos": [
-            0,
-            0.999,
-            0.045
-          ],
-          "size": [
-            0.495,
-            0.585,
-            0.288
-          ],
-          "color": [
-            0.35,
-            0.42,
-            0.22
-          ]
-        },
-        {
-          "name": "vest_pocket_R",
-          "pos": [
-            -0.12,
-            0.85,
-            0.209
-          ],
-          "size": [
-            0.12,
-            0.1,
-            0.04
-          ],
-          "color": [
-            0.29,
-            0.35,
-            0.18
-          ]
-        },
-        {
-          "name": "vest_pocket_L",
-          "pos": [
-            0.12,
-            0.85,
-            0.209
-          ],
-          "size": [
-            0.12,
-            0.1,
-            0.04
-          ],
-          "color": [
-            0.29,
-            0.35,
-            0.18
-          ]
-        },
-        {
-          "name": "arm_R",
-          "pos": [
-            -0.378,
-            0.972,
-            0
-          ],
-          "size": [
-            0.162,
-            0.585,
-            0.162
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ],
-          "pose_group": "arm_R"
-        },
-        {
-          "name": "arm_L",
-          "pos": [
-            0.378,
-            0.972,
-            0
-          ],
-          "size": [
-            0.162,
-            0.585,
-            0.162
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ],
-          "pose_group": "arm_L"
-        },
-        {
-          "name": "hand_R",
-          "pos": [
-            -0.378,
-            0.639,
-            0
-          ],
-          "size": [
-            0.144,
-            0.144,
-            0.144
-          ],
-          "color": [
-            0.8,
-            0.6,
-            0.45
-          ],
-          "pose_group": "arm_R"
-        },
-        {
-          "name": "hand_L",
-          "pos": [
-            0.378,
-            0.639,
-            0
-          ],
-          "size": [
-            0.144,
-            0.144,
-            0.144
-          ],
-          "color": [
-            0.8,
-            0.6,
-            0.45
-          ],
-          "pose_group": "arm_L"
-        },
-        {
-          "name": "leg_R",
-          "pos": [
-            -0.162,
-            0.432,
-            0
-          ],
-          "size": [
-            0.198,
-            0.63,
-            0.198
-          ],
-          "color": [
-            0.35,
-            0.35,
-            0.38
-          ]
-        },
-        {
-          "name": "leg_L",
-          "pos": [
-            0.162,
-            0.432,
-            0
-          ],
-          "size": [
-            0.198,
-            0.63,
-            0.198
-          ],
-          "color": [
-            0.35,
-            0.35,
-            0.38
-          ]
-        },
-        {
-          "name": "boot_R",
-          "pos": [
-            -0.162,
-            0.099,
-            0
-          ],
-          "size": [
-            0.234,
-            0.198,
-            0.288
-          ],
-          "color": [
-            0.25,
-            0.15,
-            0.08
-          ]
-        },
-        {
-          "name": "boot_L",
-          "pos": [
-            0.162,
-            0.099,
-            0
-          ],
-          "size": [
-            0.234,
-            0.198,
-            0.288
-          ],
-          "color": [
-            0.25,
-            0.15,
-            0.08
-          ]
-        }
-      ],
-      "intended_overlaps": [
-        [
-          "head",
-          "hair",
-          "hair caps the head"
-        ],
-        [
-          "head",
-          "torso",
-          "neck join"
-        ],
-        [
-          "head",
-          "vest",
-          "neck join (vest collar)"
-        ],
-        [
-          "torso",
-          "vest",
-          "vest is worn over the torso"
-        ],
-        [
-          "torso",
-          "leg_R",
-          "hip join"
-        ],
-        [
-          "torso",
-          "leg_L",
-          "hip join"
-        ],
-        [
-          "vest",
-          "leg_R",
-          "vest hem over hip"
-        ],
-        [
-          "vest",
-          "leg_L",
-          "vest hem over hip"
-        ],
-        [
-          "arm_R",
-          "hand_R",
-          "wrist join"
-        ],
-        [
-          "arm_L",
-          "hand_L",
-          "wrist join"
-        ],
-        [
-          "leg_R",
-          "boot_R",
-          "ankle join"
-        ],
-        [
-          "leg_L",
-          "boot_L",
-          "ankle join"
-        ]
-      ],
-      "sockets": [
-        {
-          "name": "shoulder_R",
-          "pos": [
-            -0.378,
-            1.2645,
-            0
-          ],
-          "forward": [
-            0,
-            0,
-            1
-          ],
-          "up": [
-            0,
-            1,
-            0
-          ],
-          "note": "arm_R + hand_R pivot (top center of the arm)"
-        },
-        {
-          "name": "shoulder_L",
-          "pos": [
-            0.378,
-            1.2645,
-            0
-          ],
-          "forward": [
-            0,
-            0,
-            1
-          ],
-          "up": [
-            0,
-            1,
-            0
-          ],
-          "note": "arm_L + hand_L pivot"
-        },
-        {
-          "name": "hand_R",
-          "pos": [
-            -0.378,
-            0.639,
-            0
-          ],
-          "forward": [
-            0,
-            0,
-            1
-          ],
-          "up": [
-            0,
-            1,
-            0
-          ],
-          "note": "center of hand_R in the standing pose; moves with arm_R"
-        },
-        {
-          "name": "hand_L",
-          "pos": [
-            0.378,
-            0.639,
-            0
-          ],
-          "forward": [
-            0,
-            0,
-            1
-          ],
-          "up": [
-            0,
-            1,
-            0
-          ],
-          "note": "center of hand_L in the standing pose; moves with arm_L"
-        },
-        {
-          "name": "eye_camera",
-          "pos": [
-            0,
-            1.45,
-            0.2025
-          ],
-          "forward": [
-            0,
-            0,
-            1
-          ],
-          "up": [
-            0,
-            1,
-            0
-          ],
-          "note": "suggested first-person camera: between the eyes, on the head's front face"
-        },
-        {
-          "name": "weapon_hold",
-          "pos": [
-            -0.1,
-            1.0,
-            0.52
-          ],
-          "forward": [
-            0,
-            0,
-            1
-          ],
-          "up": [
-            0,
-            1,
-            0
-          ],
-          "note": "hold_rifle pose: AR_Voxel_Rifle.grip goes here, rifle +X along +Z (rotate -90 deg about +Y)"
-        }
-      ]
-    },
-    "AR_Voxel_Rifle": {
-      "origin": "grip center",
-      "facing": "+X (barrel)",
-      "parts": [
-        {
-          "name": "stock",
-          "pos": [
-            -0.24,
-            0.14,
-            0
-          ],
-          "size": [
-            0.16,
-            0.1,
-            0.065
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ]
-        },
-        {
-          "name": "buffer_tube",
-          "pos": [
-            -0.1,
-            0.16,
-            0
-          ],
-          "size": [
-            0.12,
-            0.04,
-            0.04
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ]
-        },
-        {
-          "name": "lower_receiver",
-          "pos": [
-            0.04,
-            0.095,
-            0
-          ],
-          "size": [
-            0.16,
-            0.07,
-            0.06
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ]
-        },
-        {
-          "name": "magazine",
-          "pos": [
-            0.08,
-            -0.015,
-            0
-          ],
-          "size": [
-            0.06,
-            0.15,
-            0.045
-          ],
-          "color": [
-            0.35,
-            0.38,
-            0.28
-          ]
-        },
-        {
-          "name": "grip",
-          "pos": [
-            0,
-            0,
-            0
-          ],
-          "size": [
-            0.05,
-            0.12,
-            0.05
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ]
-        },
-        {
-          "name": "upper_receiver",
-          "pos": [
-            0.05,
-            0.16,
-            0
-          ],
-          "size": [
-            0.18,
-            0.06,
-            0.055
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ]
-        },
-        {
-          "name": "handguard",
-          "pos": [
-            0.26,
-            0.16,
-            0
-          ],
-          "size": [
-            0.24,
-            0.06,
-            0.065
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ]
-        },
-        {
-          "name": "side_rail_R",
-          "pos": [
-            0.26,
-            0.16,
-            0.0365
-          ],
-          "size": [
-            0.2,
-            0.03,
-            0.008
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ]
-        },
-        {
-          "name": "side_rail_L",
-          "pos": [
-            0.26,
-            0.16,
-            -0.0365
-          ],
-          "size": [
-            0.2,
-            0.03,
-            0.008
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ]
-        },
-        {
-          "name": "barrel",
-          "pos": [
-            0.44,
-            0.16,
-            0
-          ],
-          "size": [
-            0.12,
-            0.03,
-            0.03
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ]
-        },
-        {
-          "name": "muzzle",
-          "pos": [
-            0.515,
-            0.16,
-            0
-          ],
-          "size": [
-            0.03,
-            0.04,
-            0.04
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ]
-        }
-      ],
-      "repeat": [
-        {
-          "name": "top_rail",
-          "count": 10,
-          "first_pos": [
-            -0.02,
-            0.196,
-            0
-          ],
-          "step": [
-            0.04,
-            0,
-            0
-          ],
-          "size": [
-            0.02,
-            0.012,
-            0.022
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ],
-          "note": "Picatinny teeth: 10 cubes on 0.04 m pitch along the top of the upper receiver and handguard"
-        }
-      ],
-      "intended_overlaps": [],
-      "sockets": [
-        {
-          "name": "grip",
-          "pos": [
-            0,
-            0,
-            0
-          ],
-          "forward": [
-            1,
-            0,
-            0
-          ],
-          "up": [
-            0,
-            1,
-            0
-          ],
-          "note": "right (firing) hand center"
-        },
-        {
-          "name": "support",
-          "pos": [
-            0.22,
-            0.09,
-            0
-          ],
-          "forward": [
-            1,
-            0,
-            0
-          ],
-          "up": [
-            0,
-            1,
-            0
-          ],
-          "note": "left (support) hand center, wrapping the underside of the handguard"
-        },
-        {
-          "name": "rail_top",
-          "pos": [
-            0.04,
-            0.202,
-            0
-          ],
-          "forward": [
-            1,
-            0,
-            0
-          ],
-          "up": [
-            0,
-            1,
-            0
-          ],
-          "note": "top-rail optic mount: on the tops of the rail teeth; Voxel_2xScope origin goes here"
-        },
-        {
-          "name": "muzzle_tip",
-          "pos": [
-            0.53,
-            0.16,
-            0
-          ],
-          "forward": [
-            1,
-            0,
-            0
-          ],
-          "up": [
-            0,
-            1,
-            0
-          ],
-          "note": "front face of the muzzle on the bore axis; Voxel_Silencer origin goes here"
-        },
-        {
-          "name": "stock_butt",
-          "pos": [
-            -0.32,
-            0.14,
-            0
-          ],
-          "forward": [
-            1,
-            0,
-            0
-          ],
-          "up": [
-            0,
-            1,
-            0
-          ],
-          "note": "rear face of the stock"
-        }
-      ]
-    },
-    "Voxel_Silencer": {
-      "origin": "center of the mount's back face (x = 0)",
-      "facing": "+X",
-      "parts": [
-        {
-          "name": "mount_base",
-          "pos": [
-            0.03,
-            0,
-            0
-          ],
-          "size": [
-            0.06,
-            0.1,
-            0.1
-          ],
-          "color": [
-            0.22,
-            0.22,
-            0.22
-          ]
-        },
-        {
-          "name": "body",
-          "pos": [
-            0.12,
-            0,
-            0
-          ],
-          "size": [
-            0.12,
-            0.1,
-            0.1
-          ],
-          "color": [
-            0.22,
-            0.22,
-            0.22
-          ]
-        },
-        {
-          "name": "tip",
-          "pos": [
-            0.2,
-            0,
-            0
-          ],
-          "size": [
-            0.04,
-            0.08,
-            0.08
-          ],
-          "color": [
-            0.08,
-            0.08,
-            0.08
-          ]
-        }
-      ],
-      "intended_overlaps": [],
-      "sockets": [
-        {
-          "name": "mount",
-          "pos": [
-            0,
-            0,
-            0
-          ],
-          "forward": [
-            1,
-            0,
-            0
-          ],
-          "up": [
-            0,
-            1,
-            0
-          ],
-          "note": "attaches to AR_Voxel_Rifle.muzzle_tip"
-        }
-      ],
-      "attach": {
-        "parent": "AR_Voxel_Rifle",
-        "parent_socket": "muzzle_tip",
-        "child_socket": "mount",
-        "rotation": "identity"
-      }
-    },
-    "Voxel_2xScope": {
-      "origin": "center of the rail mount's bottom face (y = 0)",
-      "facing": "+X",
-      "parts": [
-        {
-          "name": "rail_mount",
-          "pos": [
-            0,
-            0.02,
-            0
-          ],
-          "size": [
-            0.08,
-            0.04,
-            0.06
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ]
-        },
-        {
-          "name": "body",
-          "pos": [
-            0.05,
-            0.08,
-            0
-          ],
-          "size": [
-            0.12,
-            0.08,
-            0.08
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ]
-        },
-        {
-          "name": "objective_lens",
-          "pos": [
-            0.125,
-            0.08,
-            0
-          ],
-          "size": [
-            0.03,
-            0.07,
-            0.07
-          ],
-          "color": [
-            0.12,
-            0.16,
-            0.13
-          ]
-        },
-        {
-          "name": "eyepiece",
-          "pos": [
-            -0.025,
-            0.08,
-            0
-          ],
-          "size": [
-            0.03,
-            0.06,
-            0.06
-          ],
-          "color": [
-            0.25,
-            0.25,
-            0.25
-          ]
-        },
-        {
-          "name": "top_accent",
-          "pos": [
-            0.05,
-            0.13,
-            0
-          ],
-          "size": [
-            0.06,
-            0.02,
-            0.04
-          ],
-          "color": [
-            0.35,
-            0.42,
-            0.22
-          ]
-        }
-      ],
-      "intended_overlaps": [],
-      "sockets": [
-        {
-          "name": "mount",
-          "pos": [
-            0,
-            0,
-            0
-          ],
-          "forward": [
-            1,
-            0,
-            0
-          ],
-          "up": [
-            0,
-            1,
-            0
-          ],
-          "note": "attaches to AR_Voxel_Rifle.rail_top"
-        }
-      ],
-      "attach": {
-        "parent": "AR_Voxel_Rifle",
-        "parent_socket": "rail_top",
-        "child_socket": "mount",
-        "rotation": "identity"
-      }
-    }
+  "AR_Voxel_Rifle": {
+   "origin": "grip center",
+   "facing": "+X (barrel)",
+   "parts": [
+    {"name": "stock", "pos": [-0.24, 0.14, 0], "size": [0.16, 0.1, 0.065], "color": [0.25, 0.25, 0.25], "node": "body"},
+    {"name": "buffer_tube", "pos": [-0.1, 0.16, 0], "size": [0.12, 0.04, 0.04], "color": [0.25, 0.25, 0.25], "node": "body"},
+    {"name": "lower_receiver", "pos": [0.04, 0.095, 0], "size": [0.16, 0.07, 0.06], "color": [0.25, 0.25, 0.25], "node": "body"},
+    {"name": "grip", "pos": [0, 0, 0], "size": [0.05, 0.12, 0.05], "color": [0.25, 0.25, 0.25], "node": "body"},
+    {"name": "upper_receiver", "pos": [0.05, 0.16, 0], "size": [0.18, 0.06, 0.055], "color": [0.25, 0.25, 0.25], "node": "body"},
+    {"name": "handguard", "pos": [0.26, 0.16, 0], "size": [0.24, 0.06, 0.065], "color": [0.25, 0.25, 0.25], "node": "body"},
+    {"name": "side_rail_R", "pos": [0.26, 0.16, 0.0365], "size": [0.2, 0.03, 0.008], "color": [0.25, 0.25, 0.25], "node": "body"},
+    {"name": "side_rail_L", "pos": [0.26, 0.16, -0.0365], "size": [0.2, 0.03, 0.008], "color": [0.25, 0.25, 0.25], "node": "body"},
+    {"name": "barrel", "pos": [0.44, 0.16, 0], "size": [0.12, 0.03, 0.03], "color": [0.25, 0.25, 0.25], "node": "body"},
+    {"name": "muzzle", "pos": [0.515, 0.16, 0], "size": [0.03, 0.04, 0.04], "color": [0.25, 0.25, 0.25], "node": "body"},
+    {"name": "magazine", "pos": [0.08, -0.015, 0], "size": [0.06, 0.15, 0.045], "color": [0.35, 0.38, 0.28], "node": "magazine"},
+    {"name": "buttpad", "pos": [-0.3125, 0.14, 0.0], "size": [0.015, 0.11, 0.07], "color": [0.07, 0.07, 0.08], "on": "stock", "node": "body"},
+    {"name": "cheek_riser", "pos": [-0.25, 0.195, 0.0], "size": [0.1, 0.01, 0.04], "color": [0.33, 0.33, 0.34], "on": "stock", "node": "body"},
+    {"name": "stock_latch", "pos": [-0.185, 0.085, 0.0], "size": [0.03, 0.01, 0.024], "color": [0.14, 0.14, 0.15], "on": "stock", "node": "body"},
+    {"name": "sling_slot_R", "pos": [-0.28, 0.125, 0.0335], "size": [0.02, 0.01, 0.002], "color": [0.14, 0.14, 0.15], "on": "stock", "node": "body"},
+    {"name": "sling_slot_L", "pos": [-0.28, 0.125, -0.0335], "size": [0.02, 0.01, 0.002], "color": [0.14, 0.14, 0.15], "on": "stock", "node": "body"},
+    {"name": "castle_nut", "pos": [-0.0525, 0.16, 0.0], "size": [0.015, 0.05, 0.05], "color": [0.14, 0.14, 0.15], "on": "buffer_tube", "node": "body"},
+    {"name": "ejection_port", "pos": [0.065, 0.1625, 0.02825], "size": [0.05, 0.025, 0.0015], "color": [0.14, 0.14, 0.15], "on": "upper_receiver", "node": "body"},
+    {"name": "dust_cover", "pos": [0.105, 0.1625, 0.02825], "size": [0.03, 0.025, 0.0015], "color": [0.33, 0.33, 0.34], "on": "upper_receiver", "node": "body"},
+    {"name": "forward_assist", "pos": [0.1275, 0.175, 0.03375], "size": [0.015, 0.02, 0.0125], "color": [0.33, 0.33, 0.34], "on": "upper_receiver", "node": "body"},
+    {"name": "brass_deflector", "pos": [0.03, 0.17, 0.03175], "size": [0.01, 0.03, 0.0085], "color": [0.25, 0.25, 0.25], "on": "upper_receiver", "node": "body"},
+    {"name": "charging_handle", "pos": [-0.0475, 0.179, 0.0], "size": [0.015, 0.014, 0.06], "color": [0.14, 0.14, 0.15], "on": "upper_receiver", "also": [ "buffer_tube", "castle_nut" ], "node": "body"},
+    {"name": "rear_sight_base", "pos": [-0.02, 0.207, 0.0], "size": [0.02, 0.01, 0.024], "color": [0.14, 0.14, 0.15], "on": "top_rail_01", "node": "body"},
+    {"name": "rear_sight_ear_R", "pos": [-0.02, 0.222, 0.006], "size": [0.008, 0.02, 0.006], "color": [0.14, 0.14, 0.15], "on": "rear_sight_base", "node": "body"},
+    {"name": "rear_sight_ear_L", "pos": [-0.02, 0.222, -0.006], "size": [0.008, 0.02, 0.006], "color": [0.14, 0.14, 0.15], "on": "rear_sight_base", "node": "body"},
+    {"name": "front_sight_base", "pos": [0.34, 0.207, 0.0], "size": [0.02, 0.01, 0.024], "color": [0.14, 0.14, 0.15], "on": "top_rail_10", "node": "body"},
+    {"name": "front_sight_post", "pos": [0.34, 0.222, 0.0], "size": [0.006, 0.02, 0.006], "color": [0.14, 0.14, 0.15], "on": "front_sight_base", "node": "body"},
+    {"name": "front_sight_ear_R", "pos": [0.34, 0.22, 0.01], "size": [0.01, 0.016, 0.004], "color": [0.14, 0.14, 0.15], "on": "front_sight_base", "node": "body"},
+    {"name": "front_sight_ear_L", "pos": [0.34, 0.22, -0.01], "size": [0.01, 0.016, 0.004], "color": [0.14, 0.14, 0.15], "on": "front_sight_base", "node": "body"},
+    {"name": "vent_R1", "pos": [0.181, 0.137, 0.033], "size": [0.022, 0.008, 0.001], "color": [0.14, 0.14, 0.15], "on": "handguard", "node": "body"},
+    {"name": "vent_L1", "pos": [0.181, 0.137, -0.033], "size": [0.022, 0.008, 0.001], "color": [0.14, 0.14, 0.15], "on": "handguard", "node": "body"},
+    {"name": "vent_R2", "pos": [0.221, 0.137, 0.033], "size": [0.022, 0.008, 0.001], "color": [0.14, 0.14, 0.15], "on": "handguard", "node": "body"},
+    {"name": "vent_L2", "pos": [0.221, 0.137, -0.033], "size": [0.022, 0.008, 0.001], "color": [0.14, 0.14, 0.15], "on": "handguard", "node": "body"},
+    {"name": "vent_R3", "pos": [0.261, 0.137, 0.033], "size": [0.022, 0.008, 0.001], "color": [0.14, 0.14, 0.15], "on": "handguard", "node": "body"},
+    {"name": "vent_L3", "pos": [0.261, 0.137, -0.033], "size": [0.022, 0.008, 0.001], "color": [0.14, 0.14, 0.15], "on": "handguard", "node": "body"},
+    {"name": "vent_R4", "pos": [0.301, 0.137, 0.033], "size": [0.022, 0.008, 0.001], "color": [0.14, 0.14, 0.15], "on": "handguard", "node": "body"},
+    {"name": "vent_L4", "pos": [0.301, 0.137, -0.033], "size": [0.022, 0.008, 0.001], "color": [0.14, 0.14, 0.15], "on": "handguard", "node": "body"},
+    {"name": "vent_R5", "pos": [0.341, 0.137, 0.033], "size": [0.022, 0.008, 0.001], "color": [0.14, 0.14, 0.15], "on": "handguard", "node": "body"},
+    {"name": "vent_L5", "pos": [0.341, 0.137, -0.033], "size": [0.022, 0.008, 0.001], "color": [0.14, 0.14, 0.15], "on": "handguard", "node": "body"},
+    {"name": "side_rib_R1", "pos": [0.176, 0.16, 0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_R", "node": "body"},
+    {"name": "side_rib_L1", "pos": [0.176, 0.16, -0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_L", "node": "body"},
+    {"name": "side_rib_R2", "pos": [0.206, 0.16, 0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_R", "node": "body"},
+    {"name": "side_rib_L2", "pos": [0.206, 0.16, -0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_L", "node": "body"},
+    {"name": "side_rib_R3", "pos": [0.236, 0.16, 0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_R", "node": "body"},
+    {"name": "side_rib_L3", "pos": [0.236, 0.16, -0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_L", "node": "body"},
+    {"name": "side_rib_R4", "pos": [0.266, 0.16, 0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_R", "node": "body"},
+    {"name": "side_rib_L4", "pos": [0.266, 0.16, -0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_L", "node": "body"},
+    {"name": "side_rib_R5", "pos": [0.296, 0.16, 0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_R", "node": "body"},
+    {"name": "side_rib_L5", "pos": [0.296, 0.16, -0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_L", "node": "body"},
+    {"name": "side_rib_R6", "pos": [0.326, 0.16, 0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_R", "node": "body"},
+    {"name": "side_rib_L6", "pos": [0.326, 0.16, -0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_L", "node": "body"},
+    {"name": "side_rib_R7", "pos": [0.356, 0.16, 0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_R", "node": "body"},
+    {"name": "side_rib_L7", "pos": [0.356, 0.16, -0.0415], "size": [0.012, 0.024, 0.002], "color": [0.14, 0.14, 0.15], "on": "side_rail_L", "node": "body"},
+    {"name": "bottom_rail", "pos": [0.33, 0.1275, 0.0], "size": [0.08, 0.005, 0.022], "color": [0.25, 0.25, 0.25], "on": "handguard", "node": "body"},
+    {"name": "bottom_rib_1", "pos": [0.3, 0.122, 0.0], "size": [0.01, 0.006, 0.022], "color": [0.14, 0.14, 0.15], "on": "bottom_rail", "node": "body"},
+    {"name": "bottom_rib_2", "pos": [0.32, 0.122, 0.0], "size": [0.01, 0.006, 0.022], "color": [0.14, 0.14, 0.15], "on": "bottom_rail", "node": "body"},
+    {"name": "bottom_rib_3", "pos": [0.34, 0.122, 0.0], "size": [0.01, 0.006, 0.022], "color": [0.14, 0.14, 0.15], "on": "bottom_rail", "node": "body"},
+    {"name": "bottom_rib_4", "pos": [0.36, 0.122, 0.0], "size": [0.01, 0.006, 0.022], "color": [0.14, 0.14, 0.15], "on": "bottom_rail", "node": "body"},
+    {"name": "gas_block", "pos": [0.395, 0.16, 0.0], "size": [0.02, 0.04, 0.04], "color": [0.14, 0.14, 0.15], "on": "barrel", "node": "body"},
+    {"name": "flash_slot_R", "pos": [0.515, 0.16, 0.02025], "size": [0.02, 0.02, 0.0005], "color": [0.07, 0.07, 0.08], "on": "muzzle", "node": "body"},
+    {"name": "flash_slot_L", "pos": [0.515, 0.16, -0.02025], "size": [0.02, 0.02, 0.0005], "color": [0.07, 0.07, 0.08], "on": "muzzle", "node": "body"},
+    {"name": "magwell_flare", "pos": [0.08, 0.0675, 0.0], "size": [0.07, 0.015, 0.052], "color": [0.25, 0.25, 0.25], "on": "lower_receiver", "node": "body"},
+    {"name": "trigger_guard", "pos": [0.0375, 0.049, 0.0], "size": [0.025, 0.006, 0.016], "color": [0.14, 0.14, 0.15], "on": "trigger_guard_front", "also": [ "grip" ], "node": "body"},
+    {"name": "trigger_guard_front", "pos": [0.0475, 0.053, 0.0], "size": [0.005, 0.014, 0.016], "color": [0.14, 0.14, 0.15], "on": "lower_receiver", "also": [ "magazine", "magwell_flare" ], "node": "body"},
+    {"name": "trigger", "pos": [0.0345, 0.056, 0.0], "size": [0.005, 0.008, 0.006], "color": [0.33, 0.33, 0.34], "on": "lower_receiver", "node": "body"},
+    {"name": "takedown_pin_1", "pos": [-0.026, 0.114, 0.031], "size": [0.008, 0.008, 0.002], "color": [0.33, 0.33, 0.34], "on": "lower_receiver", "node": "body"},
+    {"name": "takedown_pin_2", "pos": [0.109, 0.114, 0.031], "size": [0.008, 0.008, 0.002], "color": [0.33, 0.33, 0.34], "on": "lower_receiver", "node": "body"},
+    {"name": "mag_release", "pos": [0.045, 0.075, 0.033], "size": [0.01, 0.01, 0.006], "color": [0.33, 0.33, 0.34], "on": "lower_receiver", "node": "body"},
+    {"name": "bolt_catch", "pos": [0.01, 0.1075, -0.031], "size": [0.02, 0.015, 0.002], "color": [0.33, 0.33, 0.34], "on": "lower_receiver", "node": "body"},
+    {"name": "selector", "pos": [-0.014, 0.096, 0.032], "size": [0.012, 0.012, 0.004], "color": [0.33, 0.33, 0.34], "on": "lower_receiver", "node": "body"},
+    {"name": "grip_rib_1", "pos": [-0.0265, -0.045, 0.0], "size": [0.003, 0.006, 0.04], "color": [0.14, 0.14, 0.15], "on": "grip", "node": "body"},
+    {"name": "grip_rib_2", "pos": [-0.0265, -0.03, 0.0], "size": [0.003, 0.006, 0.04], "color": [0.14, 0.14, 0.15], "on": "grip", "node": "body"},
+    {"name": "grip_rib_3", "pos": [-0.0265, -0.015, 0.0], "size": [0.003, 0.006, 0.04], "color": [0.14, 0.14, 0.15], "on": "grip", "node": "body"},
+    {"name": "grip_rib_4", "pos": [-0.0265, -0.0, 0.0], "size": [0.003, 0.006, 0.04], "color": [0.14, 0.14, 0.15], "on": "grip", "node": "body"},
+    {"name": "grip_rib_5", "pos": [-0.0265, 0.015, 0.0], "size": [0.003, 0.006, 0.04], "color": [0.14, 0.14, 0.15], "on": "grip", "node": "body"},
+    {"name": "grip_rib_6", "pos": [-0.0265, 0.03, 0.0], "size": [0.003, 0.006, 0.04], "color": [0.14, 0.14, 0.15], "on": "grip", "node": "body"},
+    {"name": "grip_rib_7", "pos": [-0.0265, 0.045, 0.0], "size": [0.003, 0.006, 0.04], "color": [0.14, 0.14, 0.15], "on": "grip", "node": "body"},
+    {"name": "grip_panel_R", "pos": [0.0, 0.0, 0.026], "size": [0.03, 0.09, 0.002], "color": [0.14, 0.14, 0.15], "on": "grip", "node": "body"},
+    {"name": "grip_panel_L", "pos": [0.0, 0.0, -0.026], "size": [0.03, 0.09, 0.002], "color": [0.14, 0.14, 0.15], "on": "grip", "node": "body"},
+    {"name": "mag_rib_R1", "pos": [0.08, -0.066, 0.02375], "size": [0.05, 0.008, 0.0025], "color": [0.14, 0.14, 0.15], "on": "magazine", "node": "magazine"},
+    {"name": "mag_rib_L1", "pos": [0.08, -0.066, -0.02375], "size": [0.05, 0.008, 0.0025], "color": [0.14, 0.14, 0.15], "on": "magazine", "node": "magazine"},
+    {"name": "mag_rib_R2", "pos": [0.08, -0.044, 0.02375], "size": [0.05, 0.008, 0.0025], "color": [0.14, 0.14, 0.15], "on": "magazine", "node": "magazine"},
+    {"name": "mag_rib_L2", "pos": [0.08, -0.044, -0.02375], "size": [0.05, 0.008, 0.0025], "color": [0.14, 0.14, 0.15], "on": "magazine", "node": "magazine"},
+    {"name": "mag_rib_R3", "pos": [0.08, -0.022, 0.02375], "size": [0.05, 0.008, 0.0025], "color": [0.14, 0.14, 0.15], "on": "magazine", "node": "magazine"},
+    {"name": "mag_rib_L3", "pos": [0.08, -0.022, -0.02375], "size": [0.05, 0.008, 0.0025], "color": [0.14, 0.14, 0.15], "on": "magazine", "node": "magazine"},
+    {"name": "mag_rib_R4", "pos": [0.08, -0.0, 0.02375], "size": [0.05, 0.008, 0.0025], "color": [0.14, 0.14, 0.15], "on": "magazine", "node": "magazine"},
+    {"name": "mag_rib_L4", "pos": [0.08, -0.0, -0.02375], "size": [0.05, 0.008, 0.0025], "color": [0.14, 0.14, 0.15], "on": "magazine", "node": "magazine"},
+    {"name": "mag_rib_R5", "pos": [0.08, 0.022, 0.02375], "size": [0.05, 0.008, 0.0025], "color": [0.14, 0.14, 0.15], "on": "magazine", "node": "magazine"},
+    {"name": "mag_rib_L5", "pos": [0.08, 0.022, -0.02375], "size": [0.05, 0.008, 0.0025], "color": [0.14, 0.14, 0.15], "on": "magazine", "node": "magazine"},
+    {"name": "mag_rib_R6", "pos": [0.08, 0.044, 0.02375], "size": [0.05, 0.008, 0.0025], "color": [0.14, 0.14, 0.15], "on": "magazine", "node": "magazine"},
+    {"name": "mag_rib_L6", "pos": [0.08, 0.044, -0.02375], "size": [0.05, 0.008, 0.0025], "color": [0.14, 0.14, 0.15], "on": "magazine", "node": "magazine"},
+    {"name": "mag_baseplate", "pos": [0.08, -0.095, 0.0], "size": [0.064, 0.01, 0.05], "color": [0.14, 0.14, 0.15], "on": "magazine", "node": "magazine"}
+   ],
+   "repeat": [
+    {"name": "top_rail", "count": 10, "first_pos": [-0.02, 0.196, 0], "step": [0.04, 0, 0], "size": [0.02, 0.012, 0.022], "color": [0.25, 0.25, 0.25], "note": "Picatinny teeth: 10 cubes on 0.04 m pitch along the top of the upper receiver and handguard", "node": "body"}
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {"name": "grip", "pos": [0, 0, 0], "forward": [1, 0, 0], "up": [0, 1, 0], "note": "right (firing) hand center"},
+    {"name": "support", "pos": [0.22, 0.09, 0], "forward": [1, 0, 0], "up": [0, 1, 0], "note": "left (support) hand center, wrapping the underside of the handguard"},
+    {"name": "rail_top", "pos": [0.04, 0.202, 0], "forward": [1, 0, 0], "up": [0, 1, 0], "note": "top-rail optic mount: on the tops of the rail teeth; Voxel_2xScope origin goes here"},
+    {"name": "muzzle_tip", "pos": [0.53, 0.16, 0], "forward": [1, 0, 0], "up": [0, 1, 0], "note": "front face of the muzzle on the bore axis; Voxel_Silencer origin goes here"},
+    {"name": "stock_butt", "pos": [-0.32, 0.14, 0], "forward": [1, 0, 0], "up": [0, 1, 0], "note": "rear face of the stock"}
+   ],
+   "version": 3,
+   "v3_notes": "Overall length unchanged (0.85 m). Iron sights sit on the first and last top-rail teeth and clear the scope. Magazine details are in node 'magazine'."
   },
-  "poses": {
-    "hold_rifle": {
-      "description": "First-person test hold (low ready). The rifle is level at chest height, pointing +Z, right of center, with the butt just ahead of the vest. Both hands use hand attach sockets on the rifle and the arm blocks are hidden while holding. The standing pose is unchanged.",
-      "rifle_root": {
-        "parent": "Operator_Base",
-        "pos": [
-          -0.1,
-          1.0,
-          0.52
-        ],
-        "yaw_deg": -90,
-        "note": "AR_Voxel_Rifle origin (grip socket) in operator space (socket weapon_hold); yaw -90 deg about +Y turns the barrel (+X) to +Z"
-      },
-      "hands": {
-        "hand_R": {
-          "rifle_socket": "grip",
-          "arm_block": "hidden",
-          "note": "hand_R re-parents to rifle.grip and takes the rifle's orientation"
-        },
-        "hand_L": {
-          "rifle_socket": "support",
-          "arm_block": "hidden",
-          "note": "hand_L re-parents to rifle.support and takes the rifle's orientation"
-        }
-      },
-      "intended_overlaps": [
-        [
-          "Operator_Base.hand_R",
-          "AR_Voxel_Rifle.grip",
-          "hand wraps the grip"
-        ],
-        [
-          "Operator_Base.hand_R",
-          "AR_Voxel_Rifle.lower_receiver",
-          "top of the hand meets the trigger-guard area"
-        ],
-        [
-          "Operator_Base.hand_R",
-          "AR_Voxel_Rifle.magazine",
-          "voxel hand (0.144) is wider than the 0.025 grip-to-magazine gap"
-        ],
-        [
-          "Operator_Base.hand_L",
-          "AR_Voxel_Rifle.handguard",
-          "support hand wraps the handguard"
-        ],
-        [
-          "Operator_Base.hand_L",
-          "AR_Voxel_Rifle.side_rail_L",
-          "support hand wraps the side rails"
-        ],
-        [
-          "Operator_Base.hand_L",
-          "AR_Voxel_Rifle.side_rail_R",
-          "support hand wraps the side rails"
-        ]
-      ]
-    }
+  "Voxel_Silencer": {
+   "origin": "center of the mount's back face (x = 0)",
+   "facing": "+X",
+   "parts": [
+    {"name": "mount_base", "pos": [0.03, 0, 0], "size": [0.06, 0.1, 0.1], "color": [0.22, 0.22, 0.22], "node": "body"},
+    {"name": "body", "pos": [0.12, 0, 0], "size": [0.12, 0.1, 0.1], "color": [0.22, 0.22, 0.22], "node": "body"},
+    {"name": "tip", "pos": [0.2, 0, 0], "size": [0.04, 0.08, 0.08], "color": [0.08, 0.08, 0.08], "node": "body"},
+    {"name": "baffle_ring_1", "pos": [0.074, 0.0, 0.0], "size": [0.008, 0.108, 0.108], "color": [0.1, 0.1, 0.1], "on": "body", "node": "body"},
+    {"name": "baffle_ring_2", "pos": [0.099, 0.0, 0.0], "size": [0.008, 0.108, 0.108], "color": [0.1, 0.1, 0.1], "on": "body", "node": "body"},
+    {"name": "baffle_ring_3", "pos": [0.124, 0.0, 0.0], "size": [0.008, 0.108, 0.108], "color": [0.1, 0.1, 0.1], "on": "body", "node": "body"},
+    {"name": "baffle_ring_4", "pos": [0.149, 0.0, 0.0], "size": [0.008, 0.108, 0.108], "color": [0.1, 0.1, 0.1], "on": "body", "node": "body"},
+    {"name": "baffle_ring_5", "pos": [0.174, 0.0, 0.0], "size": [0.008, 0.108, 0.108], "color": [0.1, 0.1, 0.1], "on": "body", "node": "body"},
+    {"name": "wrench_flat_top", "pos": [0.025, 0.051, 0.0], "size": [0.03, 0.002, 0.06], "color": [0.1, 0.1, 0.1], "on": "mount_base", "node": "body"},
+    {"name": "wrench_flat_bottom", "pos": [0.025, -0.051, 0.0], "size": [0.03, 0.002, 0.06], "color": [0.1, 0.1, 0.1], "on": "mount_base", "node": "body"},
+    {"name": "index_mark", "pos": [0.025, 0.0515, 0.0], "size": [0.01, 0.003, 0.008], "color": [0.85, 0.85, 0.8], "on": "mount_base", "also": [ "wrench_flat_top" ], "node": "body"},
+    {"name": "end_cap_ring", "pos": [0.185, 0.0, 0.0], "size": [0.01, 0.084, 0.084], "color": [0.1, 0.1, 0.1], "on": "tip", "also": [ "body" ], "node": "body"},
+    {"name": "bore", "pos": [0.21825, 0.0, 0.0], "size": [0.0045, 0.024, 0.024], "color": [0.07, 0.07, 0.08], "on": "tip", "node": "body"}
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {"name": "mount", "pos": [0, 0, 0], "forward": [1, 0, 0], "up": [0, 1, 0], "note": "attaches to AR_Voxel_Rifle.muzzle_tip"}
+   ],
+   "attach": {
+    "parent": "AR_Voxel_Rifle",
+    "parent_socket": "muzzle_tip",
+    "child_socket": "mount",
+    "rotation": "identity"
+   },
+   "version": 3
+  },
+  "Voxel_2xScope": {
+   "origin": "center of the rail mount's bottom face (y = 0)",
+   "facing": "+X",
+   "parts": [
+    {"name": "rail_mount", "pos": [0, 0.02, 0], "size": [0.08, 0.04, 0.06], "color": [0.25, 0.25, 0.25], "node": "body"},
+    {"name": "body", "pos": [0.05, 0.08, 0.0], "size": [0.12, 0.06, 0.06], "color": [0.25, 0.25, 0.25], "node": "body"},
+    {"name": "objective_bell", "pos": [0.125, 0.08, 0.0], "size": [0.03, 0.07, 0.07], "color": [0.25, 0.25, 0.25], "on": "body", "node": "body"},
+    {"name": "objective_lens", "pos": [0.13825, 0.08, 0.0], "size": [0.0045, 0.054, 0.054], "color": [0.12, 0.3, 0.27], "on": "objective_bell", "node": "body"},
+    {"name": "eyepiece", "pos": [-0.025, 0.08, 0.0], "size": [0.03, 0.06, 0.06], "color": [0.25, 0.25, 0.25], "on": "body", "node": "body"},
+    {"name": "eyepiece_ring", "pos": [-0.0375, 0.08, 0.0], "size": [0.005, 0.064, 0.064], "color": [0.07, 0.07, 0.08], "on": "eyepiece", "node": "body"},
+    {"name": "ocular_lens", "pos": [-0.04, 0.08, 0.0], "size": [0.001, 0.044, 0.044], "color": [0.12, 0.3, 0.27], "on": "eyepiece", "also": [ "eyepiece_ring" ], "node": "body"},
+    {"name": "power_ring", "pos": [-0.005, 0.08, 0.0], "size": [0.006, 0.066, 0.066], "color": [0.14, 0.14, 0.15], "on": "body", "node": "body"},
+    {"name": "mount_ring_1", "pos": [0.01, 0.08, 0.0], "size": [0.02, 0.08, 0.08], "color": [0.14, 0.14, 0.15], "on": "body", "also": [ "rail_mount" ], "node": "body"},
+    {"name": "ring_cap_1", "pos": [0.01, 0.1225, 0.0], "size": [0.02, 0.005, 0.06], "color": [0.35, 0.42, 0.22], "on": "mount_ring_1", "node": "body"},
+    {"name": "mount_ring_2", "pos": [0.07, 0.08, 0.0], "size": [0.02, 0.08, 0.08], "color": [0.14, 0.14, 0.15], "on": "body", "also": [ "rail_mount" ], "node": "body"},
+    {"name": "ring_cap_2", "pos": [0.07, 0.1225, 0.0], "size": [0.02, 0.005, 0.06], "color": [0.35, 0.42, 0.22], "on": "mount_ring_2", "node": "body"},
+    {"name": "turret_elevation", "pos": [0.045, 0.12, 0.0], "size": [0.02, 0.02, 0.02], "color": [0.14, 0.14, 0.15], "on": "body", "node": "body"},
+    {"name": "turret_elev_cap", "pos": [0.045, 0.1325, 0.0], "size": [0.014, 0.005, 0.014], "color": [0.33, 0.33, 0.34], "on": "turret_elevation", "node": "body"},
+    {"name": "turret_windage", "pos": [0.045, 0.08, 0.04], "size": [0.02, 0.02, 0.02], "color": [0.14, 0.14, 0.15], "on": "body", "node": "body"},
+    {"name": "turret_wind_cap", "pos": [0.045, 0.08, 0.0525], "size": [0.014, 0.014, 0.005], "color": [0.33, 0.33, 0.34], "on": "turret_windage", "node": "body"},
+    {"name": "cross_bolt_R1", "pos": [-0.025, 0.02, 0.033], "size": [0.01, 0.01, 0.006], "color": [0.33, 0.33, 0.34], "on": "rail_mount", "node": "body"},
+    {"name": "cross_bolt_L1", "pos": [-0.025, 0.02, -0.033], "size": [0.01, 0.01, 0.006], "color": [0.33, 0.33, 0.34], "on": "rail_mount", "node": "body"},
+    {"name": "cross_bolt_R2", "pos": [0.025, 0.02, 0.033], "size": [0.01, 0.01, 0.006], "color": [0.33, 0.33, 0.34], "on": "rail_mount", "node": "body"},
+    {"name": "cross_bolt_L2", "pos": [0.025, 0.02, -0.033], "size": [0.01, 0.01, 0.006], "color": [0.33, 0.33, 0.34], "on": "rail_mount", "node": "body"}
+   ],
+   "intended_overlaps": [],
+   "sockets": [
+    {"name": "mount", "pos": [0, 0, 0], "forward": [1, 0, 0], "up": [0, 1, 0], "note": "attaches to AR_Voxel_Rifle.rail_top"}
+   ],
+   "attach": {
+    "parent": "AR_Voxel_Rifle",
+    "parent_socket": "rail_top",
+    "child_socket": "mount",
+    "rotation": "identity"
+   },
+   "version": 3,
+   "v3_notes": "Optical axis stays at y = 0.08 above the mount base (ADS eye height unchanged). v2 top_accent is replaced by olive ring caps."
   }
+ },
+ "poses": {
+  "hold_rifle": {
+   "description": "First-person test hold (low ready). The rifle is level at chest height, pointing +Z, right of center, with the butt just ahead of the vest. Both hands use hand attach sockets on the rifle and the arm blocks are hidden while holding. The standing pose is unchanged.",
+   "rifle_root": {
+    "parent": "Operator_Base",
+    "pos": [-0.1, 1.0, 0.52],
+    "yaw_deg": -90,
+    "note": "AR_Voxel_Rifle origin (grip socket) in operator space (socket weapon_hold); yaw -90 deg about +Y turns the barrel (+X) to +Z"
+   },
+   "hands": {
+    "hand_R": {
+     "rifle_socket": "grip",
+     "arm_block": "hidden",
+     "note": "hand_R re-parents to rifle.grip and takes the rifle's orientation"
+    },
+    "hand_L": {
+     "rifle_socket": "support",
+     "arm_block": "hidden",
+     "note": "hand_L re-parents to rifle.support and takes the rifle's orientation"
+    }
+   },
+   "intended_overlaps": [
+    [
+     "Operator_Base.hand_R",
+     "AR_Voxel_Rifle.grip",
+     "hand wraps the grip"
+    ],
+    [
+     "Operator_Base.hand_R",
+     "AR_Voxel_Rifle.lower_receiver",
+     "top of the hand meets the trigger-guard area"
+    ],
+    [
+     "Operator_Base.hand_R",
+     "AR_Voxel_Rifle.magazine",
+     "voxel hand (0.144) is wider than the 0.025 grip-to-magazine gap"
+    ],
+    [
+     "Operator_Base.hand_L",
+     "AR_Voxel_Rifle.handguard",
+     "support hand wraps the handguard"
+    ],
+    [
+     "Operator_Base.hand_L",
+     "AR_Voxel_Rifle.side_rail_L",
+     "support hand wraps the side rails"
+    ],
+    [
+     "Operator_Base.hand_L",
+     "AR_Voxel_Rifle.side_rail_R",
+     "support hand wraps the side rails"
+    ]
+   ]
+  }
+ },
+ "previous_version": {
+  "spec_version": 2,
+  "file": "specs.v2.json"
+ }
 }

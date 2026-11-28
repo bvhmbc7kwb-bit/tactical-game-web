@@ -1,7 +1,7 @@
 // Menu: live control bindings with press-to-bind remapping, sensitivity sliders, reset.
 // Fully usable with the Xbox controller (D-pad / left stick move focus, A select, B back, X clear,
 // left/right adjust sliders) and with touch. While open, gameplay input is paused (see main.js).
-import { ACTIONS, BUTTON_NAMES, BUTTON_COUNT, MENU_BUTTON, SLIDERS, TOGGLES, MODEABLE } from './bindings.js';
+import { ACTIONS, BUTTON_NAMES, BUTTON_COUNT, MENU_BUTTON, SLIDERS, TOGGLES, MODEABLE, CONTEXT_ACTIONS } from './bindings.js';
 import { BUILD } from './version.js';
 
 const LISTEN_SECONDS = 8;
@@ -43,6 +43,12 @@ export class Menu {
             ${rows}
             <div class="row fixed"><span class="lbl">Menu</span><span class="alt">H / Esc</span><b class="btn">Menu</b><span class="lock">fixed</span></div>
             <div class="row fixed"><span class="lbl">Move / Look</span><span class="alt">WASD / mouse</span><b class="btn">L / R stick</b><span class="lock">fixed</span></div>
+            <h3>Context button <small>(one button, two jobs: depends on whether you are aiming)</small></h3>
+            <div class="row ctx" data-nav data-ctx="on" tabindex="-1"><span class="lbl">Context button</span><b class="btn" data-cval></b></div>
+            <div class="row ctx" data-nav data-ctx="button" tabindex="-1"><span class="lbl">Button <small>(A / tap = press a new one)</small></span><b class="btn" data-cval></b></div>
+            <div class="row ctx" data-nav data-ctx="hip" tabindex="-1"><span class="lbl">When not aiming</span><span class="cyc">◀</span><b class="btn" data-cval></b><span class="cyc">▶</span></div>
+            <div class="row ctx" data-nav data-ctx="ads" tabindex="-1"><span class="lbl">When aiming (ADS)</span><span class="cyc">◀</span><b class="btn" data-cval></b><span class="cyc">▶</span></div>
+            <p class="small">The action is picked when you press and lasts until you release. Its Hold/Toggle setting above still applies. Entering ADS always stops sprint.</p>
           </section>
           <section>
             <h3>Look &amp; aim</h3>
@@ -52,7 +58,8 @@ export class Menu {
             ${TOGGLES.filter(t => t.section === 'att').map(toggleRow).join('')}
             <p class="small">ADS speed = ADS multiplier ÷ zoom, so the 2x scope automatically turns slower than the iron sights. Saved on this device.</p>
             <h3>Keyboard &amp; touch</h3>
-            <p class="small"><b>Keyboard:</b> WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · C crouch · Q/E lean · V inspect · H/Esc menu. Hold/Toggle applies to keys, mouse and controller.<br>
+            <p class="small"><b>Controller (defaults):</b> RT fire · LT aim · <b>LS click = sprint, or lean left while aiming</b> · RS click lean right · LB sprint · B crouch · X reload · View inspect · Menu = this menu. Letting go of aim cancels a lean (option above).<br>
+            <b>Keyboard:</b> WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · C crouch · Q/E lean · V inspect · H/Esc menu. Hold/Toggle applies to keys, mouse and controller.<br>
             <b>Touch:</b> drag left side = move, right side = look; buttons FIRE (hold; drag to look), RELOAD and 3RD (taps); AIM, SPRINT, CROUCH, LEAN L/R and ☰ MENU. On touch, AIM/SPRINT/CROUCH/LEAN are always on-screen toggles. Scope and suppressor are in this menu.</p>
           </section>
         </div>
@@ -75,6 +82,7 @@ export class Menu {
       const row = e.target.closest('[data-nav]');
       if (!row) return;
       this.focus(this.navs.indexOf(row), false);
+      if (row.dataset.ctx && e.target.closest('.cyc')) { e.stopPropagation(); this.cycleCtx(row.dataset.ctx, e.target.textContent === '◀' ? -1 : 1); return; }
       if (e.target.closest('[data-mode]')) { e.stopPropagation(); this.flipMode(row.dataset.action); return; }
       if (e.target.closest('[data-clear]')) { e.stopPropagation(); this.clearAction(row.dataset.action); return; }
       if (e.target.matches('input[type=range]')) return;
@@ -84,17 +92,32 @@ export class Menu {
       sl.addEventListener('input', () => { this.settings.set(sl.closest('.slider').dataset.key, +sl.value); });
     }
     this.root.querySelector('#bindCancel').addEventListener('click', e => { e.stopPropagation(); this.cancelListen(); });
-    this.root.querySelector('#bindClear').addEventListener('click', e => { e.stopPropagation(); if (this.listen) { this.clearAction(this.listen.action); this.cancelListen(); } });
+    this.root.querySelector('#bindClear').addEventListener('click', e => {
+      e.stopPropagation();
+      if (!this.listen) return;
+      if (this.listen.action === '@ctx') { this.cancelListen(true); this.setCtx({ on: false }); } else { this.clearAction(this.listen.action); this.cancelListen(); }
+    });
     this.refresh();
   }
 
   refresh() {
     const S = this.settings;
+    const C = S.context, cName = BUTTON_NAMES[C.button];
     for (const row of this.root.querySelectorAll('.bind')) {
-      const b = S.bindings[row.dataset.action];
+      const id = row.dataset.action, b = S.bindings[id];
       const el = row.querySelector('[data-binding]');
-      el.textContent = b == null ? 'unbound' : BUTTON_NAMES[b];
-      el.classList.toggle('unbound', b == null);
+      // show where the context button also triggers this action
+      const via = C.on ? [C.hip === id && 'not aiming', C.ads === id && 'aiming'].filter(Boolean) : [];
+      const ctx = via.length ? `${cName} (${via.length === 2 ? 'always' : via[0]})` : '';
+      el.textContent = b == null ? (ctx || 'unbound') : (ctx ? `${BUTTON_NAMES[b]} + ${ctx}` : BUTTON_NAMES[b]);
+      el.classList.toggle('unbound', b == null && !ctx);
+    }
+    const lab = id => ACTIONS.find(a => a.id === id).label;
+    for (const row of this.root.querySelectorAll('.row.ctx')) {
+      const k = row.dataset.ctx, el = row.querySelector('[data-cval]');
+      el.textContent = k === 'on' ? (C.on ? 'ON' : 'OFF') : k === 'button' ? cName : lab(C[k]);
+      el.classList.toggle('unbound', !C.on);
+      row.classList.toggle('dim', !C.on && k !== 'on');
     }
     for (const row of this.root.querySelectorAll('.slider')) {
       const k = row.dataset.key, inp = row.querySelector('input');
@@ -121,6 +144,23 @@ export class Menu {
 
   say(msg) { this.status.textContent = msg; }
 
+  cycleCtx(key, dir) {
+    const C = this.settings.context;
+    if (key === 'on') { this.setCtx({ on: !C.on }); return; }
+    if (key !== 'hip' && key !== 'ads') return;
+    const i = CONTEXT_ACTIONS.indexOf(C[key]);
+    const next = CONTEXT_ACTIONS[(i + dir + CONTEXT_ACTIONS.length) % CONTEXT_ACTIONS.length];
+    this.setCtx({ [key]: next });
+  }
+  setCtx(patch) {
+    const res = this.settings.setContext(patch);
+    this.input.resetLatches?.();
+    const C = this.settings.context, lab = id => ACTIONS.find(a => a.id === id).label;
+    let msg = C.on ? `Context button ${BUTTON_NAMES[C.button]}: ${lab(C.hip)} when not aiming, ${lab(C.ads)} while aiming.` : 'Context button off: that button is free to bind.';
+    if (res.freed) msg += ` ${res.freed.label} was on ${BUTTON_NAMES[C.button]} and is now unbound.`;
+    this.say(msg); this.sfx.ui();
+  }
+
   focus(i, scroll = true) {
     this.fi = Math.max(0, Math.min(this.navs.length - 1, i));
     this.navs.forEach((n, k) => n.classList.toggle('focus', k === this.fi));
@@ -145,7 +185,7 @@ export class Menu {
 
   get listening() { return !!this.listen; }
   startListen(actionId) {
-    const a = ACTIONS.find(x => x.id === actionId);
+    const a = actionId === '@ctx' ? { label: 'Context button' } : ACTIONS.find(x => x.id === actionId);
     this.listen = { action: actionId, t: LISTEN_SECONDS };
     this.root.querySelector('#bindName').textContent = a.label;
     this.root.querySelector('#bindCount').textContent = LISTEN_SECONDS;
@@ -164,9 +204,18 @@ export class Menu {
   }
 
   bindTo(button) {
+    if (this.listen.action === '@ctx') {
+      this.listen = null; this.modal.classList.remove('show');
+      this.setCtx({ button, on: true });
+      return;
+    }
     const a = ACTIONS.find(x => x.id === this.listen.action);
     const res = this.settings.bind(a.id, button);
     this.listen = null; this.modal.classList.remove('show');
+    if (res.rejected === 'context') {
+      this.say(`${BUTTON_NAMES[button]} is the context button. Pick another button, or change/turn off the context button below.`);
+      this.sfx.ui(); return;
+    }
     if (res.other) {
       const now = res.otherNow == null ? 'unbound' : BUTTON_NAMES[res.otherNow];
       this.say(`${a.label} → ${BUTTON_NAMES[button]}. Conflict: ${res.other.label} ${res.otherNow == null ? 'is now unbound' : 'swapped to ' + now}.`);
@@ -176,11 +225,13 @@ export class Menu {
 
   activate(row) {
     if (row.dataset.action) this.startListen(row.dataset.action);
+    else if (row.dataset.ctx === 'button') this.startListen('@ctx');
+    else if (row.dataset.ctx) this.cycleCtx(row.dataset.ctx, 1);
     else if (row.classList.contains('toggle')) this.settings.set(row.dataset.key, !this.settings[row.dataset.key]);
     else if (row.id === 'mResume') this.close();
     else if (row.id === 'mReset') {
-      if (this.resetArmed > 0) { this.settings.resetAll(); this.input.tog = {}; this.resetArmed = 0; row.textContent = 'Reset to defaults'; this.say('Everything reset to defaults.'); this.sfx.ui(); }
-      else { this.resetArmed = 3; row.textContent = 'Press again to confirm'; this.say('Reset bindings, sensitivity and invert to defaults?'); }
+      if (this.resetArmed > 0) { this.settings.resetAll(); this.input.resetLatches(); this.resetArmed = 0; row.textContent = 'Reset to defaults'; this.say('Everything reset to defaults.'); this.sfx.ui(); }
+      else { this.resetArmed = 3; row.textContent = 'Press again to confirm'; this.say('Reset bindings, hold/toggle, context button, sensitivity and options to defaults?'); }
     }
   }
 
@@ -226,6 +277,7 @@ export class Menu {
     if (fire.down) this.focus(this.fi + 1);
     if (fire.up) this.focus(this.fi - 1);
     if ((fire.left || fire.right) && cur.classList.contains('slider')) this.adjust(cur, fire.right ? 1 : -1);
+    else if ((fire.left || fire.right) && cur.dataset.ctx && cur.dataset.ctx !== 'button') { if (!this.rep.modeLock) this.cycleCtx(cur.dataset.ctx, fire.right ? 1 : -1); }
     else if ((fire.left || fire.right) && cur.dataset.action && fire.edgeOnly !== false) {
       if (!this.rep.modeLock) { this.flipMode(cur.dataset.action); }
     }

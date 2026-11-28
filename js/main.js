@@ -84,6 +84,7 @@ async function boot() {
   const weapon = new Weapon({ specs, tuning, camera: player.eye, scene, sfx, targets, hud, input, settings });
   hud.setAmmo(weapon.ammo, tuning.weapon.mag_size);
   const touch = setupTouch(input, $('ui'));
+  input.onTouchSync = () => touch.sync();
   const coarse = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   let started = false;
 
@@ -130,6 +131,7 @@ async function boot() {
     lockPointer();
     refreshTouch();
     if (!sfx.ctx || sfx.ctx.state !== 'running') hud.toast('Tap the screen once to enable sound', 3);
+    else if (settings.migratedFrom) hud.toast('New: LS click = sprint, or lean left while aiming (Menu > Context button)', 5);
   };
   $('startBtn').addEventListener('click', start);
   addEventListener('touchend', () => sfx.unlock(), { passive: true });

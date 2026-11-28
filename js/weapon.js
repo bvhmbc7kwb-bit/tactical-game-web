@@ -101,8 +101,8 @@ export class Weapon {
       if (this.reloadPhase === 0 && p > 0.15) { this.sfx.reload(0); this.reloadPhase = 1; }
       if (this.reloadPhase === 1 && p > 0.55) { this.sfx.reload(1); this.reloadPhase = 2; }
       if (this.reloadPhase === 2 && p > 0.8) { if (this.reloadDur === w.reload_empty_s) this.sfx.reload(2); this.reloadPhase = 3; }
-      this.kit.rifle.userData.parts.magazine.visible = !(p > 0.15 && p < 0.55);
-      if (this.reloadT <= 0) { this.ammo = w.mag_size; this.reloadT = 0; this.hud.setReloading(false); this.kit.rifle.userData.parts.magazine.visible = true; }
+      this.kit.rifle.userData.nodes.magazine.visible = !(p > 0.15 && p < 0.55);
+      if (this.reloadT <= 0) { this.ammo = w.mag_size; this.reloadT = 0; this.hud.setReloading(false); this.kit.rifle.userData.nodes.magazine.visible = true; }
     }
 
     // Trigger: full auto at the cyclic rate only. A press fires on the same frame (no extra cooldown);
