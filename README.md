@@ -6,6 +6,49 @@ A super simple HTML / Three.js first-person test for checking **movement and gun
 
 ## What's in it
 
+**New in web-2.5**
+- **Z-fighting / overlap fixes (data level).** The flicker at the bed, the window sills and the door frame came from coplanar faces (two boxes sharing a face plane) and from wall panels poking into the frame openings. Now:
+  - Wall panels stop at the frame's *rough opening* (its outline) and reach 5 mm into the frame. No wall slivers are left inside the doorway, and no panel face lines up with a frame face.
+  - Window sill and head span the full frame width. Mullions, couch, TV and bed blanket were adjusted so no two faces share a plane.
+  - A new automated check (`tools/coplanar.py`, run by `gen_range_house.py` and by the standalone `tools/verify_props.py`, which `tools/deploy_web.sh` also runs) rejects any same-plane, same-facing face pair over 1 mm², any panel in an opening and any panel reaching more than 5 mm into a frame. The 2.4 data had 106 such problems; 2.5 has 0.
+- **Destructible lights.** One round breaks the table lamp, the wall sconce or the ceiling fan's light kit:
+  - glass-colored voxel debris (pooled) and a glass tinkle;
+  - the glowing parts turn dark at once;
+  - the attached point light goes to intensity 0. It stays in the scene, so no shader recompiles; verified: programs stay at 11.
+  - The fan's motor and blades **keep spinning** (only its light kit breaks).
+  - With all three broken, the room is lit only by the dusk outside.
+  - There is now a 3rd point light, on the fan light kit; the budget is still ≤ 3.
+- **Front door opens and closes.**
+  - It swings inward 92° in 0.45 s, animated; walking and bullet collision follow the leaf as it moves.
+  - It starts closed. A prompt **"X Open" / "X Close"** shows when you are within 1.9 m and facing it (F on keyboard, the RELOAD button turns into OPEN/CLOSE on touch).
+  - The door is **not breakable but stops bullets** (wood splinters, a thud).
+  - There are no interior doors: the floor plan is open (the bedroom partition is a half-wall, no interior doorway), so only the front door is animated. The map format supports more (`leaf` on any door opening).
+- **Tap vs hold input layer.** Every binding is now *button + gesture*:
+  - **press**: acts on button down, as before.
+  - **tap**: released before the threshold.
+  - **hold**: kept down past the threshold.
+  - The threshold is a slider (Controls tab, 150–600 ms, default 260 ms).
+  - **X tap = use door if you face one, otherwise reload. X hold = reload, always** (so you can still reload while standing at a door).
+  - A tap on a button that also has a hold action fires on release (≤ 260 ms later); press bindings stay instant.
+  - Change the gesture with **Y** on a row or tap its gesture chip.
+  - Saves from 2.4 and older migrate: X reload becomes X tap, and X hold = reload is added. A one-time toast explains it.
+- **Menu tabs**:
+  - Tabs: Controls · Sensitivity · Attachments · Range / Targets · World · Audio · Help.
+  - **LB / RB** switch tabs anywhere in the menu; on the tab bar, D-pad left/right also works; tabs can be tapped. Same look as before.
+  - **World tab:** *Reset building damage* (walls + glass + lights + door closed), live house stats and a *Time of day* slider.
+  - *Reset to defaults* is kept.
+- **Audio tab (master volume).**
+  - **Master volume** (default 80%) plus **Gunfire + weapon**, **Impacts + world** (hits, steel, glass, bulbs, doors) and **Menu / UI** sliders.
+  - Each is one WebAudio GainNode bus feeding a master gain (zero cost per shot); 0 = mute (shots are not even scheduled when master = 0).
+  - Saved; *Reset to defaults* and *Reset volumes* restore them; usable with controller (◀ ▶) and touch.
+- **Dusk lighting**:
+  - Low warm sun from behind-left of the firing line, dimmer and warmer hemisphere light, dusky mauve sky and fog.
+  - The ground is unlit with its color baked from the same sun and hemisphere values, so it always matches.
+  - Targets stay readable at 100 m (sun on their faces).
+  - Interior: the lamps and fan light carry the room; the ceiling's emissive lift is lowered for dusk.
+  - The *Time of day* slider (World tab) blends dusk → afternoon (the 2.4 look). It only sets light colors and intensities: no new shaders.
+  - All values live in `data/tuning.json` → `world`.
+
 **New in web-2.4**
 - **Iron-sight viewmodel fix.** Before, in iron ADS the rifle sat 0.5 m in front of the eye, so the buttstock and buffer tube were 18–34 cm ahead of the camera and filled the bottom-center of the screen; at the hip the muzzle was angled outward. Now the eye sits on the sight line about 20 cm behind the rear sight (the front post is centered in the rear aperture), the hip pose is lower-right with the muzzle angled in, and the viewmodel is drawn in its own pass after a depth clear, with its own near plane (0.17 m in iron ADS, so the stock and buffer tube are clipped; 0.03 m at the hip; 0.05 m with the scope). Bonus: the rifle no longer pokes into walls. The 50 m zero is unchanged (sight heights come from the specs).
 - **Range house** (~74 m² / ~800 sq ft L-shaped house, left of the lanes, from `data/maps/range_house.json` + `data/props/props.json`):
@@ -15,7 +58,7 @@ A super simple HTML / Three.js first-person test for checking **movement and gun
   - ceiling fan (spinning), wall sconce, windows, front door with steps, plants
   - white walls with gray trim, wood plank floor, ceiling and roof
   - Walk in through the door: wall and furniture collision plus a 0.35 m step-up.
-- **Destruction:** every wall (including trim and glass) is a grid of panels up to 0.5 × 0.5 m (587 panels + 4 glass). Each panel has HP: wall 100 (3 rounds), trim 140 (5), glass 1. Panels darken as they take damage and vanish with a pooled debris puff when broken; their collision turns off, so you can shoot a hole and walk or shoot through it. Window and door frames and the door leaf are **not** breakable. All opaque panels are one instanced mesh, so breaking a panel only changes one instance matrix (no geometry rebuild, no shader compile). Menu → *Rebuild broken house walls* restores it.
+- **Destruction:** every wall (including trim and glass) is a grid of panels up to 0.5 × 0.5 m (587 panels + 4 glass in 2.4; 598 + 4 in 2.5 with rough openings). Each panel has HP: wall 100 (3 rounds), trim 140 (5), glass 1. Panels darken as they take damage and vanish with a pooled debris puff when broken; their collision turns off, so you can shoot a hole and walk or shoot through it. Window and door frames and the door leaf are **not** breakable. All opaque panels are one instanced mesh, so breaking a panel only changes one instance matrix (no geometry rebuild, no shader compile). Menu → World → *Reset building damage* restores it (2.5: also lights and the door).
 - **Lights:** the lamp shade and sconce glow (unlit parts) and carry the build's only 2 point lights, created at load.
 - **Paper grid targets:** three paper sheets (60 × 80 cm, 2.5 cm grid, scoring rings every 2.5 cm) on stands in lanes right of the steel. Every round leaves a hole at the exact hit point (instanced decals, 200 per target, the oldest is recycled). Each target's distance is a menu slider (Paper targets section, 5–100 m, default 10 / 25 / 50 m, saved, with *Reset paper distances*). Moving a target moves its stand and **keeps its holes**. Clear holes with **Y** (controller), **K** (keyboard) or *Clear paper holes* in the menu. Targets turn to face the firing line. The ground, lane lines and distance signs (now also 5, 50, 75, 100 m) reach 100 m, and the same ballistics and zero apply.
 
@@ -67,6 +110,7 @@ Default Xbox bindings (every one except Menu can be remapped in the in-game menu
 - look sensitivity X / Y and the ADS multiplier
 - invert-Y, vibration and *Un-aiming cancels lean*
 - the attachment switches
+- gestures, the hold threshold, volumes and time of day (web-2.5)
 
 | Action | Xbox controller (default) | Mode (default) | Keyboard / mouse | Touch |
 |---|---|---|---|---|
@@ -78,11 +122,15 @@ Default Xbox bindings (every one except Menu can be remapped in the in-game menu
 | Crouch | B | **toggle** | C | CROUCH (on-screen toggle) |
 | Lean left | **LS click while aiming** (context); no direct binding by default | **toggle** | Q | LEAN L (on-screen toggle) |
 | Lean right | RS click | **toggle** | E | LEAN R (on-screen toggle) |
-| Reload | X | tap | R | RELOAD |
+| Use door / Reload (context) | **X tap**: open/close the door you face, else reload | tap (< 260 ms) | F = use, R = reload | RELOAD (shows OPEN/CLOSE at a door) |
+| Reload (always) | **X hold** (≥ 260 ms) | hold | R | |
+| Use door (only) | unbound (optional) | | F | |
 | 3rd-person inspect | View | tap | V | 3RD |
 | Menu (fixed) | Menu | | H / Esc | ☰ MENU |
-| Clear paper holes | Y | tap | K | menu row |
+| Clear paper holes | Y | press | K | menu row |
 | (free) | A, RB, D-pad | | | |
+
+**Gestures (web-2.5):** each binding is a button plus a gesture: PRESS (instant), TAP (released before the hold threshold) or HOLD (held past it). One button can carry a TAP action and a HOLD action (default: X). Continuous actions (fire, aim, sprint, crouch, lean) use PRESS; their Hold/Toggle mode is separate. In the menu: **Y** on a row (or tap the gesture chip) cycles the gesture; the threshold slider is at the top of the Controls tab. Menu tabs: **LB / RB**.
 
 **Scope and suppressor have no button bindings.** Switch them in the menu (Attachments section: 2x scope, Suppressor); the HUD chips only show their state. Hold/Toggle: in the menu, press ◀ ▶ on a row (controller) or tap its HOLD/TOGGLE chip; it applies to controller, keyboard and mouse. Leaning one way replaces the other. Touch buttons are always on-screen toggles.
 
@@ -114,7 +162,9 @@ Transitions:
 
 Safari only exposes a controller after a button press, so the start screen says "press any button".
 
-## Stability notes (web-2.1, kept through web-2.4)
+## Stability notes (web-2.1, kept through web-2.5)
+
+- web-2.5: still 11 shader programs at load, flat during play. Breaking lights sets intensity 0 (the light count never changes, so no recompiles) and rewrites a few glow vertex colors. The door is one extra mesh whose 4 collision/bullet boxes are updated in place; volume sliders only set GainNode values; the time-of-day slider only sets uniforms. The house is 8 draw calls.
 
 - web-2.4: 10 shader programs at load, flat during play (new: instanced walls/glass/debris, unlit glow, hole decals). Prewarm also renders one frame with frustum culling off, so all geometry and textures are uploaded before you start. The house is 7 draw calls (~12.6k triangles), each paper target 3, ~75 draw calls total at spawn. Breaking panels only writes instance matrices; debris is a pooled 192-instance mesh; holes are a 200-instance ring buffer per target. The 2 point lights exist from load and are on both render layers, so the viewmodel pass uses the same programs.
 
@@ -143,18 +193,18 @@ js/player.js   movement, crouch, lean, look, recoil, 3rd-person camera, house co
 js/weapon.js   viewmodel, firing (spawns projectiles), sight zero, mag/reload, spread, flash, attachments
 js/ballistics.js  projectile pool, integrator, swept hit tests, tracers, zero solver
 js/targets.js  plates, dummies, crates, Texas star physics, paper targets + hole decals, distance markers
-js/house.js    map loader: breakable wall panels, props, lights, fan, collision, bullet raycast, debris
-js/bindings.js  actions, default bindings, saved settings
-js/menu.js      menu: remap, hold/toggle, attachments, sliders, controller navigation
+js/house.js    map loader: breakable wall panels, props, lights, fan, breakable fixtures, doors, collision, bullet raycast, debris
+js/bindings.js  actions, default bindings (button + gesture), saved settings + migration
+js/menu.js      tabbed menu: remap + gestures, hold/toggle, attachments, sliders, world, audio, help; controller navigation
 js/report.js    rate-limited error reporting
 js/effects.js   pooled ground marks
 js/version.js   build id (shown on the start screen and in the menu)
 js/hud.js      HUD
-js/audio.js    WebAudio-synthesized sounds (no audio files)
+js/audio.js    WebAudio-synthesized sounds (no audio files); gun / world / UI buses into a master gain
 ```
 
 ## Run locally / redeploy
 
 - Local: `cd web-prototype && python3 -m http.server 8000`, open http://localhost:8000.
-- Regenerate and validate the house map and props: `python3 tools/gen_range_house.py` (private repo; checks area, openings, props vs walls, the door walk path, and the light budget).
+- Regenerate and validate the house map and props: `python3 tools/gen_range_house.py` (private repo; checks area, openings, props vs walls, the door walk path, the light budget and the overlap / coplanar rules). Check any map + props pair alone: `python3 tools/verify_props.py [map.json]` (also run by `deploy_web.sh`).
 - Redeploy the public copy: `tools/deploy_web.sh` (syncs `docs/models/specs.json`, pushes this folder to the public `tactical-game-web` repo on `main` + `gh-pages`; Pages serves `gh-pages`). This private repo stays the source of truth; never edit the public repo directly.

@@ -224,5 +224,83 @@
     "tracer_length_m": 8,
     "tracer_width_m": 0.014,
     "_note": "Unscaled 5.56 mm AR numbers: ~880 m/s from a 14.5-16 in barrel, 4 g bullet. Drag a = -k|v|v with k = 0.0008/m loses ~8% speed per 100 m. The range is only 60 m, so flight time is <= 70 ms and drop is ~2 cm; the visible effect is the sight height over the bore (iron 7.2 cm, scope 12.2 cm). Both sights are zeroed at 50 m: rounds hit a little low up close and cross the aim point at 50 m. Every step is swept (previous -> new position) so nothing tunnels."
+  },
+  "world": {
+    "_note": "Global light (web-2.5). Colors are LINEAR RGB. The menu Time-of-day slider blends dusk (0) -> afternoon (100); default_time is the starting value. sun_dir points FROM the scene TOWARD the sun (only the direction matters). interior_lift scales the ceiling emissive (so the room lamps matter at dusk). The ground is unlit and baked from hemi + sun with the same formula, so it always matches.",
+    "default_time": 0,
+    "dusk": {
+      "sky": [
+        0.4793,
+        0.305,
+        0.2623
+      ],
+      "fog": [
+        0.4342,
+        0.2874,
+        0.2542
+      ],
+      "hemi_sky": [
+        0.6,
+        0.52,
+        0.56
+      ],
+      "hemi_ground": [
+        0.08,
+        0.06,
+        0.05
+      ],
+      "hemi_intensity": 1.0,
+      "sun_color": [
+        1.0,
+        0.62,
+        0.38
+      ],
+      "sun_intensity": 1.35,
+      "sun_dir": [
+        -35,
+        12,
+        60
+      ],
+      "interior_lift": 0.42
+    },
+    "afternoon": {
+      "sky": [
+        0.3467,
+        0.5457,
+        0.7454
+      ],
+      "fog": [
+        0.3467,
+        0.5457,
+        0.7454
+      ],
+      "hemi_sky": [
+        0.7379,
+        0.8632,
+        1.0
+      ],
+      "hemi_ground": [
+        0.0685,
+        0.0685,
+        0.0423
+      ],
+      "hemi_intensity": 1.6,
+      "sun_color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "sun_intensity": 2.2,
+      "sun_dir": [
+        -30,
+        50,
+        20
+      ],
+      "interior_lift": 1.0
+    }
+  },
+  "input": {
+    "hold_ms_default": 260,
+    "_note": "tap vs hold threshold default; the player can change it (Menu > Controls, 150-600 ms)"
   }
 }

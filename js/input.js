@@ -4,10 +4,10 @@
 //   aim, fire, fireTap (a press that may be shorter than one frame), sprint (held),
 //   pressed:Set of one-shot actions, pad:{down,strong,ly} for the menu.
 
-import { ACTIONS, BUTTON_COUNT, MENU_BUTTON, TRIGGERS, MODEABLE } from './bindings.js';
+import { ACTIONS, BUTTON_COUNT, MENU_BUTTON, TRIGGERS, MODEABLE, CONTINUOUS } from './bindings.js';
 const LEANS = ['leanL', 'leanR'];
 
-const KEY_ACTIONS = { KeyR: 'reload', KeyV: 'view', KeyK: 'clearHoles', KeyH: 'menu', Escape: 'menuEsc' };
+const KEY_ACTIONS = { KeyR: 'reloadForce', KeyF: 'use', KeyV: 'view', KeyK: 'clearHoles', KeyH: 'menu', Escape: 'menuEsc' };
 const MENU_ONLY = new Set(['menu', 'menuEsc']);
 
 export class Input {
@@ -26,6 +26,9 @@ export class Input {
     this.queued = new Set();
     this.queuedFire = false;
     this.prev = new Array(BUTTON_COUNT).fill(false);
+    this.downAt = new Array(BUTTON_COUNT).fill(0);       // when each button went down (tap vs hold)
+    this.holdFired = new Array(BUTTON_COUNT).fill(false); // hold threshold already crossed during this press
+    this.gesture = { last: null };                        // last gesture event (debug / tests)
     this.gamepadIndex = null;
     this.gamepadId = '';
     this.lastSource = 'none'; // 'gamepad' | 'keyboard' | 'touch'
@@ -108,11 +111,30 @@ export class Input {
       if (strong[i]) anyBtn = true;
     }
     const out = { pressed: new Set(), hold: {}, any: anyBtn, pad: { down, strong } };
+    // ---- gesture layer (web-2.5): per button press / tap / hold events ----
+    const now = performance.now(), thr = this.settings.holdMs || 260, B = this.settings.bindings;
+    const ev = [], hasHold = new Set();
+    for (const a of ACTIONS) { const v = B[a.id]; if (v && v.g === 'hold') hasHold.add(v.b); }
+    for (let i = 0; i < BUTTON_COUNT; i++) {
+      const press = down[i] && !this.prev[i], release = !down[i] && this.prev[i];
+      if (press) { this.downAt[i] = now; this.holdFired[i] = false; }
+      const dur = now - this.downAt[i];
+      const holdStart = down[i] && !this.holdFired[i] && dur >= thr;
+      if (holdStart) this.holdFired[i] = true;
+      const tapEnd = release && !this.holdFired[i] && dur < thr;
+      ev[i] = { press, release, holdStart, tapEnd };
+    }
     for (const a of ACTIONS) {
-      const idx = this.settings.bindings[a.id];
-      if (idx == null) { out.hold[a.id] = false; continue; }
-      if (a.mode === 'tap' && !MODEABLE.includes(a.id)) { if (down[idx] && !this.prev[idx]) out.pressed.add(a.id); }
-      else { out.hold[a.id] = down[idx]; if (a.id === 'fire' && down[idx] && !this.prev[idx]) out.fireEdge = true; }
+      const v = B[a.id];
+      if (!v) { out.hold[a.id] = false; continue; }
+      const i = v.b, e = ev[i];
+      let edge, active;
+      if (v.g === 'hold') { edge = e.holdStart; active = down[i] && this.holdFired[i]; }
+      else if (v.g === 'tap' && hasHold.has(i)) { edge = e.tapEnd; active = e.tapEnd; } // shares the button with a hold: decide on release
+      else { edge = e.press; active = down[i]; }                                      // press (or a tap with no hold rival: instant)
+      if (edge) this.gesture.last = { action: a.id, button: i, g: v.g, t: now };
+      if (CONTINUOUS.has(a.id)) { out.hold[a.id] = active; if (a.id === 'fire' && edge) out.fireEdge = true; }
+      else if (edge) out.pressed.add(a.id);
     }
     // Smart context button: hip action when not aiming, ADS action while aiming; latched for the whole press.
     const C = this.settings.context;

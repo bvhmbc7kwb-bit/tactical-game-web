@@ -6,7 +6,7 @@ export class Hud {
     this.el = {
       cross: $('crosshair'), hit: $('hitmarker'), ammo: $('ammo'), mag: $('mag'), reload: $('reloadTag'),
       scope: $('attScope'), sil: $('attSil'), stance: $('stance'), lean: $('lean'), scopeOverlay: $('scopeOverlay'),
-      toast: $('toast'), pad: $('padStatus'), fps: $('fps'), view: $('viewTag'),
+      toast: $('toast'), pad: $('padStatus'), fps: $('fps'), view: $('viewTag'), prompt: $('usePrompt'),
     };
     this.hitT = 0; this.toastT = 0; this.frames = 0; this.fpsT = 0; this.worst = 0; this.lastCross = -1;
   }
@@ -42,6 +42,14 @@ export class Hud {
     const c = this.el.hit;
     c.className = 'show' + (head ? ' head' : '') + (killed ? ' kill' : '');
     this.hitT = 0.18;
+  }
+  /** Small contextual prompt under the crosshair, e.g. "X  Open" near a door ('' hides it). */
+  setPrompt(text) {
+    if (this.promptText === text) return;
+    this.promptText = text;
+    const el = this.el.prompt; if (!el) return;
+    if (text) { const [k, ...rest] = text.split('  '); el.innerHTML = `<b>${k}</b> ${rest.join(' ')}`; }
+    el.classList.toggle('show', !!text);
   }
   toast(msg, s = 1.4) { this.el.toast.textContent = msg; this.el.toast.classList.add('show'); this.toastT = s; }
   setPad(text, ok) { this.el.pad.textContent = text; this.el.pad.classList.toggle('ok', !!ok); }

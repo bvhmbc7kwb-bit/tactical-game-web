@@ -107,6 +107,7 @@ export function setupTouch(input, root) {
   }
   return {
     show(on) { layer.classList.toggle('hidden', !on); if (!on) { t.fire = false; t.moveX = t.moveY = 0; } },
+    setLabel(id, text) { const el = layer.querySelector(`#tb-${id}`); if (el && el.textContent !== text) el.textContent = text; },
     setActive(id, on) { layer.querySelector(`#tb-${id}`)?.classList.toggle('active', !!on); },
     sync() { for (const k of ['aim', 'sprint', 'crouch', 'leanL', 'leanR']) layer.querySelector(`#tb-${k}`)?.classList.toggle('active', !!t[k]); },
     clearAim() { for (const k of ['aim', 'sprint']) { t[k] = false; layer.querySelector(`#tb-${k}`)?.classList.remove('active'); } },

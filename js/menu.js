@@ -1,15 +1,27 @@
-// Menu: live control bindings with press-to-bind remapping, sensitivity sliders, reset.
-// Fully usable with the Xbox controller (D-pad / left stick move focus, A select, B back, X clear,
-// left/right adjust sliders) and with touch. While open, gameplay input is paused (see main.js).
-import { ACTIONS, BUTTON_NAMES, BUTTON_COUNT, MENU_BUTTON, SLIDERS, TOGGLES, MODEABLE, CONTEXT_ACTIONS } from './bindings.js';
+// Menu (web-2.5): the same look as before, organised in tabs - Controls, Sensitivity, Attachments, Range, World,
+// Audio, Help. Fully usable with the Xbox controller: LB / RB switch tabs anywhere (or D-pad left/right on the tab
+// bar), D-pad / left stick move focus, A select, B back, X clear a binding, Y cycle a binding's gesture
+// (press / tap / hold), left/right adjust sliders or flip hold/toggle. Touch: tap tabs, rows and chips.
+// While open, gameplay input is paused (see main.js).
+import { ACTIONS, BUTTON_NAMES, BUTTON_COUNT, MENU_BUTTON, SLIDERS, TOGGLES, MODEABLE, CONTEXT_ACTIONS, GESTURES, GESTURE_LABEL } from './bindings.js';
 import { BUILD } from './version.js';
 
 const LISTEN_SECONDS = 8;
+export const TABS = [
+  { id: 'controls', label: 'Controls' },
+  { id: 'sens', label: 'Sensitivity' },
+  { id: 'att', label: 'Attachments' },
+  { id: 'range', label: 'Range / Targets' },
+  { id: 'world', label: 'World' },
+  { id: 'audio', label: 'Audio' },
+  { id: 'help', label: 'Help' },
+];
+const UNIT = { '%': v => `${Math.round(v)}%`, ms: v => `${Math.round(v)} ms`, m: v => `${Math.round(v)} m` };
 
 export class Menu {
-  constructor({ root, settings, input, sfx, onToggle, onCommand }) {
-    Object.assign(this, { root, settings, input, sfx, onToggle, onCommand });
-    this.isOpen = false; this.listen = null; this.fi = 0; this.resetArmed = 0;
+  constructor({ root, settings, input, sfx, onToggle, onCommand, stats }) {
+    Object.assign(this, { root, settings, input, sfx, onToggle, onCommand, stats });
+    this.isOpen = false; this.listen = null; this.fi = 0; this.resetArmed = 0; this.tab = 'controls';
     this.prev = new Array(BUTTON_COUNT).fill(false);
     this.rep = {}; // direction repeat timers
     this.build();
@@ -19,9 +31,10 @@ export class Menu {
   build() {
     const rows = ACTIONS.map(a => `
       <div class="row bind" data-nav data-action="${a.id}" tabindex="-1">
-        <span class="lbl">${a.label}</span>
+        <span class="lbl">${a.label}${a.note ? `<small><br>${a.note}</small>` : ''}</span>
         <span class="alt">${a.key}</span>
-        ${MODEABLE.includes(a.id) ? '<b class="mode" data-mode title="Hold or Toggle">HOLD</b>' : `<b class="mode fixed">${a.mode === 'hold' ? 'HOLD' : 'TAP'}</b>`}
+        ${MODEABLE.includes(a.id) ? '<b class="mode" data-mode title="Hold or Toggle">HOLD</b>' : `<b class="mode fixed">${a.mode === 'hold' ? 'HOLD' : 'ONE-SHOT'}</b>`}
+        ${a.pressOnly ? '<b class="gest fixed">PRESS</b>' : '<b class="gest" data-gest title="Gesture: press / tap / hold (Y or tap)">PRESS</b>'}
         <b class="btn" data-binding></b>
         <button class="clr" data-clear title="Clear binding" aria-label="Clear ${a.label} binding">✕</button>
       </div>`).join('');
@@ -31,48 +44,73 @@ export class Menu {
         <input type="range" min="${sl.min}" max="${sl.max}" step="${sl.step}">
         <span class="val"></span>
       </div>`;
-    const sliders = SLIDERS.filter(sl => !sl.section).map(sliderRow).join('');
-    const paperSliders = SLIDERS.filter(sl => sl.section === 'paper').map(sliderRow).join('');
-    const cmdRow = (cmd, label, extra = '') => `<div class="row cmd" data-nav data-cmd="${cmd}" tabindex="-1"><span class="lbl">${label}</span>${extra}<b class="btn">${cmd === 'clearHoles' ? '<span data-holekey></span>' : 'A / tap'}</b></div>`;
+    const sl = sec => SLIDERS.filter(x => (x.section || 'look') === sec).map(sliderRow).join('');
+    const cmdRow = (cmd, label) => `<div class="row cmd" data-nav data-cmd="${cmd}" tabindex="-1"><span class="lbl">${label}</span><b class="btn">${cmd === 'clearHoles' ? '<span data-holekey></span>' : 'A / tap'}</b></div>`;
     const toggleRow = t => `
       <div class="row toggle" data-nav data-key="${t.key}" tabindex="-1"><span class="lbl">${t.label}</span><b class="btn" data-tval></b></div>`;
+    const page = (id, html) => `<div class="page" data-page="${id}">${html}</div>`;
     this.root.innerHTML = `
       <div class="panel wide menu">
         <div class="mhead"><h2>Menu</h2><span class="ver">${BUILD}</span></div>
-        <p class="navhint">🎮 D-pad / left stick: move · <b>A</b> select · <b>X</b> clear binding · <b>B</b> or <b>Menu</b>: back · ◀ ▶ adjust sliders / hold-toggle &nbsp;|&nbsp; touch: tap a row to rebind it</p>
-        <div class="mcols">
-          <section>
-            <h3>Controller bindings <small>(A / tap row = rebind · ◀ ▶ or tap HOLD/TOGGLE chip = hold vs toggle)</small></h3>
+        <div class="tabs row" data-nav data-tabs tabindex="-1">
+          <span class="tabkey">LB</span>
+          ${TABS.map(t => `<button class="tab" data-tab="${t.id}" tabindex="-1">${t.label}</button>`).join('')}
+          <span class="tabkey">RB</span>
+        </div>
+        <p class="navhint">🎮 <b>LB / RB</b> tabs · D-pad / left stick: move · <b>A</b> select · <b>X</b> clear binding · <b>Y</b> press/tap/hold · <b>B</b> or <b>Menu</b>: back · ◀ ▶ adjust &nbsp;|&nbsp; touch: tap a tab, a row, or a chip</p>
+        ${page('controls', `
+          <div class="mcols"><section>
+            <h3>Controller bindings <small>(A / tap row = rebind · Y / tap gesture chip = press → tap → hold · ◀ ▶ = hold vs toggle)</small></h3>
             ${rows}
             <div class="row fixed"><span class="lbl">Menu</span><span class="alt">H / Esc</span><b class="btn">Menu</b><span class="lock">fixed</span></div>
             <div class="row fixed"><span class="lbl">Move / Look</span><span class="alt">WASD / mouse</span><b class="btn">L / R stick</b><span class="lock">fixed</span></div>
+          </section><section>
+            <h3>Tap vs hold</h3>
+            ${sl('controls')}
+            <p class="small"><b>PRESS</b> acts the moment the button goes down. <b>TAP</b> = a press shorter than the hold threshold; <b>HOLD</b> = keep it down past the threshold. One button can carry a TAP and a HOLD action (default: <b>X tap = open/close a door you face, otherwise reload · X hold = reload</b>). A tap that shares its button with a hold acts when you let go; otherwise it acts on press.</p>
             <h3>Context button <small>(one button, two jobs: depends on whether you are aiming)</small></h3>
             <div class="row ctx" data-nav data-ctx="on" tabindex="-1"><span class="lbl">Context button</span><b class="btn" data-cval></b></div>
             <div class="row ctx" data-nav data-ctx="button" tabindex="-1"><span class="lbl">Button <small>(A / tap = press a new one)</small></span><b class="btn" data-cval></b></div>
             <div class="row ctx" data-nav data-ctx="hip" tabindex="-1"><span class="lbl">When not aiming</span><span class="cyc">◀</span><b class="btn" data-cval></b><span class="cyc">▶</span></div>
             <div class="row ctx" data-nav data-ctx="ads" tabindex="-1"><span class="lbl">When aiming (ADS)</span><span class="cyc">◀</span><b class="btn" data-cval></b><span class="cyc">▶</span></div>
-            <p class="small">The action is picked when you press and lasts until you release. Its Hold/Toggle setting above still applies. Entering ADS always stops sprint.</p>
-          </section>
-          <section>
-            <h3>Look &amp; aim</h3>
-            ${sliders}
-            ${TOGGLES.filter(t => t.section === 'opt').map(toggleRow).join('')}
-            <h3>Attachments <small>(only switched here)</small></h3>
-            ${TOGGLES.filter(t => t.section === 'att').map(toggleRow).join('')}
-            <p class="small">ADS speed = ADS multiplier ÷ zoom, so the 2x scope automatically turns slower than the iron sights. Saved on this device.</p>
-            <h3>Paper targets <small>(◀ ▶ = 1 m · saved on this device)</small></h3>
-            ${paperSliders}
-            ${cmdRow('clearHoles', 'Clear paper holes')}
-            ${cmdRow('resetPaper', 'Reset paper distances (10 / 25 / 50 m)')}
-            <h3>House</h3>
-            ${cmdRow('repairHouse', 'Rebuild broken house walls')}
-            <p class="small"><b>Ballistics:</b> every round is a real projectile (880 m/s, gravity, light drag; ~70 ms to 60 m). Irons and scope are zeroed at <b>50 m</b>: up close the round lands below the dot by the sight height (irons ~6 cm, scope ~10 cm at 7 m), dead on at 50 m, ~1–2 cm high at 60 m. <b>Range:</b> white lines + signs mark every target distance; the Texas star (20 m, left of center) spins as plates fall off. <b>Paper targets</b> (right lane) keep every hole: set each distance (5–100 m) below; Y / K clears holes. <b>House</b> (far left): walk in through the front door; every wall panel breaks after a few rounds (glass after one). Rebuild it below.</p>
-            <h3>Keyboard &amp; touch</h3>
-            <p class="small"><b>Controller (defaults):</b> RT fire · LT aim · <b>LS click = sprint, or lean left while aiming</b> · RS click lean right · LB sprint · B crouch · X reload · View inspect · Y clear paper holes · Menu = this menu. Letting go of aim cancels a lean (option above).<br>
-            <b>Keyboard:</b> WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · C crouch · Q/E lean · V inspect · K clear paper holes · H/Esc menu. Hold/Toggle applies to keys, mouse and controller.<br>
-            <b>Touch:</b> drag left side = move, right side = look; buttons FIRE (hold; drag to look), RELOAD and 3RD (taps); AIM, SPRINT, CROUCH, LEAN L/R and ☰ MENU. On touch, AIM/SPRINT/CROUCH/LEAN are always on-screen toggles. Scope and suppressor are in this menu.</p>
-          </section>
-        </div>
+            <p class="small">The context action is picked when you press and lasts until you release. Its Hold/Toggle setting still applies. Entering ADS always stops sprint.</p>
+          </section></div>`)}
+        ${page('sens', `
+          <h3>Look &amp; aim</h3>
+          ${sl('look')}
+          ${TOGGLES.filter(t => t.section === 'opt').map(toggleRow).join('')}
+          <p class="small">ADS speed = ADS multiplier ÷ zoom, so the 2x scope automatically turns slower than the iron sights. Saved on this device.</p>`)}
+        ${page('att', `
+          <h3>Attachments <small>(only switched here)</small></h3>
+          ${TOGGLES.filter(t => t.section === 'att').map(toggleRow).join('')}
+          <p class="small">2x scope = 2x zoom with a scope overlay (irons are 1.25x). Suppressor = quieter shot, no muzzle flash. Both zeroed at 50 m.</p>`)}
+        ${page('range', `
+          <h3>Paper targets <small>(◀ ▶ = 1 m · saved on this device)</small></h3>
+          ${sl('paper')}
+          ${cmdRow('clearHoles', 'Clear paper holes')}
+          ${cmdRow('resetPaper', 'Reset paper distances (10 / 25 / 50 m)')}
+          <p class="small"><b>Ballistics:</b> every round is a real projectile (880 m/s, gravity, light drag). Irons and scope are zeroed at <b>50 m</b>: up close the round lands below the dot by the sight height (irons ~6 cm, scope ~10 cm at 7 m), dead on at 50 m, ~4 cm high at 100 m. White lines + signs mark the distances; the Texas star (20 m) spins as plates fall. Paper targets keep every hole (Y / K clears them); moving a target keeps its holes.</p>`)}
+        ${page('world', `
+          <h3>Building</h3>
+          ${cmdRow('resetBuilding', 'Reset building damage <small>(walls, glass, lights, doors closed)</small>')}
+          <p class="small" data-wstats></p>
+          <h3>Light</h3>
+          ${sl('world')}
+          <p class="small">The range starts at <b>dusk</b> so the house lamps matter. Every wall panel and window breaks; the lamp, the sconce and the fan light break with one round and their light goes out (the fan keeps turning). Door frames and the front door don't break; the door stops rounds. Walk up to the door and tap <b>X</b> (or F) to open / close it.</p>`)}
+        ${page('audio', `
+          <h3>Volume <small>(0 = mute · saved on this device)</small></h3>
+          ${sl('audio')}
+          ${cmdRow('resetAudio', 'Reset volumes')}
+          <p class="small">Master scales everything. Gunfire + weapon = shots, reload, dry fire. Impacts + world = hit ticks, steel, glass, light bulbs, doors. Menu / UI = these clicks.</p>`)}
+        ${page('help', `
+          <h3>Controller (defaults)</h3>
+          <p class="small">RT fire · LT aim · <b>LS click = sprint, or lean left while aiming</b> · RS click lean right · LB sprint · B crouch · <b>X tap = open/close a door you face, otherwise reload · X hold = reload</b> · View inspect · Y clear paper holes · Menu = this menu. Letting go of aim cancels a lean (Sensitivity tab).</p>
+          <h3>Keyboard &amp; mouse</h3>
+          <p class="small">WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · F open/close door · C crouch · Q/E lean · V inspect · K clear paper holes · H/Esc menu. Hold/Toggle applies to keys, mouse and controller.</p>
+          <h3>Touch</h3>
+          <p class="small">Drag left side = move, right side = look; FIRE (hold; drag to look), RELOAD (turns into OPEN / CLOSE next to a door), 3RD; AIM, SPRINT, CROUCH, LEAN L/R are on-screen toggles; ☰ MENU.</p>
+          <h3>The range</h3>
+          <p class="small">Steel plates, dummies, a Texas star, paper grid targets (5–100 m) and a breakable house on the far left at dusk. Shoot walls, windows and lights; walk in through the front door.</p>`)}
         <div id="mStatus" class="status"></div>
         <div class="mbtns">
           <button class="mbtn danger" data-nav id="mReset" tabindex="-1">Reset to defaults</button>
@@ -80,26 +118,29 @@ export class Menu {
         </div>
         <div id="bindModal" class="modal"><div class="box">
           <div class="mtitle">Press a controller button for<br><b id="bindName"></b></div>
-          <div class="msub">Any button, trigger, stick click or D-pad. Menu button (or the buttons below) cancels · auto-cancel in <span id="bindCount"></span> s</div>
+          <div class="mcount"><span id="bindCount">8</span></div>
           <div class="mrow"><button class="mbtn" id="bindCancel">Cancel</button><button class="mbtn" id="bindClear">Clear binding</button></div>
         </div></div>
       </div>`;
     this.status = this.root.querySelector('#mStatus');
     this.modal = this.root.querySelector('#bindModal');
-    this.navs = [...this.root.querySelectorAll('[data-nav]')];
+    this.allNavs = [...this.root.querySelectorAll('[data-nav]')];
 
     this.root.addEventListener('click', e => {
+      const tab = e.target.closest('[data-tab]');
+      if (tab) { e.stopPropagation(); this.setTab(tab.dataset.tab, false); this.sfx.ui(); return; }
       const row = e.target.closest('[data-nav]');
       if (!row) return;
       this.focus(this.navs.indexOf(row), false);
       if (row.dataset.ctx && e.target.closest('.cyc')) { e.stopPropagation(); this.cycleCtx(row.dataset.ctx, e.target.textContent === '◀' ? -1 : 1); return; }
       if (e.target.closest('[data-mode]')) { e.stopPropagation(); this.flipMode(row.dataset.action); return; }
+      if (e.target.closest('[data-gest]')) { e.stopPropagation(); this.cycleGesture(row.dataset.action); return; }
       if (e.target.closest('[data-clear]')) { e.stopPropagation(); this.clearAction(row.dataset.action); return; }
       if (e.target.matches('input[type=range]')) return;
       this.activate(row);
     });
-    for (const sl of this.root.querySelectorAll('.slider input')) {
-      sl.addEventListener('input', () => { this.settings.set(sl.closest('.slider').dataset.key, +sl.value); });
+    for (const s of this.root.querySelectorAll('.slider input')) {
+      s.addEventListener('input', () => { this.settings.set(s.closest('.slider').dataset.key, +s.value); });
     }
     this.root.querySelector('#bindCancel').addEventListener('click', e => { e.stopPropagation(); this.cancelListen(); });
     this.root.querySelector('#bindClear').addEventListener('click', e => {
@@ -107,20 +148,38 @@ export class Menu {
       if (!this.listen) return;
       if (this.listen.action === '@ctx') { this.cancelListen(true); this.setCtx({ on: false }); } else { this.clearAction(this.listen.action); this.cancelListen(); }
     });
+    this.setTab(this.tab, false);
     this.refresh();
+  }
+
+  /** Show one tab; the controller focus list becomes: tab bar, that page's rows, Reset, Resume. */
+  setTab(id, focusFirstRow = true) {
+    this.tab = id;
+    for (const p of this.root.querySelectorAll('.page')) p.classList.toggle('show', p.dataset.page === id);
+    for (const t of this.root.querySelectorAll('.tab')) t.classList.toggle('on', t.dataset.tab === id);
+    this.navs = this.allNavs.filter(n => !n.closest('.page') || n.closest('.page').dataset.page === id);
+    this.focus(focusFirstRow && this.navs.length > 3 ? 1 : 0, true);
+    this.refresh();
+  }
+  stepTab(dir) {
+    const i = TABS.findIndex(t => t.id === this.tab);
+    const onBar = this.navs[this.fi]?.dataset.tabs !== undefined;
+    this.setTab(TABS[(i + dir + TABS.length) % TABS.length].id, !onBar);
+    this.sfx.ui();
   }
 
   refresh() {
     const S = this.settings;
     const C = S.context, cName = BUTTON_NAMES[C.button];
     for (const row of this.root.querySelectorAll('.bind')) {
-      const id = row.dataset.action, b = S.bindings[id];
+      const id = row.dataset.action, v = S.bindings[id];
       const el = row.querySelector('[data-binding]');
-      // show where the context button also triggers this action
       const via = C.on ? [C.hip === id && 'not aiming', C.ads === id && 'aiming'].filter(Boolean) : [];
       const ctx = via.length ? `${cName} (${via.length === 2 ? 'always' : via[0]})` : '';
-      el.textContent = b == null ? (ctx || 'unbound') : (ctx ? `${BUTTON_NAMES[b]} + ${ctx}` : BUTTON_NAMES[b]);
-      el.classList.toggle('unbound', b == null && !ctx);
+      el.textContent = !v ? (ctx || 'unbound') : (ctx ? `${BUTTON_NAMES[v.b]} + ${ctx}` : BUTTON_NAMES[v.b]);
+      el.classList.toggle('unbound', !v && !ctx);
+      const g = row.querySelector('[data-gest]');
+      if (g) { g.textContent = v ? GESTURE_LABEL[v.g] : '—'; g.classList.toggle('tap', v?.g === 'tap'); g.classList.toggle('hold', v?.g === 'hold'); }
     }
     const lab = id => ACTIONS.find(a => a.id === id).label;
     for (const row of this.root.querySelectorAll('.row.ctx')) {
@@ -133,17 +192,19 @@ export class Menu {
       const k = row.dataset.key, inp = row.querySelector('input');
       if (document.activeElement !== inp) inp.value = S[k];
       const sl = SLIDERS.find(x => x.key === k);
-      row.querySelector('.val').textContent = sl.unit ? `${Math.round(S[k])} ${sl.unit}` : `${(+S[k]).toFixed(2)}x`;
+      row.querySelector('.val').textContent = sl.unit ? (UNIT[sl.unit] || (v => `${Math.round(v)} ${sl.unit}`))(S[k]) + (sl.unit === '%' && S[k] <= 0 && sl.section === 'audio' ? ' (mute)' : '') : `${(+S[k]).toFixed(2)}x`;
     }
     for (const row of this.root.querySelectorAll('.bind')) {
       const chip = row.querySelector('[data-mode]');
       if (chip) { const m = S.modes[row.dataset.action]; chip.textContent = m === 'toggle' ? 'TOGGLE' : 'HOLD'; chip.classList.toggle('tg', m === 'toggle'); }
     }
-    for (const el of this.root.querySelectorAll('[data-holekey]')) el.textContent = `${S.label('clearHoles')} / K`;
+    for (const el of this.root.querySelectorAll('[data-holekey]')) el.textContent = `${S.label('clearHoles', true)} / K`;
     for (const row of this.root.querySelectorAll('.row.toggle')) {
       const on = !!S[row.dataset.key], b = row.querySelector('[data-tval]');
       b.textContent = on ? 'ON' : 'OFF'; b.classList.toggle('unbound', !on);
     }
+    const ws = this.root.querySelector('[data-wstats]');
+    if (ws && this.stats) ws.textContent = this.stats();
   }
 
   flipMode(actionId) {
@@ -152,6 +213,16 @@ export class Menu {
     this.settings.setMode(actionId, m);
     this.say(`${ACTIONS.find(a => a.id === actionId).label}: ${m === 'toggle' ? 'Toggle (press to switch on/off)' : 'Hold (active while held)'}.`);
     this.sfx.ui();
+  }
+  cycleGesture(actionId) {
+    const a = ACTIONS.find(x => x.id === actionId), v = this.settings.bindings[actionId];
+    if (!a || a.pressOnly) { this.say(`${a?.label}: always PRESS.`); return; }
+    if (!v) { this.say(`${a.label} is unbound: bind a button first (A), then pick press / tap / hold.`); return; }
+    const g = GESTURES[(GESTURES.indexOf(v.g) + 1) % GESTURES.length];
+    const res = this.settings.setGesture(actionId, g);
+    let msg = `${a.label}: ${BUTTON_NAMES[v.b]} ${GESTURE_LABEL[g]}.`;
+    if (res.cleared?.length) msg += ` Unbound (same button): ${res.cleared.map(x => x.label).join(', ')}.`;
+    this.say(msg); this.sfx.ui();
   }
 
   say(msg) { this.status.textContent = msg; }
@@ -175,7 +246,7 @@ export class Menu {
 
   focus(i, scroll = true) {
     this.fi = Math.max(0, Math.min(this.navs.length - 1, i));
-    this.navs.forEach((n, k) => n.classList.toggle('focus', k === this.fi));
+    this.allNavs.forEach(n => n.classList.toggle('focus', n === this.navs[this.fi]));
     if (scroll) this.navs[this.fi].scrollIntoView({ block: 'nearest' });
   }
 
@@ -184,7 +255,7 @@ export class Menu {
     this.isOpen = true; this.root.classList.add('show');
     this.prev = padDown ? [...padDown] : new Array(BUTTON_COUNT).fill(false);
     this.rep = {}; this.resetArmed = 0;
-    this.refresh(); this.focus(0); this.say('');
+    this.setTab(this.tab, false); this.say('');
     this.onToggle?.(true);
   }
   close() {
@@ -199,7 +270,9 @@ export class Menu {
   startListen(actionId) {
     const a = actionId === '@ctx' ? { label: 'Context button' } : ACTIONS.find(x => x.id === actionId);
     this.listen = { action: actionId, t: LISTEN_SECONDS };
-    this.root.querySelector('#bindName').textContent = a.label;
+    const v = actionId === '@ctx' ? null : this.settings.bindings[actionId];
+    const g = actionId === '@ctx' ? '' : ` <small>(${GESTURE_LABEL[v?.g || a.def?.g || 'press']})</small>`;
+    this.root.querySelector('#bindName').innerHTML = a.label + g;
     this.root.querySelector('#bindCount').textContent = LISTEN_SECONDS;
     this.modal.classList.add('show');
     this.sfx.ui();
@@ -222,20 +295,23 @@ export class Menu {
       return;
     }
     const a = ACTIONS.find(x => x.id === this.listen.action);
-    const res = this.settings.bind(a.id, button);
+    const g = this.settings.bindings[a.id]?.g || a.def?.g || 'press';
+    const res = this.settings.bind(a.id, button, g);
     this.listen = null; this.modal.classList.remove('show');
     if (res.rejected === 'context') {
-      this.say(`${BUTTON_NAMES[button]} is the context button. Pick another button, or change/turn off the context button below.`);
+      this.say(`${BUTTON_NAMES[button]} is the context button. Pick another button, or change/turn off the context button.`);
       this.sfx.ui(); return;
     }
+    const gl = g === 'press' ? '' : ` (${g})`;
     if (res.other) {
-      const now = res.otherNow == null ? 'unbound' : BUTTON_NAMES[res.otherNow];
-      this.say(`${a.label} → ${BUTTON_NAMES[button]}. Conflict: ${res.other.label} ${res.otherNow == null ? 'is now unbound' : 'swapped to ' + now}.`);
-    } else this.say(`${a.label} → ${BUTTON_NAMES[button]}.`);
+      const now = res.otherNow == null ? 'unbound' : this.settings.label(res.other.id, true);
+      this.say(`${a.label} → ${BUTTON_NAMES[button]}${gl}. Conflict: ${res.other.label} ${res.otherNow == null ? 'is now unbound' : 'swapped to ' + now}.${res.alsoCleared ? ' Also unbound: ' + res.alsoCleared.map(x => x.label).join(', ') + '.' : ''}`);
+    } else this.say(`${a.label} → ${BUTTON_NAMES[button]}${gl}.`);
     this.sfx.ui();
   }
 
   activate(row) {
+    if (row.dataset.tabs !== undefined) { this.stepTab(1); return; }
     if (row.dataset.action) this.startListen(row.dataset.action);
     else if (row.dataset.ctx === 'button') this.startListen('@ctx');
     else if (row.dataset.ctx) this.cycleCtx(row.dataset.ctx, 1);
@@ -243,13 +319,18 @@ export class Menu {
     else if (row.dataset.cmd) {
       const c = row.dataset.cmd;
       if (c === 'resetPaper') { this.settings.resetPaper(); this.say('Paper targets back at 10 / 25 / 50 m.'); }
-      else { this.onCommand?.(c); this.say(c === 'clearHoles' ? 'All paper holes cleared.' : 'Every broken house panel is rebuilt.'); }
+      else if (c === 'resetAudio') { this.settings.resetAudio(); this.say('Volumes back to defaults.'); }
+      else {
+        this.onCommand?.(c);
+        this.say({ clearHoles: 'All paper holes cleared.', resetBuilding: 'Building reset: every wall panel and window rebuilt, lights back on, doors closed.', repairHouse: 'Every broken house panel is rebuilt.' }[c] || '');
+        this.refresh();
+      }
       this.sfx.ui();
     }
     else if (row.id === 'mResume') this.close();
     else if (row.id === 'mReset') {
       if (this.resetArmed > 0) { this.settings.resetAll(); this.input.resetLatches(); this.resetArmed = 0; row.textContent = 'Reset to defaults'; this.say('Everything reset to defaults.'); this.sfx.ui(); }
-      else { this.resetArmed = 3; row.textContent = 'Press again to confirm'; this.say('Reset bindings, hold/toggle, context button, sensitivity and options to defaults?'); }
+      else { this.resetArmed = 3; row.textContent = 'Press again to confirm'; this.say('Reset bindings, gestures, hold/toggle, context button, sensitivity, volumes, light and options to defaults?'); }
     }
   }
 
@@ -266,6 +347,8 @@ export class Menu {
       this.resetArmed -= dt;
       if (this.resetArmed <= 0) { const r = this.root.querySelector('#mReset'); r.textContent = 'Reset to defaults'; }
     }
+    this.statT = (this.statT || 0) - dt;
+    if (this.tab === 'world' && this.statT <= 0) { this.statT = 0.5; const ws = this.root.querySelector('[data-wstats]'); if (ws && this.stats) ws.textContent = this.stats(); }
     if (!pad) return;
     const strong = pad.strong, prev = this.prev;
     const edge = i => strong[i] && !prev[i];
@@ -281,6 +364,8 @@ export class Menu {
       this.prev = [...strong]; return;
     }
 
+    if (edge(4)) this.stepTab(-1);   // LB
+    if (edge(5)) this.stepTab(1);    // RB
     const dirs = {
       up: strong[12] || pad.ly < -0.6, down: strong[13] || pad.ly > 0.6,
       left: strong[14] || pad.lx < -0.6, right: strong[15] || pad.lx > 0.6,
@@ -294,15 +379,15 @@ export class Menu {
     const cur = this.navs[this.fi];
     if (fire.down) this.focus(this.fi + 1);
     if (fire.up) this.focus(this.fi - 1);
-    if ((fire.left || fire.right) && cur.classList.contains('slider')) this.adjust(cur, fire.right ? 1 : -1);
+    if ((fire.left || fire.right) && cur.dataset.tabs !== undefined) { if (!this.rep.modeLock) this.stepTab(fire.right ? 1 : -1); }
+    else if ((fire.left || fire.right) && cur.classList.contains('slider')) this.adjust(cur, fire.right ? 1 : -1);
     else if ((fire.left || fire.right) && cur.dataset.ctx && cur.dataset.ctx !== 'button') { if (!this.rep.modeLock) this.cycleCtx(cur.dataset.ctx, fire.right ? 1 : -1); }
-    else if ((fire.left || fire.right) && cur.dataset.action && fire.edgeOnly !== false) {
-      if (!this.rep.modeLock) { this.flipMode(cur.dataset.action); }
-    }
-    this.rep.modeLock = dirs.left || dirs.right;   // one flip per press (no auto-repeat) on hold/toggle
-    if (edge(0)) this.activate(cur);                                   // A
+    else if ((fire.left || fire.right) && cur.dataset.action) { if (!this.rep.modeLock) this.flipMode(cur.dataset.action); }
+    this.rep.modeLock = dirs.left || dirs.right;   // one flip per press (no auto-repeat) on hold/toggle and tabs
+    if (edge(0)) this.activate(cur);                                         // A
     if (edge(2) && cur.dataset.action) this.clearAction(cur.dataset.action); // X
-    if (edge(1)) this.close();                                         // B
+    if (edge(3) && cur.dataset.action) this.cycleGesture(cur.dataset.action); // Y
+    if (edge(1)) this.close();                                               // B
     this.prev = [...strong];
   }
 }

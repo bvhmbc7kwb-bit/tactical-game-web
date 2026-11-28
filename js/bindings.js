@@ -6,19 +6,40 @@ export const BUTTON_COUNT = BUTTON_NAMES.length;
 export const MENU_BUTTON = 9;   // reserved: always opens/closes the menu so you can never lock yourself out
 export const TRIGGERS = [6, 7];
 
-// mode: 'hold' = fixed hold (fire); 'tap' = one-shot on press (reload, view);
+// mode: 'hold' = fixed hold (fire); 'tap' = one-shot (reload, view);
 // MODEABLE actions are 'hold' or 'toggle' per the user's setting (settings.modes).
+//
+// Bindings (web-2.5) are BUTTON + GESTURE: { b: buttonIndex, g: 'press' | 'tap' | 'hold' } (or null = unbound).
+//   press - acts the moment the button goes down (and stays active while held) - the classic behaviour
+//   tap   - a press shorter than the hold threshold (settings.holdMs). If the same button also has a HOLD binding
+//           the tap fires on release; otherwise it fires on press (no added latency)
+//   hold  - fires once the button has been held for holdMs (and stays active while held)
+// One button can carry ONE press binding, or a tap binding AND a hold binding.
+export const GESTURES = ['press', 'tap', 'hold'];
+export const GESTURE_LABEL = { press: 'PRESS', tap: 'TAP', hold: 'HOLD' };
 export const ACTIONS = [
-  { id: 'fire',     label: 'Fire',                 mode: 'hold', def: 7,  key: 'Left click' },
-  { id: 'aim',      label: 'Aim (ADS)',            mode: 'hold', def: 6,  key: 'Right click' },
-  { id: 'sprint',   label: 'Sprint',               mode: 'hold', def: 4,  key: 'Shift' },
-  { id: 'crouch',   label: 'Crouch',               mode: 'tap',  def: 1,  key: 'C' },
-  { id: 'reload',   label: 'Reload',               mode: 'tap',  def: 2,  key: 'R' },
+  { id: 'fire',     label: 'Fire',                 mode: 'hold', def: { b: 7, g: 'press' },  key: 'Left click', pressOnly: true },
+  { id: 'aim',      label: 'Aim (ADS)',            mode: 'hold', def: { b: 6, g: 'press' },  key: 'Right click' },
+  { id: 'sprint',   label: 'Sprint',               mode: 'hold', def: { b: 4, g: 'press' },  key: 'Shift' },
+  { id: 'crouch',   label: 'Crouch',               mode: 'tap',  def: { b: 1, g: 'press' },  key: 'C' },
+  { id: 'reload',   label: 'Use door / Reload', mode: 'tap', def: { b: 2, g: 'tap' }, key: 'context', note: 'door if you face one' },
+  { id: 'reloadForce', label: 'Reload (always)',   mode: 'tap',  def: { b: 2, g: 'hold' },   key: 'R' },
+  { id: 'use',      label: 'Use door (only)',      mode: 'tap',  def: null,                  key: 'F' },
   { id: 'leanL',    label: 'Lean left',            mode: 'tap',  def: null, key: 'Q' }, // controller default: context button while aiming
-  { id: 'leanR',    label: 'Lean right',           mode: 'tap',  def: 11, key: 'E' },
-  { id: 'view',     label: '3rd-person inspect',   mode: 'tap',  def: 8,  key: 'V' },
-  { id: 'clearHoles', label: 'Clear paper holes',   mode: 'tap',  def: 3,  key: 'K' },
+  { id: 'leanR',    label: 'Lean right',           mode: 'tap',  def: { b: 11, g: 'press' }, key: 'E' },
+  { id: 'view',     label: '3rd-person inspect',   mode: 'tap',  def: { b: 8, g: 'press' },  key: 'V' },
+  { id: 'clearHoles', label: 'Clear paper holes',  mode: 'tap',  def: { b: 3, g: 'press' },  key: 'K' },
 ];
+export const CONTINUOUS = new Set(['fire', 'aim', 'sprint', 'crouch', 'leanL', 'leanR']); // have a held state (others are one-shots)
+const sameBinding = (x, y) => !!x && !!y && x.b === y.b && x.g === y.g;
+/** Do two gestures on the SAME button clash? (press clashes with everything; tap+hold can share a button) */
+export const clashes = (g1, g2) => g1 === 'press' || g2 === 'press' || g1 === g2;
+export function normBinding(v) {
+  if (v === null) return null;
+  if (Number.isInteger(v)) return { b: v, g: 'press' }; // web-2.0 .. 2.4 saves: plain button index = press
+  if (v && Number.isInteger(v.b) && GESTURES.includes(v.g)) return { b: v.b, g: v.g };
+  return undefined; // invalid -> keep default
+}
 
 export const MODEABLE = ['aim', 'sprint', 'crouch', 'leanL', 'leanR'];
 export const DEFAULT_MODES = { aim: 'hold', sprint: 'hold', crouch: 'toggle', leanL: 'toggle', leanR: 'toggle' };
@@ -38,6 +59,13 @@ export const SLIDERS = [
   { key: 'paperD1', label: 'Paper 1 distance (x 12 m lane)', min: 5, max: 100, step: 1, def: 10, section: 'paper', unit: 'm' },
   { key: 'paperD2', label: 'Paper 2 distance (x 14.5 m lane)', min: 5, max: 100, step: 1, def: 25, section: 'paper', unit: 'm' },
   { key: 'paperD3', label: 'Paper 3 distance (x 17 m lane)', min: 5, max: 100, step: 1, def: 50, section: 'paper', unit: 'm' },
+  // web-2.5
+  { key: 'holdMs', label: 'Hold threshold (tap vs hold)', min: 150, max: 600, step: 10, def: 260, section: 'controls', unit: 'ms' },
+  { key: 'volMaster', label: 'Master volume', min: 0, max: 100, step: 5, def: 80, section: 'audio', unit: '%' },
+  { key: 'volGun', label: 'Gunfire + weapon', min: 0, max: 100, step: 5, def: 100, section: 'audio', unit: '%' },
+  { key: 'volWorld', label: 'Impacts + world (steel, glass, doors)', min: 0, max: 100, step: 5, def: 100, section: 'audio', unit: '%' },
+  { key: 'volUI', label: 'Menu / UI clicks', min: 0, max: 100, step: 5, def: 100, section: 'audio', unit: '%' },
+  { key: 'timeOfDay', label: 'Time of day (0 = dusk, 100 = afternoon)', min: 0, max: 100, step: 5, def: 0, section: 'world', unit: '%' },
 ];
 export const PAPER_SLIDERS = SLIDERS.filter(s => s.section === 'paper');
 
@@ -47,6 +75,7 @@ export const CONTEXT_ACTIONS = ['sprint', 'crouch', 'leanL', 'leanR', 'reload', 
 export const DEFAULT_CONTEXT = { on: true, button: 10, hip: 'sprint', ads: 'leanL' }; // LS click: sprint / lean left
 
 const KEY = 'tactical-game-web-settings-v2'; // same key as web-2.0 so saved bindings/sensitivity carry over; new fields are optional
+export const INPUT_VERSION = 3;            // 3 = web-2.5 button+gesture bindings
 
 export class Settings {
   constructor() {
@@ -59,8 +88,17 @@ export class Settings {
         for (const t of TOGGLES) if (typeof s[t.key] === 'boolean') this[t.key] = s[t.key];
         if (s.modes) for (const id of MODEABLE) if (s.modes[id] === 'hold' || s.modes[id] === 'toggle') this.modes[id] = s.modes[id];
         if (s.bindings) for (const a of ACTIONS) {
-          const v = s.bindings[a.id];
-          if (v === null || (Number.isInteger(v) && v >= 0 && v < BUTTON_COUNT && v !== MENU_BUTTON)) this.bindings[a.id] = v;
+          if (!(a.id in s.bindings)) continue;
+          const v = normBinding(s.bindings[a.id]);
+          if (v === null || (v && v.b >= 0 && v.b < BUTTON_COUNT && v.b !== MENU_BUTTON)) this.bindings[a.id] = v;
+        }
+        if (s.bindings && (s.inputVersion || 0) < INPUT_VERSION) {
+          // web-2.4 and older saves: the reload button becomes "tap = use door / reload, hold = reload" (if its hold slot
+          // is free); every other binding keeps working as a press. New actions keep their defaults unless they clash.
+          const r = this.bindings.reload;
+          if (r) { this.bindings.reload = { b: r.b, g: 'tap' }; this.bindings.reloadForce = { b: r.b, g: 'hold' }; }
+          else this.bindings.reloadForce = null;
+          this.migratedInput = true;
         }
         if (s.context && typeof s.context === 'object') { // web-2.2+ save
           const c = s.context;
@@ -74,13 +112,13 @@ export class Settings {
           this.migratedFrom = this.actionOn(this.context.button)?.id || 'none';
         }
         this.dedupe();
-        if (this.migratedFrom) this.save(); // write the migrated settings once (the toast still shows this session)
+        if (this.migratedFrom || this.migratedInput) this.save(); // write the migrated settings once (the toast still shows this session)
       }
     } catch { /* ignore corrupt storage */ }
   }
 
   resetAll(notify = true) {
-    this.bindings = Object.fromEntries(ACTIONS.map(a => [a.id, a.def]));
+    this.bindings = Object.fromEntries(ACTIONS.map(a => [a.id, a.def ? { ...a.def } : null]));
     for (const sl of SLIDERS) this[sl.key] = sl.def;
     for (const t of TOGGLES) this[t.key] = t.def;
     this.modes = { ...DEFAULT_MODES };
@@ -88,45 +126,76 @@ export class Settings {
     if (notify) this.changed();
   }
 
-  dedupe() { // a corrupt/edited save could bind one button twice; keep the first. The context button is never also a binding.
-    const seen = new Set(this.context.on ? [this.context.button] : []);
+  dedupe() { // a corrupt/edited save could bind clashing gestures on one button; keep the first. The context button is never also a binding.
+    const kept = [];
     for (const a of ACTIONS) {
-      const b = this.bindings[a.id];
-      if (b == null) continue;
-      if (seen.has(b)) this.bindings[a.id] = null; else seen.add(b);
+      const v = this.bindings[a.id];
+      if (!v) continue;
+      if (a.pressOnly && v.g !== 'press') v.g = 'press';
+      if ((this.context.on && v.b === this.context.button) || kept.some(k => k.b === v.b && clashes(k.g, v.g))) this.bindings[a.id] = null;
+      else kept.push(v);
     }
   }
 
   save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ bindings: this.bindings, ...Object.fromEntries(SLIDERS.map(sl => [sl.key, this[sl.key]])), modes: this.modes, context: this.context, ...Object.fromEntries(TOGGLES.map(t => [t.key, this[t.key]])) })); } catch { /* private mode */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ inputVersion: INPUT_VERSION, bindings: this.bindings, ...Object.fromEntries(SLIDERS.map(sl => [sl.key, this[sl.key]])), modes: this.modes, context: this.context, ...Object.fromEntries(TOGGLES.map(t => [t.key, this[t.key]])) })); } catch { /* private mode */ }
   }
   changed() { this.save(); for (const f of this.listeners) f(); }
   onChange(f) { this.listeners.push(f); }
 
-  label(actionId) { const b = this.bindings[actionId]; return b == null ? '—' : BUTTON_NAMES[b]; }
-  actionOn(button) { return ACTIONS.find(a => this.bindings[a.id] === button); }
+  /** "X", or "X (tap)" / "X (hold)" when `withGesture` and the gesture isn't a plain press. */
+  label(actionId, withGesture = false) {
+    const v = this.bindings[actionId];
+    if (!v) return '—';
+    return withGesture && v.g !== 'press' ? `${BUTTON_NAMES[v.b]} (${v.g})` : BUTTON_NAMES[v.b];
+  }
+  /** First action bound to `button` (any gesture, or one that clashes with `gesture`). */
+  actionOn(button, gesture = null) { return ACTIONS.find(a => { const v = this.bindings[a.id]; return v && v.b === button && (gesture == null || clashes(v.g, gesture)); }); }
+  actionsOn(button) { return ACTIONS.filter(a => this.bindings[a.id]?.b === button); }
 
   /**
    * Bind `actionId` to `button`. If another action already uses it, the two swap
    * (the other action takes this action's old button, or becomes unbound if this one had none).
    * Returns { other, otherNow } describing any conflict resolution.
    */
-  bind(actionId, button) {
+  bind(actionId, button, gesture) {
     if (button === MENU_BUTTON) return { rejected: true };
     if (this.context.on && button === this.context.button) return { rejected: 'context' };
+    const act = ACTIONS.find(a => a.id === actionId);
     const old = this.bindings[actionId];
-    const other = this.actionOn(button);
+    const g = act.pressOnly ? 'press' : (gesture || old?.g || 'press');
+    const want = { b: button, g };
     let res = {};
-    if (other && other.id !== actionId) {
-      this.bindings[other.id] = old == null ? null : old;
-      res = { other, otherNow: this.bindings[other.id] };
-    }
-    this.bindings[actionId] = button;
+    // every other action whose gesture clashes on that button: the first takes this action's old binding (when that
+    // fits), the rest become unbound
+    const others = ACTIONS.filter(a => a.id !== actionId && this.bindings[a.id] && this.bindings[a.id].b === button && clashes(this.bindings[a.id].g, g));
+    this.bindings[actionId] = want;
+    others.forEach((o, i) => {
+      let to = null;
+      if (i === 0 && old && !o.pressOnly) {
+        const cand = { b: old.b, g: o.pressOnly ? 'press' : this.bindings[o.id].g };
+        if (!ACTIONS.some(a => a.id !== o.id && this.bindings[a.id] && this.bindings[a.id].b === cand.b && clashes(this.bindings[a.id].g, cand.g))) to = cand;
+      } else if (i === 0 && old && o.pressOnly && old.g === 'press') to = { ...old };
+      this.bindings[o.id] = to;
+      if (i === 0) res = { other: o, otherNow: to };
+      else res.alsoCleared = [...(res.alsoCleared || []), o];
+    });
     this.changed();
     return res;
   }
+  /** Change only the gesture of an action's binding (same button). Clashing actions on that button are unbound. */
+  setGesture(actionId, g) {
+    const v = this.bindings[actionId], act = ACTIONS.find(a => a.id === actionId);
+    if (!v || act.pressOnly) return { rejected: true };
+    const cleared = ACTIONS.filter(a => a.id !== actionId && this.bindings[a.id]?.b === v.b && clashes(this.bindings[a.id].g, g));
+    for (const a of cleared) this.bindings[a.id] = null;
+    this.bindings[actionId] = { b: v.b, g };
+    this.changed();
+    return { cleared };
+  }
   clear(actionId) { this.bindings[actionId] = null; this.changed(); }
   set(key, value) { this[key] = value; this.changed(); }
+  resetAudio() { for (const sl of SLIDERS.filter(x => x.section === 'audio')) this[sl.key] = sl.def; this.changed(); }
   resetPaper() { for (const sl of PAPER_SLIDERS) this[sl.key] = sl.def; this.changed(); }
   setMode(id, mode) { this.modes[id] = mode; this.changed(); }
   isModeable(id) { return MODEABLE.includes(id); }
@@ -136,7 +205,7 @@ export class Settings {
     const c = { ...this.context, ...patch };
     if (c.button === MENU_BUTTON) return { rejected: true };
     let freed = null;
-    if (c.on) { const a = this.actionOn(c.button); if (a) { freed = a; this.bindings[a.id] = null; } }
+    if (c.on) { const as = this.actionsOn(c.button); if (as.length) { freed = as[0]; for (const a of as) this.bindings[a.id] = null; } }
     this.context = c;
     this.changed();
     return { freed };

@@ -75,7 +75,9 @@ export class Weapon {
     if (h.house) {
       try {
         const res = this.world.hit(h, this.bal.damage ?? 34);
-        if (res.kind === 'glass') this.sfx.steel(2.2); else this.sfx.hit(false);
+        if (res.kind === 'glass' || (res.kind === 'fixture' && res.broken)) this.sfx.glass();
+        else if (res.kind === 'door') this.sfx.click(500, 0.5, 'world');
+        else this.sfx.hit(false);
         if (res.broken) this.hud.hitMarker(false, false);
       } catch (e) { reportError('house', e); }
       return;

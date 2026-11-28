@@ -8,6 +8,7 @@ const MAX_MISC_VOICES = 24;   // hit / reload / click / steel nodes alive at onc
 export class Sfx {
   constructor() {
     this.ctx = null; this.master = null; this.noise = null;
+    this.vol = { master: 0.8, gun: 1, world: 1, ui: 1 }; this.bus = {};
     this.shots = { loud: [], supp: [] }; this.shotIdx = 0; this.voices = 0; this.misc = 0; this.lastHit = 0; this.blipped = false; this.prerendered = false;
   }
 
@@ -17,9 +18,12 @@ export class Sfx {
       if (!AC) return;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.8;
       const comp = this.ctx.createDynamicsCompressor();
       this.master.connect(comp).connect(this.ctx.destination);
+      // mixer (web-2.5): source -> bus (gun / world / ui) -> master -> compressor. Volumes are just gain values,
+      // so a volume change costs nothing per shot.
+      for (const k of ['gun', 'world', 'ui']) { this.bus[k] = this.ctx.createGain(); this.bus[k].connect(this.master); }
+      this.applyVolumes();
       const len = Math.floor(this.ctx.sampleRate * 0.6);
       this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = this.noise.getChannelData(0);
@@ -34,6 +38,16 @@ export class Sfx {
       g.gain.value = 0; o.connect(g).connect(this.master); o.start(); o.stop(this.ctx.currentTime + 0.01);
     }
   }
+
+  /** Volumes 0..1 (0 = mute). A squared curve, so the slider feels even. Applied now or when audio unlocks. */
+  setVolumes(master, gun, world, ui) { this.vol = { master, gun, world, ui }; this.applyVolumes(); }
+  applyVolumes() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, sq = v => Math.max(0, Math.min(1, v)) ** 2;
+    this.master.gain.setTargetAtTime(sq(this.vol.master) * 1.25, t, 0.015); // default 80% = the old fixed 0.8
+    for (const k of ['gun', 'world', 'ui']) this.bus[k].gain.setTargetAtTime(sq(this.vol[k]), t, 0.015);
+  }
+  get muted() { return this.vol.master <= 0; }
 
   /** Only schedule sound while the context is actually running; a suspended context would queue nodes forever. */
   get live() { return !!this.ctx && this.ctx.state === 'running'; }
@@ -98,7 +112,7 @@ export class Sfx {
   }
 
   shot(suppressed, volume = 1) {
-    if (!this.live) return;
+    if (!this.live || this.muted || this.vol.gun <= 0) return; // muted: don't even start voices
     const bank = this.shots[suppressed ? 'supp' : 'loud'];
     if (bank.length) {
       if (this.voices >= MAX_SHOT_VOICES) return;
@@ -106,7 +120,7 @@ export class Sfx {
       src.buffer = bank[this.shotIdx++ % bank.length];
       src.playbackRate.value = 0.96 + Math.random() * 0.08;
       g.gain.value = suppressed ? volume / SUPP_BAKED_VOLUME : volume;
-      src.connect(g).connect(this.master);
+      src.connect(g).connect(this.bus.gun);
       this.voices++; src.onended = () => { this.voices--; src.disconnect(); g.disconnect(); };
       src.start();
       return;
@@ -115,7 +129,7 @@ export class Sfx {
   }
 
   _liveShot(t, suppressed, volume) {
-    const c = this.ctx, d = this.master;
+    const c = this.ctx, d = this.bus.gun;
     if (suppressed) {
       this._noise(c, d, this.noise, t, 0.09, { type: 'bandpass', f0: 2200, f1: 700, q: 1.2, gain: 0.9 * volume * 3 });
       this._tone(c, d, t, 0.06, { f0: 220, f1: 90, gain: 0.35 * volume * 3 });
@@ -126,16 +140,17 @@ export class Sfx {
     }
   }
 
-  click(freq = 1800, gain = 0.25) {
+  click(freq = 1800, gain = 0.25, bus = 'gun') {
     if (!this.live) return;
-    this._noise(this.ctx, this.master, this.noise, this.ctx.currentTime, 0.025, { type: 'bandpass', f0: freq, f1: freq * 0.8, q: 4, gain });
+    this._noise(this.ctx, this.bus[bus], this.noise, this.ctx.currentTime, 0.025, { type: 'bandpass', f0: freq, f1: freq * 0.8, q: 4, gain });
   }
   dryFire() { this.click(2500, 0.3); }
   reload(phase) { // phase 0 = mag out, 1 = mag in, 2 = charge
     if (!this.live) return;
     const c = this.ctx, t = c.currentTime;
-    if (phase === 0) this._noise(c, this.master, this.noise, t, 0.06, { type: 'bandpass', f0: 900, f1: 600, q: 3, gain: 0.5 });
-    if (phase === 1) { this._noise(c, this.master, this.noise, t, 0.05, { type: 'bandpass', f0: 1400, f1: 1000, q: 3, gain: 0.6 }); this._tone(c, this.master, t, 0.05, { f0: 300, f1: 150, gain: 0.2 }); }
+    const G = this.bus.gun;
+    if (phase === 0) this._noise(c, G, this.noise, t, 0.06, { type: 'bandpass', f0: 900, f1: 600, q: 3, gain: 0.5 });
+    if (phase === 1) { this._noise(c, G, this.noise, t, 0.05, { type: 'bandpass', f0: 1400, f1: 1000, q: 3, gain: 0.6 }); this._tone(c, G, t, 0.05, { f0: 300, f1: 150, gain: 0.2 }); }
     if (phase === 2) { this.click(1200, 0.45); setTimeout(() => this.click(1700, 0.4), 90); }
   }
   hit(head = false) {
@@ -143,7 +158,7 @@ export class Sfx {
     const t = this.ctx.currentTime;
     if (t - this.lastHit < 0.03) return; // throttle at full-auto
     this.lastHit = t;
-    this._tone(this.ctx, this.master, t, head ? 0.12 : 0.07, { f0: head ? 1800 : 1200, f1: head ? 1400 : 900, type: 'square', gain: 0.12 });
+    this._tone(this.ctx, this.bus.world, t, head ? 0.12 : 0.07, { f0: head ? 1800 : 1200, f1: head ? 1400 : 900, type: 'square', gain: 0.12 });
   }
   steel(pitch = 1) { // steel 'ping': two detuned partials with a short ring; pitch varies per target type
     if (!this.live) return;
@@ -151,8 +166,24 @@ export class Sfx {
     if (t - this.lastHit < 0.03) return;
     this.lastHit = t;
     const p = pitch * (0.97 + Math.random() * 0.06);
-    this._tone(this.ctx, this.master, t, 0.45, { f0: 1650 * p, f1: 1500 * p, type: 'triangle', gain: 0.25 });
-    this._tone(this.ctx, this.master, t, 0.32, { f0: 2480 * p, f1: 2300 * p, type: 'sine', gain: 0.12 });
+    this._tone(this.ctx, this.bus.world, t, 0.45, { f0: 1650 * p, f1: 1500 * p, type: 'triangle', gain: 0.25 });
+    this._tone(this.ctx, this.bus.world, t, 0.32, { f0: 2480 * p, f1: 2300 * p, type: 'sine', gain: 0.12 });
   }
-  ui() { this.click(3000, 0.15); }
+  ui() { this.click(3000, 0.15, 'ui'); }
+  /** Glass / light bulb shatter: bright noise burst + two high partials. */
+  glass() {
+    if (!this.live) return;
+    const c = this.ctx, t = c.currentTime, W = this.bus.world;
+    this._noise(c, W, this.noise, t, 0.22, { type: 'highpass', f0: 6000, f1: 2500, q: 0.7, gain: 0.45 });
+    this._tone(c, W, t, 0.18, { f0: 3900, f1: 3500, type: 'triangle', gain: 0.08 });
+    this._tone(c, W, t + 0.04, 0.14, { f0: 5200, f1: 4700, type: 'sine', gain: 0.05 });
+  }
+  /** Door: a low wooden knock + short creak (open) or a thud (close). */
+  door(open) {
+    if (!this.live) return;
+    const c = this.ctx, t = c.currentTime, W = this.bus.world;
+    this._noise(c, W, this.noise, t, 0.08, { type: 'lowpass', f0: 900, f1: 200, q: 1, gain: 0.5 });
+    if (open) this._tone(c, W, t + 0.03, 0.35, { f0: 420, f1: 520, type: 'sawtooth', gain: 0.025 });
+    else this._tone(c, W, t + 0.38, 0.12, { f0: 120, f1: 60, gain: 0.5 });
+  }
 }

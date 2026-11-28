@@ -133,3 +133,18 @@ input[type=range] { touch-action: none; }
 .status { background: rgba(20,25,32,.97); padding: 2px 8px; border-radius: 8px; z-index: 3; }
 .status:empty { visibility: hidden; }
 .menu [data-nav] { scroll-margin-bottom: 130px; scroll-margin-top: 12px; }
+
+/* web-2.5: contextual use prompt (doors) */
+#usePrompt { top: calc(50% + 46px); left: 50%; transform: translateX(-50%); padding: .3em .8em; border-radius: 10px; background: rgba(0,0,0,.55); font-size: .95em; opacity: 0; transition: opacity .12s; white-space: nowrap; }
+#usePrompt.show { opacity: 1; }
+#usePrompt b { display: inline-block; min-width: 1.5em; padding: 0 .35em; margin-right: .3em; border-radius: 6px; background: #2f7dd1; color: #fff; text-align: center; }
+/* web-2.5: menu tabs + gesture chips */
+.menu .tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 48px; margin: 10px 0 2px; }
+.menu .tab { font: inherit; font-weight: 700; font-size: .9em; color: #fff; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: .45em .85em; min-height: 40px; cursor: pointer; }
+.menu .tab.on { background: rgba(255,204,77,.18); border-color: var(--accent); color: var(--accent); }
+.menu .tabkey { font-size: .7em; opacity: .55; padding: .2em .45em; border: 1px solid rgba(255,255,255,.3); border-radius: 6px; }
+.menu .page { display: none; } .menu .page.show { display: block; }
+.row .gest { min-width: 4.6em; text-align: center; padding: .3em .45em; border-radius: 8px; font-size: .72em; letter-spacing: .04em; background: #26303d; border: 1px solid rgba(140,190,255,.5); color: #a9cdff; cursor: pointer; }
+.row .gest.tap { background: #1f3550; border-color: #6fb0ff; color: #cfe5ff; }
+.row .gest.hold { background: #3b2a45; border-color: #c48cff; color: #e8d2ff; }
+.row .gest.fixed { background: transparent; border-color: rgba(255,255,255,.12); color: rgba(255,255,255,.4); cursor: default; }

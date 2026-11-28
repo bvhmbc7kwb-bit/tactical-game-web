@@ -1,4 +1,4 @@
-// Data-driven voxel house (web-2.4). Reads a siege-map v0.2 "voxel-3d" map (data/maps/*.json) and the reusable prop
+// Data-driven voxel house (web-2.4, web-2.5: rough openings, breakable light fixtures, animated doors). Reads a siege-map v0.2 "voxel-3d" map (data/maps/*.json) and the reusable prop
 // specs (data/props/props.json). Draw-call budget: every wall panel of every wall is ONE InstancedMesh (+ one for the
 // glass), breaking a panel only zero-scales its instance and turns its collider off (no geometry rebuild, no new
 // material or shader). Floor, steps, frames and all props are ONE merged static mesh, glow parts ONE unlit mesh,
@@ -55,7 +55,8 @@ export class House {
     this.buildPanels();
     this.buildStatic();
     this.buildLights();
-    const all = [...this.colliders.map(c => c.b), ...this.walk, ...this.shoot];
+    this.buildDoors();
+    const all = [...this.colliders.map(c => c.b), ...this.walk, ...this.shoot, ...this.doors.map(d => d.swept)];
     this.aabb = new THREE.Box3(new THREE.Vector3(...[0, 1, 2].map(i => Math.min(...all.map(b => b[i])))), new THREE.Vector3(...[3, 4, 5].map(i => Math.max(...all.map(b => b[i])))));
     this.debris = new Debris(scene, 192);
     this.brokenCount = 0;
@@ -77,17 +78,24 @@ export class House {
       const j = 0.975 + 0.03 * rnd(); // subtle per-panel shading jitter so the breakable grid reads as voxels
       P.push({ wall: w.id, lo, hi, b: this.toWorld([...lo, ...hi]), mat, hp: m.hp, max: m.hp, base: new THREE.Color().setRGB(m.color[0] * j, m.color[1] * j, m.color[2] * j), broken: false });
     };
-    this.openingProps = [];
+    this.openingProps = []; this.doorDefs = [];
+    const ov = G.overlap || 0;
     for (const w of map.walls) {
       const a0 = Math.min(w.from, w.to), a1 = Math.max(w.from, w.to), H = w.height, by = w.base_y;
-      const ops = (w.openings || []).map(o => ({ ...o, a0: o.center - o.width / 2, a1: o.center + o.width / 2, y0: o.sill, y1: o.sill + o.height }));
-      const brk = [...new Set([a0, a1, ...ops.flatMap(o => [o.a0, o.a1])])].sort((p, q) => p - q);
+      // panels stop at the rough opening (the frame outline) and reach `overlap` into the frame: every panel edge
+      // is buried inside the frame, so nothing pokes into the opening and no faces are coplanar (web-2.5)
+      const ops = (w.openings || []).map(o => {
+        const r = o.rough || { a0: o.center - o.width / 2, a1: o.center + o.width / 2, y0: o.sill, y1: o.sill + o.height };
+        return { ...o, a0: o.center - o.width / 2, a1: o.center + o.width / 2, y0: o.sill, y1: o.sill + o.height,
+          r0: r.a0 + ov, r1: r.a1 - ov, ry0: r.y0 > 0 ? r.y0 + ov : 0, ry1: r.y1 - ov };
+      });
+      const brk = [...new Set([a0, a1, ...ops.flatMap(o => [o.r0, o.r1])])].sort((p, q) => p - q);
       const cuts = (w.bands || []).flatMap(b => [b.from, b.to]);
       for (let s = 0; s < brk.length - 1; s++) {
         const b0 = brk[s], b1 = brk[s + 1];
         if (b1 - b0 < 1e-4) continue;
-        const mid = (b0 + b1) / 2, op = ops.find(o => mid > o.a0 && mid < o.a1);
-        const iv = op ? [[0, op.y0], [op.y1, H]] : [[0, H]];
+        const mid = (b0 + b1) / 2, op = ops.find(o => mid > o.r0 && mid < o.r1);
+        const iv = op ? [[0, op.ry0], [op.ry1, H]] : [[0, H]];
         const ncol = Math.ceil((b1 - b0) / G.max_w - 1e-6), cw = (b1 - b0) / ncol;
         for (const [v0, v1] of iv) {
           if (v1 - v0 < 1e-4) continue;
@@ -108,10 +116,7 @@ export class House {
         const at = (along, y, perp = 0) => w.axis === 'x' ? [along, y, w.line + perp] : [w.line + perp, y, along];
         const yaw = w.axis === 'x' ? 0 : 90;
         if (o.frame) this.placed.push({ id: `${o.id}_frame`, prop: o.frame, pos: at(o.center, by + o.y0), yaw_deg: yaw });
-        if (o.leaf) { // hinged on the low end, swung open inward against the jamb
-          const inward = -sign * (w.thickness / 2 + 0.03);
-          this.placed.push({ id: `${o.id}_leaf`, prop: o.leaf.prop, pos: at(o.a0 + 0.03, by, inward), yaw_deg: (w.axis === 'x' ? (sign > 0 ? 90 : -90) : (sign > 0 ? 0 : 180)) });
-        }
+        if (o.leaf) this.doorDefs.push({ w, o, sign }); // animated door (buildDoors)
       }
     }
     // one InstancedMesh for opaque panels, one for glass; instance colors carry the material + damage tint
@@ -168,7 +173,7 @@ export class House {
       this.walk.push(wb); this.shoot.push(wb);
     }
     // props
-    this.propMeshes = {}; this.anchors = {};
+    this.propMeshes = {}; this.anchors = {}; this.fixtures = []; let glowVerts = 0;
     for (const pl of this.placed) {
       const spec = this.props[pl.prop];
       if (!spec) throw new Error(`unknown prop ${pl.prop}`);
@@ -184,7 +189,14 @@ export class House {
           continue;
         }
         g.applyMatrix4(_m);
-        (k === 'glow' ? glowGeos : staticGeos).push(g);
+        if (k === 'glow') { pl._glow = [glowVerts, g.attributes.position.count]; glowVerts += g.attributes.position.count; glowGeos.push(g); }
+        else staticGeos.push(g);
+      }
+      if (spec.fixture) { // breakable light fixture: its glow parts go dark and its map lights go to 0 when shot
+        const fx = spec.fixture;
+        this.fixtures.push({ id: pl.id, fx, hp: fx.hp, max: fx.hp, broken: false, glow: pl._glow || null, lights: [],
+          box: this.toWorld(placeBox(fx.box, pl.pos, pl.yaw_deg || 0)), off: new THREE.Color().fromArray(fx.off_color || [0.1, 0.1, 0.1]),
+          debris: new THREE.Color().fromArray(fx.debris_color || [1, 0.9, 0.7]) });
       }
       const boxes = key => { const c = spec[key]; return c === 'none' ? [] : c === 'bbox' ? [partsBox(spec.parts)] : c; };
       for (const b of boxes('collide')) this.colliders.push({ b: this.toWorld(placeBox(b, pl.pos, pl.yaw_deg || 0)), panel: null });
@@ -205,9 +217,10 @@ export class House {
     }
     this.staticMesh = new THREE.Mesh(concatGeometries(staticGeos), voxelMaterial()); this.staticMesh.name = 'house_static';
     this.glowMesh = new THREE.Mesh(concatGeometries(glowGeos), new THREE.MeshBasicMaterial({ vertexColors: true })); this.glowMesh.name = 'house_glow';
+    this.glowOn = Float32Array.from(this.glowMesh.geometry.attributes.color.array); // lit colors, restored on repair
     // the ceiling faces down, where the hemisphere light only gives its dark ground color: lift it with a little
     // emissive (a uniform on the same Lambert/vertex-color program, so no extra shader)
-    const roofMat = voxelMaterial(true); roofMat.emissive.setRGB(...(c.emissive || [0.32, 0.31, 0.29]));
+    const roofMat = voxelMaterial(true); roofMat.emissive.setRGB(...(c.emissive || [0.32, 0.31, 0.29])); this.ceilLift = roofMat.emissive.clone();
     this.roofMesh = new THREE.Mesh(concatGeometries(roofBoxes.map(b => mergeBoxes([b]))), roofMat); this.roofMesh.name = 'house_roof';
     this.root.add(this.staticMesh, this.glowMesh, this.roofMesh);
     this.spinners = (map.animators || []).filter(a => a.type === 'spin').map(a => ({ mesh: this.propMeshes[`${a.prop}:${a.node}`], w: a.rpm * Math.PI / 30 })).filter(s => s.mesh);
@@ -225,12 +238,77 @@ export class House {
       light.position.set(p[0], p[1], p[2]); light.name = L.id;
       light.layers.enableAll(); // lit in the world pass and the viewmodel pass (same light count = same shader programs)
       this.root.add(light); this.lights.push(light);
+      light.userData.on = L.intensity;
+      this.fixtures.find(f => f.id === L.attach)?.lights.push(light); // shooting the fixture zeroes it (never removed: no recompile)
     }
+  }
+
+  // ---------------------------------------------------------------- doors (web-2.5)
+  buildDoors() {
+    this.doors = [];
+    for (const { w, o, sign } of this.doorDefs) {
+      const lf = o.leaf, spec = this.props[lf.prop], ax = w.axis === 'x';
+      const inset = lf.hinge_inset ?? 0.025, hingeAlong = o.center - o.width / 2 + inset;
+      const hinge = ax ? [hingeAlong, w.base_y, w.line] : [w.line, w.base_y, hingeAlong];
+      // closed: slab (prop +x) along the wall axis; it opens toward the inside (opposite of `outside`)
+      const along = ax ? [1, 0, 0] : [0, 0, 1], nin = ax ? [0, 0, -sign] : [-sign, 0, 0];
+      const dirSign = (lf.swing === 'out' ? -1 : 1) * Math.sign(along[2] * nin[0] - along[0] * nin[2]) || 1;
+      const mesh = new THREE.Mesh(mergeBoxes(spec.parts), voxelMaterial()); mesh.name = `door:${o.id}`;
+      mesh.position.fromArray(hinge); this.root.add(mesh);
+      const pb = partsBox(spec.parts), open = lf.open_deg ?? 90;
+      const d = { id: o.id, mesh, hinge, closedYaw: ax ? 0 : -90, dirSign, openDeg: open, rate: open / (lf.swing_s ?? 0.45),
+        angle: lf.start === 'open' ? open : 0, target: lf.start === 'open' ? open : 0, start: lf.start === 'open' ? open : 0,
+        len: pb[3], y0: hinge[1] + pb[1], y1: hinge[1] + pb[4], t: 0.036, range: lf.use_range_m ?? 1.9,
+        cosFacing: Math.cos((lf.use_facing_deg ?? 55) * D2R), boxes: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0]),
+        center: new THREE.Vector3(), moving: false };
+      // swept area (broad-phase / AABB): the quarter circle the leaf can cover
+      const r = d.len + 0.05, hw = this.toWorld([hinge[0] - r, d.y0, hinge[2] - r, hinge[0] + r, d.y1, hinge[2] + r]);
+      d.swept = hw;
+      this.layDoor(d);
+      for (const b of d.boxes) this.colliders.push({ b, panel: null, door: d });
+      this.doors.push(d);
+    }
+  }
+  /** Pose the leaf mesh and its 4 collision/bullet boxes for the current angle (boxes are updated in place). */
+  layDoor(d) {
+    const yaw = (d.closedYaw + d.dirSign * d.angle) * D2R;
+    d.mesh.rotation.y = yaw;
+    const cx = Math.cos(yaw), cz = -Math.sin(yaw), [hx, , hz] = d.hinge, t = d.t;
+    for (let i = 0; i < 4; i++) {
+      const a = d.len * i / 4, b = d.len * (i + 1) / 4;
+      const x0 = hx + cx * a, z0 = hz + cz * a, x1 = hx + cx * b, z1 = hz + cz * b;
+      const wb = this.toWorld([Math.min(x0, x1) - t, d.y0, Math.min(z0, z1) - t, Math.max(x0, x1) + t, d.y1, Math.max(z0, z1) + t]);
+      for (let k = 0; k < 6; k++) d.boxes[i][k] = wb[k];
+    }
+    const m = this.toWorld([hx + cx * d.len / 2, d.y0, hz + cz * d.len / 2, hx + cx * d.len / 2, d.y1, hz + cz * d.len / 2]);
+    d.center.set(m[0], d.y0 + 1.1, m[2]);
+  }
+  get anyDoorMoving() { return this.doors.some(d => d.angle !== d.target); }
+  isOpen(d) { return d.target > 0; }
+  toggleDoor(d, open = !this.isOpen(d)) { d.target = open ? d.openDeg : 0; this.onDoor?.(d, open); return open; }
+  /** The door the player can use: within range of the leaf's middle and roughly in front of the view. */
+  usableDoor(eye, fwd) {
+    let best = null, bestD = Infinity;
+    for (const d of this.doors) {
+      // distance to the leaf's middle and to the doorway (hinge side + closed middle), whichever is nearer
+      _p.copy(d.center).sub(eye); const dist = _p.length();
+      if (dist > d.range) continue;
+      _p.y *= 0.5; _p.normalize();
+      if (_p.dot(fwd) < d.cosFacing) continue;
+      if (dist < bestD) { bestD = dist; best = d; }
+    }
+    return best;
   }
 
   // ---------------------------------------------------------------- per frame
   update(dt) {
     for (const s of this.spinners) s.mesh.rotation.y += s.w * dt;
+    for (const d of this.doors) {
+      if (d.angle === d.target) continue;
+      const step = d.rate * dt, diff = d.target - d.angle;
+      d.angle = Math.abs(diff) <= step ? d.target : d.angle + Math.sign(diff) * step; // constant-speed swing (swing_s)
+      this.layDoor(d);
+    }
     this.debris.update(dt);
   }
 
@@ -272,8 +350,8 @@ export class House {
   raycast(ray, far, out) {
     if (!this.aabb.containsPoint(ray.origin)) { const e = ray.intersectBox(this.aabb, this._tb); if (!e || ray.origin.distanceTo(e) > far) return -1; }
     const o = ray.origin, d = ray.direction, inv = this._inv.set(1 / d.x, 1 / d.y, 1 / d.z);
-    let best = far, bestAxis = -1, bestPanel = null;
-    const test = (b, panel) => {
+    let best = far, bestAxis = -1, bestPanel = null, bestTag = null;
+    const test = (b, panel, tag = null) => {
       let t0 = -Infinity, t1 = Infinity, ax = -1;
       for (let i = 0; i < 3; i++) {
         const oi = i === 0 ? o.x : i === 1 ? o.y : o.z, ii = i === 0 ? inv.x : i === 1 ? inv.y : inv.z;
@@ -283,12 +361,15 @@ export class House {
         if (c < t1) t1 = c;
         if (t0 > t1) return;
       }
-      if (t0 >= 0 && t0 < best) { best = t0; bestAxis = ax; bestPanel = panel; }
+      if (t0 >= 0 && t0 < best) { best = t0; bestAxis = ax; bestPanel = panel; bestTag = tag; }
     };
     for (const p of this.panels) if (!p.broken) test(p.b, p);
     for (const b of this.shoot) test(b, null);
+    for (const f of this.fixtures) if (!f.broken) test(f.box, null, f);
+    for (const d of this.doors) for (const b of d.boxes) test(b, null, d); // doors stop rounds (solid wood, not breakable)
     if (bestAxis < 0) return -1;
     out.house = true; out.ground = false; out.object = null; out.panel = bestPanel;
+    out.fixture = bestTag && bestTag.fx ? bestTag : null; out.door = bestTag && bestTag.hinge ? bestTag : null;
     ray.at(best, out.point);
     out.normal.set(0, 0, 0).setComponent(bestAxis, -Math.sign(bestAxis === 0 ? d.x : bestAxis === 1 ? d.y : d.z));
     return best;
@@ -299,6 +380,12 @@ export class House {
   /** Bullet impact: damage the panel (darker as it weakens), break it at 0 HP with a debris puff. */
   hit(h, damage) {
     const p = h.panel, fy = this.floorUnder(h.point);
+    if (h.fixture) {
+      const f = h.fixture; f.hp -= damage;
+      if (f.hp <= 0 && !f.broken) { this.breakFixture(f, h.point, h.normal, fy); return { kind: 'fixture', broken: true }; }
+      return { kind: 'fixture', broken: false };
+    }
+    if (h.door) { this.debris.emit(h.point, h.normal, _c.setRGB(0.2, 0.1, 0.045), 4, 1.4, 0.025, fy); return { kind: 'door', broken: false }; }
     if (!p) { this.debris.emit(h.point, h.normal, _c.setRGB(0.35, 0.33, 0.3), 3, 1.5, 0.025, fy); return { kind: 'house', broken: false }; }
     p.hp -= damage;
     if (p.hp <= 0) { this.breakPanel(p, h.point, h.normal, fy); return { kind: p.mat === 'glass' ? 'glass' : 'wall', broken: true }; }
@@ -315,6 +402,36 @@ export class House {
     this.debris.emit(point, normal, p.base, p.mat === 'glass' ? 10 : 14, 2.4, big, fy, p);
   }
 
+  /** A shot light fixture: glow parts go dark, its point lights go to intensity 0 (kept in the scene, so the light
+   *  count and every shader program stay the same), and it bursts into pooled debris. */
+  breakFixture(f, point, normal, fy) {
+    f.broken = true; f.hp = 0;
+    for (const l of f.lights) l.intensity = 0;
+    this.setGlow(f, false);
+    this.debris.emit(point, normal, f.debris, 12, 2.0, 0.03, fy);
+    this.debris.emit(point, normal, _c.setRGB(0.08, 0.08, 0.09), 4, 1.5, 0.02, fy);
+    this.onFixture?.(f);
+  }
+  setGlow(f, on) {
+    if (!f.glow) return;
+    const col = this.glowMesh.geometry.attributes.color, a = col.array, [s0, n] = f.glow;
+    for (let i = s0; i < s0 + n; i++) {
+      if (on) { a[i * 3] = this.glowOn[i * 3]; a[i * 3 + 1] = this.glowOn[i * 3 + 1]; a[i * 3 + 2] = this.glowOn[i * 3 + 2]; }
+      else { a[i * 3] = f.off.r; a[i * 3 + 1] = f.off.g; a[i * 3 + 2] = f.off.b; }
+    }
+    col.needsUpdate = true;
+  }
+  /** Scale the ceiling's emissive lift with the world light (dusk = dimmer, so the lamps matter). A uniform only. */
+  setAmbient(k) { this.roofMesh.material.emissive.copy(this.ceilLift).multiplyScalar(k); }
+  get lightsOn() { return this.lights.filter(l => l.intensity > 0).length; }
+
+  /** Reset building damage: walls + glass, light fixtures (lights back on), doors back to their start state (closed). */
+  resetAll() {
+    this.repair();
+    for (const f of this.fixtures) { f.broken = false; f.hp = f.max; for (const l of f.lights) l.intensity = l.userData.on; this.setGlow(f, true); }
+    for (const d of this.doors) { d.angle = d.target = d.start; this.layDoor(d); }
+  }
+
   repair() {
     for (const p of this.panels) {
       p.broken = false; p.hp = p.max;
@@ -326,8 +443,10 @@ export class House {
 
   stats() {
     return { panels: this.panelCount, broken: this.brokenCount, glass: this.panels.filter(p => p.mat === 'glass').length, props: this.placed.length,
-      propSpecs: Object.keys(this.props).length, lights: this.lights.length, colliders: this.colliders.length, tris: Math.round(this.tris),
-      meshes: 7 };
+      propSpecs: Object.keys(this.props).length, lights: this.lights.length, lightsOn: this.lightsOn, fixtures: this.fixtures.length,
+      fixturesBroken: this.fixtures.filter(f => f.broken).length, doors: this.doors.length, doorsOpen: this.doors.filter(d => d.target > 0).length,
+      colliders: this.colliders.length, tris: Math.round(this.tris + this.doors.reduce((n, d) => n + d.mesh.geometry.index.count / 3, 0)),
+      meshes: 7 + this.doors.length };
   }
 
 }

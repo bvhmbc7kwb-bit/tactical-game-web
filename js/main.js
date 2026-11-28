@@ -70,17 +70,18 @@ async function boot() {
   scene.fog = new THREE.Fog(0x9fc3e0, fog[0], fog[1]);
   const hemi = new THREE.HemisphereLight(0xdfefff, 0x4a4a3a, 1.6); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-30, 50, 20); scene.add(sun);
+  // (the actual sky / fog / hemisphere / sun values come from tuning.world: dusk <-> afternoon, see applyWorld)
   for (const l of [hemi, sun]) l.layers.enableAll(); // the viewmodel pass (layer 1) sees the same lights -> same shader programs
 
   const ground = makeGround(); scene.add(ground);
   // The ground is flat and lit only by the hemisphere + sun (the house lamps don't reach it), so its shading is one
   // constant: bake it into an unlit material. Same look, but the biggest on-screen surface no longer evaluates the
   // house point lights per pixel.
-  {
-    const up = new THREE.Vector3(0, 1, 0), k = Math.max(0, up.dot(sun.position.clone().normalize()));
-    const c = hemi.color.clone().multiplyScalar(hemi.intensity).add(sun.color.clone().multiplyScalar(sun.intensity * k)).multiplyScalar(1 / Math.PI);
-    const lit = ground.material; ground.material = new THREE.MeshBasicMaterial({ map: lit.map, color: c }); lit.dispose();
-  }
+  { const lit = ground.material; ground.material = new THREE.MeshBasicMaterial({ map: lit.map }); lit.dispose(); }
+  const bakeGround = () => { // same formula three.js uses for a flat Lambert surface under hemisphere + directional light
+    const k = Math.max(0, sun.position.clone().normalize().y);
+    ground.material.color.copy(hemi.color).multiplyScalar(hemi.intensity).add(sun.color.clone().multiplyScalar(sun.intensity * k)).multiplyScalar(1 / Math.PI);
+  };
 
   for (const d of tuning.targets.display_operators) {
     const op = buildOperator(specs, d.pose);
@@ -93,6 +94,17 @@ async function boot() {
   const input = new Input(tuning, settings);
   const targets = new Targets(scene, specs, tuning);
   const house = new House(scene, houseData);
+  // ---- world lighting (web-2.5): dusk by default, a Time-of-day slider blends toward afternoon. Only colors,
+  // intensities and the sun direction change (uniforms), so no shader is ever rebuilt.
+  const WL = tuning.world;
+  const applyWorld = t => {
+    const A = WL.dusk, B = WL.afternoon, L = k => A[k].map((v, i) => v + (B[k][i] - v) * t), N = k => A[k] + (B[k] - A[k]) * t;
+    scene.background.setRGB(...L('sky')); scene.fog.color.setRGB(...L('fog'));
+    hemi.color.setRGB(...L('hemi_sky')); hemi.groundColor.setRGB(...L('hemi_ground')); hemi.intensity = N('hemi_intensity');
+    sun.color.setRGB(...L('sun_color')); sun.intensity = N('sun_intensity'); sun.position.set(...L('sun_dir')).normalize().multiplyScalar(60);
+    bakeGround(); house.setAmbient(N('interior_lift'));
+  };
+  applyWorld((settings.timeOfDay ?? WL.default_time ?? 0) / 100);
   targets.world = house;
   const player = new Player({ scene, specs, tuning, aspect: innerWidth / innerHeight, settings });
   player.ground = ground;
@@ -107,10 +119,29 @@ async function boot() {
 
   const applyPaper = () => targets.papers.forEach((t, i) => { const d = settings[`paperD${i + 1}`]; if (Number.isFinite(d) && d !== t.dist) targets.setPaperDistance(i, d); });
   applyPaper();
-  settings.onChange(() => { weapon.applyAttachments(); applyPaper(); });
+  const applyAudio = () => sfx.setVolumes(settings.volMaster / 100, settings.volGun / 100, settings.volWorld / 100, settings.volUI / 100);
+  applyAudio();
+  settings.onChange(() => { weapon.applyAttachments(); applyPaper(); applyAudio(); applyWorld(settings.timeOfDay / 100); });
   const command = c => {
     if (c === 'clearHoles') { targets.clearHoles(); hud.toast('Paper holes cleared'); }
     else if (c === 'repairHouse') { house.repair(); hud.toast('House walls rebuilt'); }
+    else if (c === 'resetBuilding') { house.resetAll(); hud.toast('Building reset: walls, glass, lights, doors closed'); }
+  };
+  house.onDoor = (d, open) => sfx.door(open);
+  // ---- doors: X (tap) uses a door you are close to and facing; otherwise it reloads ----
+  let usable = null;
+  const _fwd = new THREE.Vector3(), _eye = new THREE.Vector3();
+  const useLabel = () => {
+    if (input.lastSource === 'keyboard') return 'F';
+    if (input.lastSource === 'touch') return 'RELOAD btn';
+    const b = settings.bindings.reload || settings.bindings.use;
+    return b ? settings.label(settings.bindings.reload ? 'reload' : 'use') : 'F';
+  };
+  const updateUsable = () => {
+    usable = null;
+    if (!player.thirdPerson && !menu.isOpen) { player.eye.getWorldPosition(_eye); player.eye.getWorldDirection(_fwd); usable = house.usableDoor(_eye, _fwd); }
+    hud.setPrompt(usable ? `${useLabel()}  ${house.isOpen(usable) ? 'Close' : 'Open'}` : '');
+    touch.setLabel('reload', usable ? (house.isOpen(usable) ? 'CLOSE' : 'OPEN') : 'RELOAD');
   };
 
   // World pass, then the viewmodel (layer 1) after a depth clear so the rifle never clips into walls.
@@ -146,6 +177,7 @@ async function boot() {
   // ---- menu ----
   const menu = new Menu({
     root: $('menu'), settings, input, sfx, onCommand: c => command(c),
+    stats: () => { const h = house.stats(); return `Now: ${h.broken} / ${h.panels} wall + glass panels broken · lights on ${h.lightsOn} / ${h.lights} · door ${h.doorsOpen ? 'open' : 'closed'}.`; },
     onToggle: open => {
       input.enabled = !open;
       input.mouse.fire = input.mouse.aim = false;
@@ -169,7 +201,9 @@ async function boot() {
     lockPointer();
     refreshTouch();
     if (!sfx.ctx || sfx.ctx.state !== 'running') hud.toast('Tap the screen once to enable sound', 3);
-    else if (settings.migratedFrom) hud.toast('New: LS click = sprint, or lean left while aiming (Menu > Context button)', 5);
+    else if (settings.migratedFrom || settings.migratedInput) hud.toast([
+      settings.migratedFrom && 'New: LS click = sprint, or lean left while aiming (Menu > Context button)',
+      settings.migratedInput && 'New: tap X = open/close doors (or reload) · hold X = reload · Menu > Controls'].filter(Boolean).join(' · '), 6);
   };
   $('startBtn').addEventListener('click', start);
   addEventListener('touchend', () => sfx.unlock(), { passive: true });
@@ -212,11 +246,14 @@ async function boot() {
       if (a === 'menu') { if (menu.isOpen && menu.listening) menu.cancelListen(); else if (menu.isOpen) menu.close(); else openMenu(); continue; }
       if (a === 'menuEsc') { if (menu.isOpen) { menu.listening ? menu.cancelListen() : menu.close(); } else if (!document.pointerLockElement) openMenu(); continue; }
       if (menu.isOpen) continue;
-      if (a === 'reload') weapon.startReload();
+      if (a === 'reload') { if (usable) house.toggleDoor(usable); else weapon.startReload(); }   // context: use door / reload
+      else if (a === 'reloadForce') weapon.startReload();
+      else if (a === 'use') { if (usable) house.toggleDoor(usable); }
       else if (a === 'clearHoles') command('clearHoles');
       else if (a === 'view') { player.thirdPerson = !player.thirdPerson; touch.setActive('view', player.thirdPerson); hud.toast(player.thirdPerson ? 'Third-person inspect view' : 'First person'); }
     }
     if (menu.isOpen) {
+      hud.setPrompt('');
       menu.update(dt, st.pad);   // gameplay is paused: no player/weapon update, no firing, no movement
       targets.update(dt); house.update(dt);
       hud.update(dt);
@@ -225,6 +262,7 @@ async function boot() {
     }
     player.update(dt, st, weapon);
     weapon.update(dt, st, player);
+    updateUsable();
     if (player.thirdPerson) { weapon.view.visible = false; hud.setScoped(false); }
     targets.update(dt); house.update(dt);
     hud.setStance(player.crouched, player.leanTarget, player.thirdPerson);
@@ -233,7 +271,7 @@ async function boot() {
   };
   renderer.setAnimationLoop(() => { try { frame(); } catch (e) { reportError('frame', e); } });
 
-  window.__game = { THREE, scene, renderer, player, weapon, targets, house, command, draw, input, hud, specs, tuning, settings, menu, start, get started() { return started; } };
+  window.__game = { THREE, scene, renderer, player, weapon, targets, house, command, draw, input, hud, specs, tuning, settings, menu, start, sfx, hemi, sun, applyWorld, get usable() { return usable; }, get started() { return started; } };
 }
 
 boot().catch(err => {
