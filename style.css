@@ -129,3 +129,7 @@ input[type=range] { touch-action: none; }
 .row.ctx .cyc { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); cursor: pointer; user-select: none; }
 .row.ctx.dim { opacity: .45; }
 .row .lbl small { font-weight: 500; opacity: .6; }
+/* web-2.2: the sticky status line + buttons must never cover a focused row */
+.status { background: rgba(20,25,32,.97); padding: 2px 8px; border-radius: 8px; z-index: 3; }
+.status:empty { visibility: hidden; }
+.menu [data-nav] { scroll-margin-bottom: 130px; scroll-margin-top: 12px; }
