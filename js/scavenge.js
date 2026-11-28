@@ -110,8 +110,11 @@ export class Scavenge {
     };
     // ---- HUD line ----
     this.hudEl = document.createElement('div'); this.hudEl.id = 'scavHud';
-    Object.assign(this.hudEl.style, { position: 'fixed', left: '16px', bottom: '64px', font: '600 13px system-ui, sans-serif', color: '#fff', textShadow: '0 1px 2px #000', pointerEvents: 'none', zIndex: 5 });
-    (document.getElementById('ui') || document.body).appendChild(this.hudEl);
+    // [3.0] merge: in the 2.9 bottom-left stack, above the health heart (a fixed spot overlapped the heart); hidden with it while driving
+    const BL = document.getElementById('bottomLeft');
+    Object.assign(this.hudEl.style, { font: '600 13px system-ui, sans-serif', color: '#fff', textShadow: '0 1px 2px #000', pointerEvents: 'none', marginBottom: '6px', whiteSpace: 'nowrap' },
+      BL ? {} : { position: 'fixed', left: '16px', bottom: '64px', zIndex: 5 });
+    if (BL) BL.insertBefore(this.hudEl, BL.firstChild); else (document.getElementById('ui') || document.body).appendChild(this.hudEl);
     this.inv.onChange(() => this._hud(true));
     this._hud(true);
     this.hud.toast('Scavenging: pistol only. Search containers (X tap / F), backpack D-pad right / I', 3);
