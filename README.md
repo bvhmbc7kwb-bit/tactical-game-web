@@ -6,6 +6,19 @@ A super simple HTML / Three.js first-person test for checking **movement and gun
 
 ## What's in it
 
+**New in web-2.4**
+- **Iron-sight viewmodel fix.** Before, in iron ADS the rifle sat 0.5 m in front of the eye, so the buttstock and buffer tube were 18–34 cm ahead of the camera and filled the bottom-center of the screen; at the hip the muzzle was angled outward. Now the eye sits on the sight line about 20 cm behind the rear sight (the front post is centered in the rear aperture), the hip pose is lower-right with the muzzle angled in, and the viewmodel is drawn in its own pass after a depth clear, with its own near plane (0.17 m in iron ADS, so the stock and buffer tube are clipped; 0.03 m at the hip; 0.05 m with the scope). Bonus: the rifle no longer pokes into walls. The 50 m zero is unchanged (sight heights come from the specs).
+- **Range house** (~74 m² / ~800 sq ft L-shaped house, left of the lanes, from `data/maps/range_house.json` + `data/props/props.json`):
+  - bedroom corner: bed, nightstand + lamp, rug, plant
+  - living area: rug, coffee table, couch, TV console
+  - dining table with 4 chairs, cabinet
+  - ceiling fan (spinning), wall sconce, windows, front door with steps, plants
+  - white walls with gray trim, wood plank floor, ceiling and roof
+  - Walk in through the door: wall and furniture collision plus a 0.35 m step-up.
+- **Destruction:** every wall (including trim and glass) is a grid of panels up to 0.5 × 0.5 m (587 panels + 4 glass). Each panel has HP: wall 100 (3 rounds), trim 140 (5), glass 1. Panels darken as they take damage and vanish with a pooled debris puff when broken; their collision turns off, so you can shoot a hole and walk or shoot through it. Window and door frames and the door leaf are **not** breakable. All opaque panels are one instanced mesh, so breaking a panel only changes one instance matrix (no geometry rebuild, no shader compile). Menu → *Rebuild broken house walls* restores it.
+- **Lights:** the lamp shade and sconce glow (unlit parts) and carry the build's only 2 point lights, created at load.
+- **Paper grid targets:** three paper sheets (60 × 80 cm, 2.5 cm grid, scoring rings every 2.5 cm) on stands in lanes right of the steel. Every round leaves a hole at the exact hit point (instanced decals, 200 per target, the oldest is recycled). Each target's distance is a menu slider (Paper targets section, 5–100 m, default 10 / 25 / 50 m, saved, with *Reset paper distances*). Moving a target moves its stand and **keeps its holes**. Clear holes with **Y** (controller), **K** (keyboard) or *Clear paper holes* in the menu. Targets turn to face the firing line. The ground, lane lines and distance signs (now also 5, 50, 75, 100 m) reach 100 m, and the same ballistics and zero apply.
+
 - One flat range: steel plates (10/25/45/60 m), Operator_Base voxel dummies (7/15/30 m, headshot = instant knockdown), crates. Hits flash, knock down, then reset after 2.5 s.
 - **Distance markers (web-2.3):** a white ground line across the lane at every target distance (7, 10, 12, 15, 20, 25, 30, 45, 60 m) plus a yellow "N m" sign on posts on both sides. All lines/posts are one merged mesh and all signs are one quad mesh with a canvas-texture atlas, so 2 draw calls total.
 - **Texas star (web-2.3):** at 20 m, 2.5 m left of center. A hub on an axle with 5 spokes carrying 16 cm steel plates (2 kg each). A hit knocks the plate off; the star then turns from the off-balance gravity torque of the plates still attached (τ = −Σ m·g·r·cos θᵢ, I = I_hub + Σ m·r², viscous damping + a little axle friction) and also takes the bullet's angular impulse. Steel "ping" on every hit (slightly higher on the star). It resets 2.5 s after the last plate falls (the normal target reset) or after 10 s idle with plates left.
@@ -68,7 +81,8 @@ Default Xbox bindings (every one except Menu can be remapped in the in-game menu
 | Reload | X | tap | R | RELOAD |
 | 3rd-person inspect | View | tap | V | 3RD |
 | Menu (fixed) | Menu | | H / Esc | ☰ MENU |
-| (free) | A, RB, Y, D-pad | | | |
+| Clear paper holes | Y | tap | K | menu row |
+| (free) | A, RB, D-pad | | | |
 
 **Scope and suppressor have no button bindings.** Switch them in the menu (Attachments section: 2x scope, Suppressor); the HUD chips only show their state. Hold/Toggle: in the menu, press ◀ ▶ on a row (controller) or tap its HOLD/TOGGLE chip; it applies to controller, keyboard and mouse. Leaning one way replaces the other. Touch buttons are always on-screen toggles.
 
@@ -100,7 +114,9 @@ Transitions:
 
 Safari only exposes a controller after a button press, so the start screen says "press any button".
 
-## Stability notes (web-2.1, kept in web-2.2 and web-2.3)
+## Stability notes (web-2.1, kept through web-2.4)
+
+- web-2.4: 10 shader programs at load, flat during play (new: instanced walls/glass/debris, unlit glow, hole decals). Prewarm also renders one frame with frustum culling off, so all geometry and textures are uploaded before you start. The house is 7 draw calls (~12.6k triangles), each paper target 3, ~75 draw calls total at spawn. Breaking panels only writes instance matrices; debris is a pooled 192-instance mesh; holes are a 200-instance ring buffer per target. The 2 point lights exist from load and are on both render layers, so the viewmodel pass uses the same programs.
 
 - All shader programs (including muzzle flash, tracers, ground marks, third-person body, scope, suppressor) are built at load (`renderer.compile`), so the first shot does not stall.
 - Projectile segments are tested with a broad-phase sphere test plus an analytic ground hit; projectiles (64), ground marks, flash and sounds come from fixed-size pools; the Texas star's plates are the same meshes re-parented, never recreated; no geometry, material or texture is created while playing.
@@ -116,15 +132,18 @@ Safari only exposes a controller after a button press, so the start screen says 
 index.html  style.css  manifest.webmanifest  icon-*.png
 vendor/three.module.min.js   three.js r170 (MIT, vendored - no CDN needed)
 data/specs.json              copy of docs/models/specs.json (v3.1) - do not edit here
-data/tuning.json             movement / weapon / camera / ballistics / Texas star numbers
+data/tuning.json             movement / weapon / camera / ballistics / Texas star / paper target numbers
+data/maps/range_house.json   range house map (siege-map v0.2, profile voxel-3d; see maps/schema/SCHEMA-v0.2-voxel3d.md in the private repo)
+data/props/props.json        reusable voxel prop specs for maps (bed, couch, fan, lamp, frames, ...)
 js/main.js     boot, scene, loop
 js/models.js   voxel models from JSON: merged per node (one draw call each), hidden faces culled, sockets, attach
 js/input.js    gamepad (standard mapping) + keyboard/mouse merge
 js/touch.js    touch stick, look drag, buttons
-js/player.js   movement, crouch, lean, look, recoil, 3rd-person camera
+js/player.js   movement, crouch, lean, look, recoil, 3rd-person camera, house collision / step-up
 js/weapon.js   viewmodel, firing (spawns projectiles), sight zero, mag/reload, spread, flash, attachments
 js/ballistics.js  projectile pool, integrator, swept hit tests, tracers, zero solver
-js/targets.js  plates, dummies, crates, Texas star physics, distance markers
+js/targets.js  plates, dummies, crates, Texas star physics, paper targets + hole decals, distance markers
+js/house.js    map loader: breakable wall panels, props, lights, fan, collision, bullet raycast, debris
 js/bindings.js  actions, default bindings, saved settings
 js/menu.js      menu: remap, hold/toggle, attachments, sliders, controller navigation
 js/report.js    rate-limited error reporting
@@ -137,4 +156,5 @@ js/audio.js    WebAudio-synthesized sounds (no audio files)
 ## Run locally / redeploy
 
 - Local: `cd web-prototype && python3 -m http.server 8000`, open http://localhost:8000.
+- Regenerate and validate the house map and props: `python3 tools/gen_range_house.py` (private repo; checks area, openings, props vs walls, the door walk path, and the light budget).
 - Redeploy the public copy: `tools/deploy_web.sh` (syncs `docs/models/specs.json`, pushes this folder to the public `tactical-game-web` repo on `main` + `gh-pages`; Pages serves `gh-pages`). This private repo stays the source of truth; never edit the public repo directly.

@@ -12,7 +12,10 @@
     "lean_angle_deg": 14,
     "lean_offset_m": 0.32,
     "lean_lerp_s": 0.14,
-    "map_half_size": 60
+    "map_half_size": 60,
+    "radius_m": 0.25,
+    "height_stand_m": 1.75,
+    "height_crouch_m": 1.2
   },
   "camera": {
     "fov_vertical_deg": 62,
@@ -23,6 +26,11 @@
       0.9,
       0.3,
       3.4
+    ],
+    "near_m": 0.01,
+    "fog_m": [
+      110,
+      260
     ]
   },
   "look": {
@@ -57,16 +65,16 @@
     "viewmodel_hip": {
       "pos": [
         0.2,
-        -0.3,
-        -0.48
+        -0.255,
+        -0.37
       ],
-      "yaw_deg": -4
+      "yaw_deg": 4
     },
     "viewmodel_ads_iron": {
       "pos": [
         0.0,
         -0.232,
-        -0.5
+        -0.22
       ],
       "yaw_deg": 0
     },
@@ -78,8 +86,14 @@
       ],
       "yaw_deg": 0
     },
-    "viewmodel_note": "The spec pose hold_rifle (socket weapon_hold) is the third-person/body pose. First person uses this camera-space viewmodel offset so the rifle shows in the lower right; values are AR_Voxel_Rifle origin (grip) relative to the eye camera.",
-    "_rpm_note": "800 rpm = 75 ms between shots (full auto). Cyclic rate is the only delay; a tap fires instantly."
+    "viewmodel_note": "Camera-space pose of the AR_Voxel_Rifle origin (grip center) relative to the eye. web-2.4: ADS irons put the eye on the sight line (front post / rear-sight ear tops, rifle y 0.232) about 20 cm behind the rear sight (cheek weld over the buffer tube), so the butt and comb are behind the camera or below the bottom edge instead of 18-34 cm in front of it; hip is lower-right with the muzzle yawed IN (+deg = toward screen center) and the stock off-screen to the right. The viewmodel is drawn in its own pass after a depth clear, so it never clips into walls.",
+    "_rpm_note": "800 rpm = 75 ms between shots (full auto). Cyclic rate is the only delay; a tap fires instantly.",
+    "viewmodel_near_m": {
+      "hip": 0.03,
+      "ads_iron": 0.17,
+      "ads_scope": 0.05,
+      "_note": "near plane of the viewmodel pass only (the world pass keeps camera.near_m). In iron ADS everything closer than 17 cm (the buffer tube and stock under the cheek, behind the rear sight at ~20 cm) is clipped, so only the sights, rail and handguard show."
+    }
   },
   "attachments": {
     "Voxel_Silencer": {
@@ -160,6 +174,40 @@
       "friction_nm": 0.25,
       "idle_reset_s": 10,
       "_note": "Texas star: 5 steel plates on spokes. Knocking a plate off leaves the rest off-balance; gravity torque from the remaining plate mass spins the star (viscous damping + bearing friction). Resets reset_s after the last plate falls, or idle_reset_s after the last hit if plates remain."
+    },
+    "marker_extra_m": [
+      5,
+      50,
+      75,
+      100
+    ],
+    "markers_x": [
+      -10,
+      19.6
+    ],
+    "paper": {
+      "lanes_x": [
+        12.0,
+        14.5,
+        17.0
+      ],
+      "default_m": [
+        10,
+        25,
+        50
+      ],
+      "min_m": 5,
+      "max_m": 100,
+      "sheet_m": [
+        0.6,
+        0.8
+      ],
+      "center_y_m": 1.4,
+      "holes_per_target": 200,
+      "hole_d_m": 0.009,
+      "ring_step_m": 0.025,
+      "face_shooter": true,
+      "_note": "Paper grid targets in their own lane right of the steel. Distance per target is a menu slider (5-100 m, saved). Holes are pooled instances (200 per target, oldest recycled); they stay on the sheet when the target moves. The bullet stops at the sheet (no backstop simulation)."
     }
   },
   "ballistics": {

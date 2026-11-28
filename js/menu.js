@@ -7,8 +7,8 @@ import { BUILD } from './version.js';
 const LISTEN_SECONDS = 8;
 
 export class Menu {
-  constructor({ root, settings, input, sfx, onToggle }) {
-    Object.assign(this, { root, settings, input, sfx, onToggle });
+  constructor({ root, settings, input, sfx, onToggle, onCommand }) {
+    Object.assign(this, { root, settings, input, sfx, onToggle, onCommand });
     this.isOpen = false; this.listen = null; this.fi = 0; this.resetArmed = 0;
     this.prev = new Array(BUTTON_COUNT).fill(false);
     this.rep = {}; // direction repeat timers
@@ -25,12 +25,15 @@ export class Menu {
         <b class="btn" data-binding></b>
         <button class="clr" data-clear title="Clear binding" aria-label="Clear ${a.label} binding">✕</button>
       </div>`).join('');
-    const sliders = SLIDERS.map(sl => `
+    const sliderRow = sl => `
       <div class="row slider" data-nav data-key="${sl.key}" tabindex="-1">
         <span class="lbl">${sl.label}</span>
         <input type="range" min="${sl.min}" max="${sl.max}" step="${sl.step}">
         <span class="val"></span>
-      </div>`).join('');
+      </div>`;
+    const sliders = SLIDERS.filter(sl => !sl.section).map(sliderRow).join('');
+    const paperSliders = SLIDERS.filter(sl => sl.section === 'paper').map(sliderRow).join('');
+    const cmdRow = (cmd, label, extra = '') => `<div class="row cmd" data-nav data-cmd="${cmd}" tabindex="-1"><span class="lbl">${label}</span>${extra}<b class="btn">${cmd === 'clearHoles' ? '<span data-holekey></span>' : 'A / tap'}</b></div>`;
     const toggleRow = t => `
       <div class="row toggle" data-nav data-key="${t.key}" tabindex="-1"><span class="lbl">${t.label}</span><b class="btn" data-tval></b></div>`;
     this.root.innerHTML = `
@@ -57,10 +60,16 @@ export class Menu {
             <h3>Attachments <small>(only switched here)</small></h3>
             ${TOGGLES.filter(t => t.section === 'att').map(toggleRow).join('')}
             <p class="small">ADS speed = ADS multiplier ÷ zoom, so the 2x scope automatically turns slower than the iron sights. Saved on this device.</p>
-            <p class="small"><b>Ballistics:</b> every round is a real projectile (880 m/s, gravity, light drag; ~70 ms to 60 m). Irons and scope are zeroed at <b>50 m</b>: up close the round lands below the dot by the sight height (irons ~6 cm, scope ~10 cm at 7 m), dead on at 50 m, ~1–2 cm high at 60 m. <b>Range:</b> white lines + signs mark every target distance; the Texas star (20 m, left of center) spins as plates fall off.</p>
+            <h3>Paper targets <small>(◀ ▶ = 1 m · saved on this device)</small></h3>
+            ${paperSliders}
+            ${cmdRow('clearHoles', 'Clear paper holes')}
+            ${cmdRow('resetPaper', 'Reset paper distances (10 / 25 / 50 m)')}
+            <h3>House</h3>
+            ${cmdRow('repairHouse', 'Rebuild broken house walls')}
+            <p class="small"><b>Ballistics:</b> every round is a real projectile (880 m/s, gravity, light drag; ~70 ms to 60 m). Irons and scope are zeroed at <b>50 m</b>: up close the round lands below the dot by the sight height (irons ~6 cm, scope ~10 cm at 7 m), dead on at 50 m, ~1–2 cm high at 60 m. <b>Range:</b> white lines + signs mark every target distance; the Texas star (20 m, left of center) spins as plates fall off. <b>Paper targets</b> (right lane) keep every hole: set each distance (5–100 m) below; Y / K clears holes. <b>House</b> (far left): walk in through the front door; every wall panel breaks after a few rounds (glass after one). Rebuild it below.</p>
             <h3>Keyboard &amp; touch</h3>
-            <p class="small"><b>Controller (defaults):</b> RT fire · LT aim · <b>LS click = sprint, or lean left while aiming</b> · RS click lean right · LB sprint · B crouch · X reload · View inspect · Menu = this menu. Letting go of aim cancels a lean (option above).<br>
-            <b>Keyboard:</b> WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · C crouch · Q/E lean · V inspect · H/Esc menu. Hold/Toggle applies to keys, mouse and controller.<br>
+            <p class="small"><b>Controller (defaults):</b> RT fire · LT aim · <b>LS click = sprint, or lean left while aiming</b> · RS click lean right · LB sprint · B crouch · X reload · View inspect · Y clear paper holes · Menu = this menu. Letting go of aim cancels a lean (option above).<br>
+            <b>Keyboard:</b> WASD move · Shift sprint · mouse look (click to lock) · LMB fire · RMB aim · R reload · C crouch · Q/E lean · V inspect · K clear paper holes · H/Esc menu. Hold/Toggle applies to keys, mouse and controller.<br>
             <b>Touch:</b> drag left side = move, right side = look; buttons FIRE (hold; drag to look), RELOAD and 3RD (taps); AIM, SPRINT, CROUCH, LEAN L/R and ☰ MENU. On touch, AIM/SPRINT/CROUCH/LEAN are always on-screen toggles. Scope and suppressor are in this menu.</p>
           </section>
         </div>
@@ -123,12 +132,14 @@ export class Menu {
     for (const row of this.root.querySelectorAll('.slider')) {
       const k = row.dataset.key, inp = row.querySelector('input');
       if (document.activeElement !== inp) inp.value = S[k];
-      row.querySelector('.val').textContent = `${(+S[k]).toFixed(2)}x`;
+      const sl = SLIDERS.find(x => x.key === k);
+      row.querySelector('.val').textContent = sl.unit ? `${Math.round(S[k])} ${sl.unit}` : `${(+S[k]).toFixed(2)}x`;
     }
     for (const row of this.root.querySelectorAll('.bind')) {
       const chip = row.querySelector('[data-mode]');
       if (chip) { const m = S.modes[row.dataset.action]; chip.textContent = m === 'toggle' ? 'TOGGLE' : 'HOLD'; chip.classList.toggle('tg', m === 'toggle'); }
     }
+    for (const el of this.root.querySelectorAll('[data-holekey]')) el.textContent = `${S.label('clearHoles')} / K`;
     for (const row of this.root.querySelectorAll('.row.toggle')) {
       const on = !!S[row.dataset.key], b = row.querySelector('[data-tval]');
       b.textContent = on ? 'ON' : 'OFF'; b.classList.toggle('unbound', !on);
@@ -229,6 +240,12 @@ export class Menu {
     else if (row.dataset.ctx === 'button') this.startListen('@ctx');
     else if (row.dataset.ctx) this.cycleCtx(row.dataset.ctx, 1);
     else if (row.classList.contains('toggle')) this.settings.set(row.dataset.key, !this.settings[row.dataset.key]);
+    else if (row.dataset.cmd) {
+      const c = row.dataset.cmd;
+      if (c === 'resetPaper') { this.settings.resetPaper(); this.say('Paper targets back at 10 / 25 / 50 m.'); }
+      else { this.onCommand?.(c); this.say(c === 'clearHoles' ? 'All paper holes cleared.' : 'Every broken house panel is rebuilt.'); }
+      this.sfx.ui();
+    }
     else if (row.id === 'mResume') this.close();
     else if (row.id === 'mReset') {
       if (this.resetArmed > 0) { this.settings.resetAll(); this.input.resetLatches(); this.resetArmed = 0; row.textContent = 'Reset to defaults'; this.say('Everything reset to defaults.'); this.sfx.ui(); }

@@ -47,7 +47,7 @@ export class Projectiles {
     Object.assign(this, { targets, cfg, onHit });
     this.pool = []; this.next = 0; this.live = 0;
     this.ray = new THREE.Raycaster();
-    this._hit = { object: null, point: new THREE.Vector3(), ground: false };
+    this._hit = { object: null, point: new THREE.Vector3(), normal: new THREE.Vector3(), ground: false, house: false, panel: null };
     this._seg = new THREE.Vector3(); this._np = new THREE.Vector3(); this._a = new THREE.Vector3();
     const mat = new THREE.MeshBasicMaterial({ color: 0xffe7a0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
     for (let i = 0; i < cfg.pool; i++) {

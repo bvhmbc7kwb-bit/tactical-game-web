@@ -1,4 +1,5 @@
-// Shooting targets: steel plates on posts, Operator_Base voxel dummies, crates, and a Texas star (web-2.3).
+// Shooting targets: steel plates on posts, Operator_Base voxel dummies, crates, a Texas star (web-2.3) and paper grid
+// targets with persistent bullet holes and adjustable distance (web-2.4).
 // Every target flashes when hit, knocks down after enough damage, then resets. Distance signs + ground lines
 // mark every range distance. Everything is built at load (merged geometry, one texture), nothing while playing.
 import * as THREE from 'three';
@@ -19,12 +20,16 @@ export class Targets {
   constructor(scene, specs, tuning) {
     this.scene = scene; this.specs = specs; this.cfg = tuning.targets;
     this.list = []; this.hitMeshes = []; this._hits = [];
-    this._v = new THREE.Vector3(); this._w = new THREE.Vector3();
+    this._v = new THREE.Vector3(); this._w = new THREE.Vector3(); this._s3 = new THREE.Vector3();
+    this._m4 = new THREE.Matrix4(); this._qI = new THREE.Quaternion();
     for (const [x, d] of this.cfg.plates) this.addPlate(x, -d);
     for (const [x, d] of this.cfg.dummies) this.addDummy(x, -d);
     for (const [x, d] of this.cfg.crates) this.addCrate(x, -d);
     if (this.cfg.star) this.addStar(this.cfg.star);
+    this.papers = [];
+    if (this.cfg.paper) this.cfg.paper.lanes_x.forEach((x, i) => this.addPaper(i, x, this.cfg.paper.default_m[i]));
     this.addDistanceMarkers();
+    this.world = null; // static/breakable world geometry (the house), tested after the targets
   }
 
   register(t, cy, r) {
@@ -45,13 +50,16 @@ export class Targets {
       for (const h of hits) { if (h.object.userData.off) continue; if (h.distance < bestD) { best = h; bestD = h.distance; } break; }
       hits.length = 0;
     }
+    let wd = -1;
+    if (this.world) { wd = this.world.raycast(raycaster.ray, bestD, out); if (wd >= 0) bestD = wd; } // fills `out` on a hit
     const o = raycaster.ray.origin, d = raycaster.ray.direction;
     if (d.y < -1e-6) {
       const gd = -o.y / d.y;
-      if (gd > 0 && gd < bestD) { out.object = null; out.ground = true; raycaster.ray.at(gd, out.point); return out; }
+      if (gd > 0 && gd < bestD) { out.object = null; out.ground = true; out.house = false; raycaster.ray.at(gd, out.point); return out; }
     }
+    if (wd >= 0) return out;
     if (!best) return null;
-    out.object = best.object; out.ground = false; out.point.copy(best.point);
+    out.object = best.object; out.ground = false; out.house = false; out.point.copy(best.point);
     return out;
   }
 
@@ -94,10 +102,77 @@ export class Targets {
     this.register(new Target('crate', root, pivot, meshes, 4), 0.7, 1.1);
   }
 
-  /** Range distances: every target distance (plates, dummies, crates, star). */
+  /**
+   * Paper grid target: a 60 x 80 cm sheet (grid + scoring rings, one shared canvas texture) on a wooden stand.
+   * Every hit leaves a persistent hole at the exact impact point: holes are instances of ONE pooled InstancedMesh
+   * per target (cap cfg.holes_per_target, oldest recycled). Holes are children of the stand, so moving the target
+   * keeps them on the sheet (Clear holes empties them).
+   */
+  addPaper(i, x, dist) {
+    const c = this.cfg.paper, [W, H] = c.sheet_m, CY = c.center_y_m;
+    if (!this.paperMat) this.paperMat = new THREE.MeshLambertMaterial({ map: paperTexture(c) });
+    if (!this.holeMat) this.holeMat = new THREE.MeshBasicMaterial({ color: 0x0b0b0b, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    if (!this.holeGeo) this.holeGeo = new THREE.CircleGeometry(0.5, 10);
+    if (!this.standGeo) {
+      const WOODC = [0.3, 0.2, 0.1], CARD = [0.42, 0.31, 0.19], top = CY + H / 2 + 0.06, b = [];
+      const box = (lo, hi, color) => b.push({ pos: lo.map((v, k) => (v + hi[k]) / 2), size: lo.map((v, k) => hi[k] - v), color });
+      for (const sx of [-1, 1]) {
+        box([sx * (W / 2 + 0.06) - 0.025, 0, -0.045], [sx * (W / 2 + 0.06) + 0.025, top, 0.005], WOODC); // upright
+        box([sx * (W / 2 + 0.06) - 0.03, 0, -0.3], [sx * (W / 2 + 0.06) + 0.03, 0.05, 0.25], WOODC);     // foot
+      }
+      box([-(W / 2 + 0.085), top - 0.05, -0.045], [W / 2 + 0.085, top, 0.005], WOODC);                     // top bar
+      box([-(W / 2 + 0.085), CY - H / 2 - 0.08, -0.045], [W / 2 + 0.085, CY - H / 2 - 0.02, 0.005], WOODC); // bottom bar
+      box([-W / 2 - 0.02, CY - H / 2 - 0.02, -0.04], [W / 2 + 0.02, CY + H / 2 + 0.02, -0.01], CARD);      // cardboard backer
+      this.standGeo = mergeBoxes(b);
+    }
+    const root = new THREE.Group(); root.name = `paper_${i + 1}`;
+    const stand = new THREE.Mesh(this.standGeo, voxelMaterial()); root.add(stand);
+    const sheet = new THREE.Mesh(CUBE, this.paperMat); sheet.name = 'paper_sheet';
+    sheet.scale.set(W, H, 0.004); sheet.position.set(0, CY, -0.006); root.add(sheet);
+    const holes = new THREE.InstancedMesh(this.holeGeo, this.holeMat, c.holes_per_target);
+    holes.count = 0; holes.frustumCulled = false; holes.name = 'paper_holes';
+    holes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    root.add(holes);
+    this.scene.add(root);
+    const t = new Target('paper', root, root, [sheet], 1);
+    Object.assign(t, { lane: i, x, dist, holes, holeNext: 0, holeCount: 0, shots: 0, cy: CY, sheetFront: -0.004 });
+    this.list.push(t); this.hitMeshes.push(sheet);
+    this.papers.push(t);
+    this.setPaperDistance(i, dist);
+  }
+
+  /** Move paper target `i` to `d` meters (stand + holes move together; it turns to face the firing line at x = 0). */
+  setPaperDistance(i, d) {
+    const t = this.papers[i]; if (!t) return;
+    const c = this.cfg.paper; d = Math.min(c.max_m, Math.max(c.min_m, d));
+    t.dist = d;
+    t.root.position.set(t.x, 0, -d);
+    t.root.rotation.y = c.face_shooter ? Math.atan2(-t.x, d) : 0;
+    t.root.updateMatrixWorld(true);
+    t.sphere.set(this._v.set(t.x, t.cy, -d).clone(), 0.65);
+  }
+
+  clearHoles() { for (const t of this.papers) { t.holes.count = 0; t.holeNext = 0; t.holeCount = 0; t.shots = 0; } }
+
+  /** Hole at the exact impact point (sheet space), oldest recycled at the cap. Returns the ring (10 = bull). */
+  hitPaper(t, point) {
+    const l = t.root.worldToLocal(this._v.copy(point)), c = this.cfg.paper;
+    const i = t.holeNext; t.holeNext = (i + 1) % c.holes_per_target; t.holeCount = Math.min(c.holes_per_target, t.holeCount + 1); t.shots++;
+    const d = c.hole_d_m;
+    this._m4.compose(this._w.set(l.x, l.y, t.sheetFront + 0.0005), this._qI, this._s3.set(d, d, 1));
+    t.holes.setMatrixAt(i, this._m4); t.holes.count = t.holeCount; t.holes.instanceMatrix.needsUpdate = true;
+    const r = Math.hypot(l.x, l.y - t.cy), ring = Math.max(0, 10 - Math.floor(r / c.ring_step_m));
+    return { kind: 'paper', head: false, killed: false, ring, lane: t.lane };
+  }
+
+  /** Compile the hole shader at load: give each target one (invisible-sized) hole while renderer.compile runs. */
+  prewarm(on) { for (const t of this.papers) { if (on) t.holes.setMatrixAt(0, this._m4.makeScale(1e-6, 1e-6, 1e-6)); t.holes.count = on ? Math.max(1, t.holeCount) : t.holeCount; } }
+
+  /** Range distances: every target distance (plates, dummies, crates, star) plus the paper-lane marks to 100 m. */
   distances() {
     const c = this.cfg, set = new Set([...c.plates, ...c.dummies, ...c.crates].map(e => e[1]));
     if (c.star) set.add(c.star.dist);
+    for (const d of c.marker_extra_m || []) set.add(d);
     return [...set].sort((a, b) => a - b);
   }
 
@@ -107,13 +182,13 @@ export class Targets {
    * are ONE quad mesh using one canvas texture atlas (2 draw calls for every marker together).
    */
   addDistanceMarkers() {
-    const ds = this.distances(), SX = 10.6, W = 0.7, H = 0.42, Y = 1.05;
+    const ds = this.distances(), [LX0, LX1] = this.cfg.markers_x || [-10, 10], SXS = [LX0 - 0.6, LX1 + 0.6], W = 0.7, H = 0.42, Y = 1.05;
     const boxes = [];
     const box = (lo, hi, color) => boxes.push({ pos: lo.map((v, i) => (v + hi[i]) / 2), size: lo.map((v, i) => hi[i] - v), color });
     for (const d of ds) {
       const z = -d;
-      box([-10, 0, z - 0.04], [10, 0.02, z + 0.04], [0.9, 0.9, 0.85]);                    // ground line
-      for (const x of [-SX, SX]) {
+      box([LX0, 0, z - 0.04], [LX1, 0.02, z + 0.04], [0.9, 0.9, 0.85]);                    // ground line
+      for (const x of SXS) {
         box([x - 0.04, 0, z - 0.06], [x + 0.04, Y - H / 2, z - 0.02], [0.3, 0.22, 0.12]); // post
         box([x - W / 2 - 0.02, Y - H / 2 - 0.02, z - 0.02], [x + W / 2 + 0.02, Y + H / 2 + 0.02, z], [0.12, 0.12, 0.12]); // board
       }
@@ -135,7 +210,7 @@ export class Targets {
     const pos = [], uv = [], nor = [], idx = [];
     ds.forEach((d, k) => {
       const u0 = (k % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - Math.floor(k / COLS) / ROWS, v0 = v1 - 1 / ROWS;
-      for (const x of [-SX, SX]) {
+      for (const x of SXS) {
         const b = pos.length / 3, z = -d + 0.002;
         pos.push(x - W / 2, Y - H / 2, z, x + W / 2, Y - H / 2, z, x + W / 2, Y + H / 2, z, x - W / 2, Y + H / 2, z);
         uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
@@ -265,6 +340,7 @@ export class Targets {
     const t = mesh.userData.target;
     if (!t || t.down) return null;
     if (t.kind === 'star') { t.flash = FLASH_S; return this.hitStar(t, mesh, point, dir, impulse); }
+    if (t.kind === 'paper') return this.hitPaper(t, point);
     const head = !!mesh.userData.head || !!mesh.userData.bull;
     t.flash = FLASH_S;
     t.hp -= t.kind === 'dummy' && head ? t.maxHp : damage;
@@ -282,6 +358,7 @@ export class Targets {
         for (const m of t.meshes) on ? m.material.emissive.setRGB(0.9, 0.9, 0.9) : m.material.emissive.copy(m.userData.baseEmissive);
       }
       if (t.kind === 'star') { this.updateStar(t, dt); continue; }
+      if (t.kind === 'paper') continue;
       const goal = t.down ? 1 : 0;
       t.fall += (goal - t.fall) * Math.min(1, dt * (t.down ? 12 : 6));
       const ang = t.fall * Math.PI / 2 * (t.fallDir || -1);
@@ -293,4 +370,28 @@ export class Targets {
       }
     }
   }
+}
+
+/** Shared paper face: 2.5 cm grid (10 cm major lines), scoring rings every ring_step_m, orange bull, ring numbers. */
+function paperTexture(c) {
+  const [W, H] = c.sheet_m, PX = 800, cv = document.createElement('canvas');
+  cv.width = Math.round(W * PX); cv.height = Math.round(H * PX);
+  const g = cv.getContext('2d'), cx = cv.width / 2, cy = cv.height / 2, step = 0.025 * PX;
+  g.fillStyle = '#f4f2ea'; g.fillRect(0, 0, cv.width, cv.height);
+  for (let k = -20; k <= 20; k++) {
+    const major = k % 4 === 0;
+    g.strokeStyle = major ? 'rgba(40,90,150,0.55)' : 'rgba(60,120,180,0.28)'; g.lineWidth = major ? 2 : 1;
+    g.beginPath(); g.moveTo(cx + k * step, 0); g.lineTo(cx + k * step, cv.height); g.stroke();
+    g.beginPath(); g.moveTo(0, cy + k * step); g.lineTo(cv.width, cy + k * step); g.stroke();
+  }
+  const rs = c.ring_step_m * PX;
+  g.fillStyle = '#e8562a'; g.beginPath(); g.arc(cx, cy, rs * 2, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#151515';
+  for (let k = 1; k <= 10; k++) { g.lineWidth = k <= 2 ? 3 : 2.2; g.beginPath(); g.arc(cx, cy, rs * k, 0, Math.PI * 2); g.stroke(); }
+  g.fillStyle = '#151515'; g.font = 'bold 16px system-ui, -apple-system, Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let k = 3; k <= 10; k++) { const r = rs * (k - 0.5); g.fillText(String(11 - k), cx + r, cy); g.fillText(String(11 - k), cx - r, cy); g.fillText(String(11 - k), cx, cy - r); g.fillText(String(11 - k), cx, cy + r); }
+  g.beginPath(); g.moveTo(cx - 8, cy); g.lineTo(cx + 8, cy); g.moveTo(cx, cy - 8); g.lineTo(cx, cy + 8); g.lineWidth = 2; g.stroke();
+  g.font = 'bold 22px system-ui, -apple-system, Helvetica, Arial, sans-serif'; g.textAlign = 'left'; g.fillText('2.5 cm GRID', 14, 22);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return tex;
 }

@@ -17,6 +17,7 @@ export const ACTIONS = [
   { id: 'leanL',    label: 'Lean left',            mode: 'tap',  def: null, key: 'Q' }, // controller default: context button while aiming
   { id: 'leanR',    label: 'Lean right',           mode: 'tap',  def: 11, key: 'E' },
   { id: 'view',     label: '3rd-person inspect',   mode: 'tap',  def: 8,  key: 'V' },
+  { id: 'clearHoles', label: 'Clear paper holes',   mode: 'tap',  def: 3,  key: 'K' },
 ];
 
 export const MODEABLE = ['aim', 'sprint', 'crouch', 'leanL', 'leanR'];
@@ -33,7 +34,12 @@ export const SLIDERS = [
   { key: 'sensX',   label: 'Look sensitivity X (turn)', min: 0.25, max: 3, step: 0.05, def: 1 },
   { key: 'sensY',   label: 'Look sensitivity Y (up/down)', min: 0.25, max: 3, step: 0.05, def: 1 },
   { key: 'adsMult', label: 'ADS sensitivity multiplier', min: 0.3, max: 1.5, step: 0.05, def: 1 },
+  // paper target distances (web-2.4): 5-100 m each, saved; defaults match data/tuning.json targets.paper.default_m
+  { key: 'paperD1', label: 'Paper 1 distance (x 12 m lane)', min: 5, max: 100, step: 1, def: 10, section: 'paper', unit: 'm' },
+  { key: 'paperD2', label: 'Paper 2 distance (x 14.5 m lane)', min: 5, max: 100, step: 1, def: 25, section: 'paper', unit: 'm' },
+  { key: 'paperD3', label: 'Paper 3 distance (x 17 m lane)', min: 5, max: 100, step: 1, def: 50, section: 'paper', unit: 'm' },
 ];
+export const PAPER_SLIDERS = SLIDERS.filter(s => s.section === 'paper');
 
 // Smart context button: one button that does `hip` when not aiming and `ads` while aiming (ADS held or toggled on).
 // The action is chosen on the press and kept until release, so a press never changes meaning half-way.
@@ -92,7 +98,7 @@ export class Settings {
   }
 
   save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ bindings: this.bindings, sensX: this.sensX, sensY: this.sensY, adsMult: this.adsMult, modes: this.modes, context: this.context, ...Object.fromEntries(TOGGLES.map(t => [t.key, this[t.key]])) })); } catch { /* private mode */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ bindings: this.bindings, ...Object.fromEntries(SLIDERS.map(sl => [sl.key, this[sl.key]])), modes: this.modes, context: this.context, ...Object.fromEntries(TOGGLES.map(t => [t.key, this[t.key]])) })); } catch { /* private mode */ }
   }
   changed() { this.save(); for (const f of this.listeners) f(); }
   onChange(f) { this.listeners.push(f); }
@@ -121,6 +127,7 @@ export class Settings {
   }
   clear(actionId) { this.bindings[actionId] = null; this.changed(); }
   set(key, value) { this[key] = value; this.changed(); }
+  resetPaper() { for (const sl of PAPER_SLIDERS) this[sl.key] = sl.def; this.changed(); }
   setMode(id, mode) { this.modes[id] = mode; this.changed(); }
   isModeable(id) { return MODEABLE.includes(id); }
 

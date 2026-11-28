@@ -1,4 +1,5 @@
 // First-person player: movement (walk/sprint/crouch), R6-style toggle lean, look, recoil, third-person inspect camera.
+// web-2.4: collides with the house (walls, furniture) and walks up its floor/steps (player.world = House).
 import * as THREE from 'three';
 import { buildOperator } from './models.js';
 
@@ -22,7 +23,8 @@ export class Player {
 
     this._fwd = new THREE.Vector3(); this._right = new THREE.Vector3(); this._want = new THREE.Vector3();
     this._off = new THREE.Vector3(); this._qy = new THREE.Quaternion(); this._eu = new THREE.Euler(0, 0, 0, 'YXZ');
-    this.eye = new THREE.PerspectiveCamera(this.cam.fov_vertical_deg, aspect, 0.01, 400);
+    this.world = null; this.fall = { vy: 0 };
+    this.eye = new THREE.PerspectiveCamera(this.cam.fov_vertical_deg, aspect, this.cam.near_m ?? 0.01, 400);
     this.eye.rotation.order = 'YXZ';
     scene.add(this.eye);
     this.tpCam = new THREE.PerspectiveCamera(this.cam.fov_vertical_deg, aspect, 0.05, 400);
@@ -67,6 +69,8 @@ export class Player {
     this.pos.addScaledVector(this.vel, dt);
     const L = p.map_half_size;
     this.pos.x = clamp(this.pos.x, -L, L); this.pos.z = clamp(this.pos.z, -L, L);
+    if (this.world) this.world.collide(this.pos, p.radius_m ?? 0.25, this.crouched ? (p.height_crouch_m ?? 1.2) : (p.height_stand_m ?? 1.75), dt, this.fall);
+    else this.pos.y = 0;
     const hs = Math.hypot(this.vel.x, this.vel.z);
     this.moveFactor = clamp(hs / p.walk_speed, 0, 1);
     this.bob += hs * dt * 2.2;
@@ -78,7 +82,7 @@ export class Player {
 
     // Eye camera: position + lean (offset sideways and slightly down, roll toward the lean)
     const leanOff = this.lean * p.lean_offset_m;
-    this.eye.position.set(this.pos.x, eyeH - Math.abs(this.lean) * 0.05 + Math.abs(Math.cos(this.bob)) * 0.015 * this.moveFactor * (1 - aim), this.pos.z)
+    this.eye.position.set(this.pos.x, this.pos.y + eyeH - Math.abs(this.lean) * 0.05 + Math.abs(Math.cos(this.bob)) * 0.015 * this.moveFactor * (1 - aim), this.pos.z)
       .addScaledVector(right, leanOff);
     this.eye.rotation.set(this.pitch, this.yaw, -this.lean * p.lean_angle_deg * D2R);
 
@@ -93,7 +97,7 @@ export class Player {
     // Third-person inspect camera + body
     this.body.visible = this.thirdPerson;
     if (this.thirdPerson) {
-      this.body.position.set(this.pos.x, 0, this.pos.z);
+      this.body.position.set(this.pos.x, this.pos.y, this.pos.z);
       this.body.rotation.set(0, this.yaw + Math.PI, this.lean * 10 * D2R);
       const s = lerp(1, eyeH / p.eye_height_stand, this.crouchT);
       this.body.scale.set(1, s, 1);
@@ -101,7 +105,7 @@ export class Player {
       const q = this.eye.quaternion;
       this._qy.setFromEuler(this._eu.set(this.pitch * 0.6, this.yaw, 0, 'YXZ'));
       this.tpCam.position.copy(this.eye.position).add(this._off.set(o[0], o[1], o[2]).applyQuaternion(this._qy));
-      this.tpCam.position.y = Math.max(0.3, this.tpCam.position.y);
+      this.tpCam.position.y = Math.max(this.pos.y + 0.3, this.tpCam.position.y);
       this.tpCam.quaternion.copy(q);
       this.tpCam.rotation.z = 0;
       this.tpCam.fov = this.cameraFovDeg; this.tpCam.updateProjectionMatrix();

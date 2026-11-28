@@ -1,0 +1,550 @@
+{
+ "format": "siege-map",
+ "version": "0.2",
+ "profile": "voxel-3d",
+ "id": "range-house",
+ "name": "Range house (L-shaped, ~74 m2)",
+ "units": "m",
+ "up": "+y",
+ "color_space": "linear",
+ "placement": {
+  "pos": [-26.0, 0.0, -20.0],
+  "yaw_deg": 0,
+  "note": "house local origin = back-left corner of the wall centerlines; local +z = front (door). Placed left of the shooting lanes."
+ },
+ "props_file": "data/props/props.json",
+ "materials": {
+  "wall": {
+   "color": [0.8, 0.8, 0.78],
+   "hp": 100,
+   "breakable": true,
+   "note": "drywall/plaster panel: 3 rounds"
+  },
+  "trim": {
+   "color": [0.42, 0.43, 0.45],
+   "hp": 140,
+   "breakable": true,
+   "note": "gray base/top trim band: 5 rounds"
+  },
+  "glass": {
+   "color": [0.55, 0.72, 0.85],
+   "opacity": 0.35,
+   "hp": 1,
+   "breakable": true,
+   "note": "one round shatters it"
+  },
+  "wood_floor": {
+   "colors": [
+    [0.2, 0.1, 0.045],
+    [0.24, 0.12, 0.055],
+    [0.17, 0.085, 0.04],
+    [0.27, 0.14, 0.065]
+   ],
+   "plank": [0.2, 1.2]
+  },
+  "foundation": {
+   "color": [0.55, 0.55, 0.54]
+  },
+  "ceiling": {
+   "color": [0.85, 0.85, 0.83]
+  },
+  "roof": {
+   "color": [0.3, 0.3, 0.32]
+  },
+  "stone": {
+   "color": [0.3, 0.3, 0.31]
+  }
+ },
+ "panel_grid": {
+  "max_w": 0.5,
+  "max_h": 0.5,
+  "note": "each wall is cut into breakable cells no larger than this; opening edges and bands split the grid"
+ },
+ "floor_y": 0.3,
+ "walls": [
+  {
+   "id": "back",
+   "axis": "x",
+   "line": 0.0,
+   "outside": "-z",
+   "from": -0.1,
+   "to": 11.1,
+   "thickness": 0.2,
+   "base_y": 0.3,
+   "height": 2.6,
+   "material": "wall",
+   "bands": [
+    {
+     "material": "trim",
+     "from": 0.0,
+     "to": 0.12
+    },
+    {
+     "material": "trim",
+     "from": 2.48,
+     "to": 2.6
+    }
+   ],
+   "openings": [
+    {
+     "id": "win_back",
+     "type": "window",
+     "center": 6.0,
+     "sill": 1.0,
+     "width": 1.0,
+     "height": 1.0,
+     "frame": "window_frame_100x100",
+     "glass": "glass"
+    }
+   ],
+   "note": "axis x: runs along x at z = line"
+  },
+  {
+   "id": "right",
+   "axis": "z",
+   "line": 11.0,
+   "outside": "+x",
+   "from": 0.1,
+   "to": 7.9,
+   "thickness": 0.2,
+   "base_y": 0.3,
+   "height": 2.6,
+   "material": "wall",
+   "bands": [
+    {
+     "material": "trim",
+     "from": 0.0,
+     "to": 0.12
+    },
+    {
+     "material": "trim",
+     "from": 2.48,
+     "to": 2.6
+    }
+   ],
+   "openings": [
+    {
+     "id": "win_right",
+     "type": "window",
+     "center": 6.2,
+     "sill": 1.0,
+     "width": 1.0,
+     "height": 1.0,
+     "frame": "window_frame_100x100",
+     "glass": "glass"
+    }
+   ],
+   "note": "axis z: runs along z at x = line"
+  },
+  {
+   "id": "front",
+   "axis": "x",
+   "line": 8.0,
+   "outside": "+z",
+   "from": 3.4,
+   "to": 11.1,
+   "thickness": 0.2,
+   "base_y": 0.3,
+   "height": 2.6,
+   "material": "wall",
+   "bands": [
+    {
+     "material": "trim",
+     "from": 0.0,
+     "to": 0.12
+    },
+    {
+     "material": "trim",
+     "from": 2.48,
+     "to": 2.6
+    }
+   ],
+   "openings": [
+    {
+     "id": "front_door",
+     "type": "door",
+     "center": 6.45,
+     "sill": 0.0,
+     "width": 0.9,
+     "height": 2.1,
+     "frame": "door_frame_90x210",
+     "leaf": {
+      "prop": "door_leaf_90x210",
+      "hinge": "low",
+      "swing": "in",
+      "open_deg": 90
+     }
+    },
+    {
+     "id": "win_front",
+     "type": "window",
+     "center": 9.5,
+     "sill": 1.0,
+     "width": 1.0,
+     "height": 1.0,
+     "frame": "window_frame_100x100",
+     "glass": "glass"
+    }
+   ]
+  },
+  {
+   "id": "notch_front",
+   "axis": "x",
+   "line": 4.0,
+   "outside": "+z",
+   "from": -0.1,
+   "to": 3.6,
+   "thickness": 0.2,
+   "base_y": 0.3,
+   "height": 2.6,
+   "material": "wall",
+   "bands": [
+    {
+     "material": "trim",
+     "from": 0.0,
+     "to": 0.12
+    },
+    {
+     "material": "trim",
+     "from": 2.48,
+     "to": 2.6
+    }
+   ],
+   "openings": [],
+   "note": "front face of the bedroom wing (the L notch)"
+  },
+  {
+   "id": "notch_side",
+   "axis": "z",
+   "line": 3.5,
+   "outside": "-x",
+   "from": 4.1,
+   "to": 7.9,
+   "thickness": 0.2,
+   "base_y": 0.3,
+   "height": 2.6,
+   "material": "wall",
+   "bands": [
+    {
+     "material": "trim",
+     "from": 0.0,
+     "to": 0.12
+    },
+    {
+     "material": "trim",
+     "from": 2.48,
+     "to": 2.6
+    }
+   ],
+   "openings": []
+  },
+  {
+   "id": "left",
+   "axis": "z",
+   "line": 0.0,
+   "outside": "-x",
+   "from": 0.1,
+   "to": 3.9,
+   "thickness": 0.2,
+   "base_y": 0.3,
+   "height": 2.6,
+   "material": "wall",
+   "bands": [
+    {
+     "material": "trim",
+     "from": 0.0,
+     "to": 0.12
+    },
+    {
+     "material": "trim",
+     "from": 2.48,
+     "to": 2.6
+    }
+   ],
+   "openings": [
+    {
+     "id": "win_bedroom",
+     "type": "window",
+     "center": 2.95,
+     "sill": 1.0,
+     "width": 1.0,
+     "height": 1.0,
+     "frame": "window_frame_100x100",
+     "glass": "glass"
+    }
+   ]
+  },
+  {
+   "id": "partition",
+   "axis": "z",
+   "line": 3.5,
+   "outside": null,
+   "from": 2.3,
+   "to": 3.9,
+   "thickness": 0.12,
+   "base_y": 0.3,
+   "height": 2.6,
+   "material": "wall",
+   "bands": [
+    {
+     "material": "trim",
+     "from": 0.0,
+     "to": 0.12
+    },
+    {
+     "material": "trim",
+     "from": 2.48,
+     "to": 2.6
+    }
+   ],
+   "openings": [],
+   "note": "interior half-partition between bedroom corner and living area (TV wall)"
+  }
+ ],
+ "floors": [
+  {
+   "id": "floor_0",
+   "rect": [-0.1, -0.1, 11.1, 4.1],
+   "y0": 0.0,
+   "y1": 0.3,
+   "material": "wood_floor",
+   "sides": "foundation"
+  },
+  {
+   "id": "floor_1",
+   "rect": [3.4, 4.1, 11.1, 8.1],
+   "y0": 0.0,
+   "y1": 0.3,
+   "material": "wood_floor",
+   "sides": "foundation"
+  }
+ ],
+ "ceiling": {
+  "rects": [
+   [-0.1, -0.1, 11.1, 4.1],
+   [3.4, 4.1, 11.1, 8.1]
+  ],
+  "y": 2.9,
+  "thickness": 0.05,
+  "material": "ceiling",
+  "emissive": [0.32, 0.31, 0.29],
+  "tile_m": 1.0
+ },
+ "roof": {
+  "rects": [
+   [-0.1, -0.1, 11.1, 4.1],
+   [3.4, 4.1, 11.1, 8.1]
+  ],
+  "thickness": 0.12,
+  "overhang": 0.15,
+  "material": "roof",
+  "note": "static (not breakable); hideable for a cutaway view"
+ },
+ "steps": [
+  {
+   "id": "step_1",
+   "box": [5.75, 0.0, 8.1, 7.15, 0.1, 8.9],
+   "material": "stone"
+  },
+  {
+   "id": "step_2",
+   "box": [5.75, 0.1, 8.1, 7.15, 0.2, 8.5],
+   "material": "stone"
+  }
+ ],
+ "props": [
+  {
+   "id": "bed",
+   "prop": "bed",
+   "pos": [1.26, 0.3, 1.45],
+   "yaw_deg": 90
+  },
+  {
+   "id": "nightstand",
+   "prop": "nightstand",
+   "pos": [2.6, 0.3, 0.36],
+   "yaw_deg": 0
+  },
+  {
+   "id": "lamp",
+   "prop": "table_lamp",
+   "pos": [2.6, 0.89, 0.36],
+   "yaw_deg": 0
+  },
+  {
+   "id": "rug_bedroom",
+   "prop": "rug_bedroom",
+   "pos": [1.9, 0.3, 3.15],
+   "yaw_deg": 0
+  },
+  {
+   "id": "plant_bedroom",
+   "prop": "plant",
+   "pos": [0.32, 0.3, 0.32],
+   "yaw_deg": 0
+  },
+  {
+   "id": "tv_console",
+   "prop": "tv_console",
+   "pos": [3.81, 0.3, 3.05],
+   "yaw_deg": 90
+  },
+  {
+   "id": "plant_tv",
+   "prop": "plant_small",
+   "pos": [3.81, 0.89, 2.45],
+   "yaw_deg": 0
+  },
+  {
+   "id": "plant_living",
+   "prop": "plant",
+   "pos": [3.85, 0.3, 1.9],
+   "yaw_deg": 0
+  },
+  {
+   "id": "rug_living",
+   "prop": "rug_living",
+   "pos": [5.9, 0.3, 3.0],
+   "yaw_deg": 90
+  },
+  {
+   "id": "coffee_table",
+   "prop": "coffee_table",
+   "pos": [5.9, 0.3, 3.0],
+   "yaw_deg": 90
+  },
+  {
+   "id": "plant_coffee",
+   "prop": "plant_small",
+   "pos": [5.85, 0.75, 2.75],
+   "yaw_deg": 0
+  },
+  {
+   "id": "couch",
+   "prop": "couch",
+   "pos": [7.65, 0.3, 3.0],
+   "yaw_deg": -90
+  },
+  {
+   "id": "fan",
+   "prop": "ceiling_fan",
+   "pos": [5.9, 2.9, 3.0],
+   "yaw_deg": 0
+  },
+  {
+   "id": "sconce",
+   "prop": "wall_sconce",
+   "pos": [10.9, 2.25, 4.7],
+   "yaw_deg": -90
+  },
+  {
+   "id": "cabinet",
+   "prop": "side_cabinet",
+   "pos": [4.5, 0.3, 7.68],
+   "yaw_deg": 180
+  },
+  {
+   "id": "plant_cabinet",
+   "prop": "plant_small",
+   "pos": [4.3, 1.12, 7.68],
+   "yaw_deg": 0
+  },
+  {
+   "id": "plant_corner",
+   "prop": "plant",
+   "pos": [10.6, 0.3, 0.4],
+   "yaw_deg": 0
+  },
+  {
+   "id": "dining_table",
+   "prop": "dining_table",
+   "pos": [9.6, 0.3, 6.2],
+   "yaw_deg": 90
+  },
+  {
+   "id": "plant_dining",
+   "prop": "plant_small",
+   "pos": [9.6, 1.06, 6.2],
+   "yaw_deg": 0
+  },
+  {
+   "id": "chair_1",
+   "prop": "chair",
+   "pos": [8.85, 0.3, 5.85],
+   "yaw_deg": 90
+  },
+  {
+   "id": "chair_2",
+   "prop": "chair",
+   "pos": [8.85, 0.3, 6.55],
+   "yaw_deg": 90
+  },
+  {
+   "id": "chair_3",
+   "prop": "chair",
+   "pos": [10.35, 0.3, 5.85],
+   "yaw_deg": -90
+  },
+  {
+   "id": "chair_4",
+   "prop": "chair",
+   "pos": [10.35, 0.3, 6.55],
+   "yaw_deg": -90
+  },
+  {
+   "id": "plant_door_L",
+   "prop": "plant",
+   "pos": [5.4, 0.0, 8.42],
+   "yaw_deg": 0
+  },
+  {
+   "id": "plant_door_R",
+   "prop": "plant",
+   "pos": [7.5, 0.0, 8.42],
+   "yaw_deg": 0
+  },
+  {
+   "id": "chest_outside",
+   "prop": "chest_bench",
+   "pos": [8.45, 0.0, 8.45],
+   "yaw_deg": 0
+  }
+ ],
+ "lights": [
+  {
+   "id": "lamp_light",
+   "type": "point",
+   "attach": "lamp",
+   "anchor": "light",
+   "color": [1.0, 0.78, 0.5],
+   "intensity": 2.2,
+   "distance": 6.0,
+   "decay": 2
+  },
+  {
+   "id": "sconce_light",
+   "type": "point",
+   "attach": "sconce",
+   "anchor": "light",
+   "color": [1.0, 0.8, 0.55],
+   "intensity": 2.2,
+   "distance": 6.0,
+   "decay": 2
+  }
+ ],
+ "animators": [
+  {
+   "id": "fan_spin",
+   "prop": "fan",
+   "node": "rotor",
+   "type": "spin",
+   "axis": [0, 1, 0],
+   "rpm": 75
+  }
+ ],
+ "meta": {
+  "theme": "small family home, voxel",
+  "reference": "house-ref.jpg (isometric cutaway)",
+  "generator": "tools/gen_range_house.py"
+ }
+}

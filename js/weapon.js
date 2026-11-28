@@ -28,7 +28,9 @@ export class Weapon {
     this.view.add(kit.rifle);
     kit.rifle.rotation.y = Math.PI / 2; // rifle +X (barrel) -> camera forward (-Z)
     camera.add(this.view);
-    kit.rifle.traverse(o => { if (o.isMesh) { o.renderOrder = 10; } });
+    // Viewmodel lives on layer 1 and is drawn in a second pass after a depth clear (main.js), so it never clips
+    // into walls or props, and nothing of it can sit behind the near plane in the world pass.
+    kit.rifle.traverse(o => { if (o.isMesh) o.layers.set(1); });
 
     // Muzzle flash: two crossed additive quads + a cube core, parented to the muzzle socket.
     const flashMat = new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
@@ -38,6 +40,7 @@ export class Weapon {
     const face = new THREE.Mesh(q, flashMat); face.rotation.y = Math.PI / 2; face.scale.setScalar(0.08); this.flash.add(face);
     this.flash.visible = false;
     kit.rifle.userData.sockets.muzzle_tip.add(this.flash);
+    this.flash.traverse(o => o.layers.set(1));
     this.silLen = silencerLength(specs);
 
     // Pooled effects
@@ -69,11 +72,20 @@ export class Weapon {
 
   onImpact(h, dir, speed) {
     if (h.ground) { this.dust.mark(h.point); return; }
+    if (h.house) {
+      try {
+        const res = this.world.hit(h, this.bal.damage ?? 34);
+        if (res.kind === 'glass') this.sfx.steel(2.2); else this.sfx.hit(false);
+        if (res.broken) this.hud.hitMarker(false, false);
+      } catch (e) { reportError('house', e); }
+      return;
+    }
     try { // a bad target can never kill the loop
       const res = this.targets.hit(h.object, 34, h.point, dir, speed * this.bal.bullet_mass_kg);
       if (res) {
         this.hud.hitMarker(res.head, res.killed);
         if (res.kind === 'plate' || res.kind === 'star') this.sfx.steel(res.kind === 'star' ? 1.15 : 1); else this.sfx.hit(res.head);
+        this.lastPaper = res.kind === 'paper' ? res : this.lastPaper;
       }
     } catch (e) { reportError('hit', e); }
   }
@@ -94,6 +106,7 @@ export class Weapon {
     this.kit.scope.visible = true; this.kit.silencer.visible = true;
     renderer.compile(this.scene, camera);
     renderer.render(this.scene, camera);
+    camera.layers.set(1); renderer.compile(this.scene, camera); renderer.render(this.scene, camera); camera.layers.set(0); // viewmodel pass
     this.flash.visible = was; this.projectiles.setAllVisible(false); this.dust.setAllVisible(false);
     this.applyAttachments();
   }
@@ -171,6 +184,8 @@ export class Weapon {
       lerp(hip.pos[2], ads.pos[2], a) + this.kick * 0.035);
     this.view.rotation.set(rp * 0.5 + this.kick * 0.04 - sprintT * 0.3, lerp(hip.yaw_deg, ads.yaw_deg, a) * D2R + sprintT * 0.6, rp * 0.35);
     // Hide the viewmodel when looking through the scope (overlay takes over)
+    const nr = w.viewmodel_near_m || { hip: 0.01, ads_iron: 0.01, ads_scope: 0.01 };
+    this.vmNear = lerp(nr.hip, this.scopeOn ? nr.ads_scope : nr.ads_iron, a); // near plane of the viewmodel pass (main.js)
     const scoped = this.scopeOn && this.aim > 0.92;
     this.view.visible = !scoped;
     this.hud.setScoped(scoped);

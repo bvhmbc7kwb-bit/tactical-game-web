@@ -6,6 +6,7 @@ import { setupTouch } from './touch.js';
 import { Player } from './player.js';
 import { Weapon } from './weapon.js';
 import { Targets } from './targets.js';
+import { House, loadMap } from './house.js';
 import { Hud } from './hud.js';
 import { Sfx } from './audio.js';
 import { Settings } from './bindings.js';
@@ -30,14 +31,16 @@ function makeGround() {
 }
 
 async function boot() {
-  const [specs, tuning] = await Promise.all([
+  const [specs, tuning, houseData] = await Promise.all([
     loadSpecs(`data/specs.json?v=${VERSION}`),
     fetch(`data/tuning.json?v=${VERSION}`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`tuning ${r.status}`); return r.json(); }),
+    loadMap('data/maps/range_house.json', VERSION),
   ]);
   const settings = new Settings();
 
   const canvas = $('game');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.info.autoReset = false; // two render passes per frame (world + viewmodel): reset the counters once per frame
   // Drawing-buffer budget: a 13" iPad Pro at devicePixelRatio 2 is ~5.7 MP (x4 MSAA) which risks iOS killing the tab.
   // Cap the buffer at ~3 MP, and step the ratio down further if frames stay slow.
   const MAX_PIXELS = 3.0e6;
@@ -63,11 +66,21 @@ async function boot() {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9fc3e0);
-  scene.fog = new THREE.Fog(0x9fc3e0, 60, 160);
-  scene.add(new THREE.HemisphereLight(0xdfefff, 0x4a4a3a, 1.6));
+  const fog = tuning.camera.fog_m || [60, 160];
+  scene.fog = new THREE.Fog(0x9fc3e0, fog[0], fog[1]);
+  const hemi = new THREE.HemisphereLight(0xdfefff, 0x4a4a3a, 1.6); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-30, 50, 20); scene.add(sun);
+  for (const l of [hemi, sun]) l.layers.enableAll(); // the viewmodel pass (layer 1) sees the same lights -> same shader programs
 
   const ground = makeGround(); scene.add(ground);
+  // The ground is flat and lit only by the hemisphere + sun (the house lamps don't reach it), so its shading is one
+  // constant: bake it into an unlit material. Same look, but the biggest on-screen surface no longer evaluates the
+  // house point lights per pixel.
+  {
+    const up = new THREE.Vector3(0, 1, 0), k = Math.max(0, up.dot(sun.position.clone().normalize()));
+    const c = hemi.color.clone().multiplyScalar(hemi.intensity).add(sun.color.clone().multiplyScalar(sun.intensity * k)).multiplyScalar(1 / Math.PI);
+    const lit = ground.material; ground.material = new THREE.MeshBasicMaterial({ map: lit.map, color: c }); lit.dispose();
+  }
 
   for (const d of tuning.targets.display_operators) {
     const op = buildOperator(specs, d.pose);
@@ -79,16 +92,41 @@ async function boot() {
   const sfx = new Sfx();
   const input = new Input(tuning, settings);
   const targets = new Targets(scene, specs, tuning);
+  const house = new House(scene, houseData);
+  targets.world = house;
   const player = new Player({ scene, specs, tuning, aspect: innerWidth / innerHeight, settings });
   player.ground = ground;
+  player.world = house;
   const weapon = new Weapon({ specs, tuning, camera: player.eye, scene, sfx, targets, hud, input, settings });
+  weapon.world = house;
   hud.setAmmo(weapon.ammo, tuning.weapon.mag_size);
   const touch = setupTouch(input, $('ui'));
   input.onTouchSync = () => touch.sync();
   const coarse = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   let started = false;
 
-  settings.onChange(() => weapon.applyAttachments());
+  const applyPaper = () => targets.papers.forEach((t, i) => { const d = settings[`paperD${i + 1}`]; if (Number.isFinite(d) && d !== t.dist) targets.setPaperDistance(i, d); });
+  applyPaper();
+  settings.onChange(() => { weapon.applyAttachments(); applyPaper(); });
+  const command = c => {
+    if (c === 'clearHoles') { targets.clearHoles(); hud.toast('Paper holes cleared'); }
+    else if (c === 'repairHouse') { house.repair(); hud.toast('House walls rebuilt'); }
+  };
+
+  // World pass, then the viewmodel (layer 1) after a depth clear so the rifle never clips into walls.
+  const draw = () => {
+    const cam = player.camera;
+    renderer.info.reset();
+    renderer.render(scene, cam);
+    if (cam === player.eye && weapon.view.visible) {
+      const bg = scene.background; scene.background = null; // a Color background would force a clear
+      renderer.autoClear = false; renderer.clearDepth();
+      const n0 = cam.near; cam.near = weapon.vmNear || n0; cam.updateProjectionMatrix(); // clips the stock in iron ADS
+      cam.layers.set(1); renderer.render(scene, cam); cam.layers.set(0);
+      cam.near = n0; cam.updateProjectionMatrix();
+      renderer.autoClear = true; scene.background = bg;
+    }
+  };
 
   // ---- input source / controller status ----
   const refreshTouch = () => touch.show(started && !menu.isOpen && (input.lastSource === 'touch' || (input.lastSource === 'none' && coarse && input.gamepadIndex == null)));
@@ -107,7 +145,7 @@ async function boot() {
 
   // ---- menu ----
   const menu = new Menu({
-    root: $('menu'), settings, input, sfx,
+    root: $('menu'), settings, input, sfx, onCommand: c => command(c),
     onToggle: open => {
       input.enabled = !open;
       input.mouse.fire = input.mouse.aim = false;
@@ -143,9 +181,13 @@ async function boot() {
   addEventListener('resize', () => { ratio = Math.min(ratio, Math.sqrt(MAX_PIXELS / (innerWidth * innerHeight))); applySize(); player.setAspect(innerWidth / innerHeight); });
 
   // ---- pre-warm: build every shader program now (scene, effects, third-person body, scope/suppressor), not on the first shot ----
-  player.body.visible = true;
+  player.body.visible = true; targets.prewarm(true);
   weapon.prewarm(renderer, player.eye);
-  player.body.visible = false;
+  // ...and upload every geometry/texture now: one frame with frustum culling off, so turning toward something
+  // (the house, a far paper target) never uploads buffers mid-play
+  const culled = []; scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+  draw(); for (const o of culled) o.frustumCulled = true;
+  player.body.visible = false; targets.prewarm(false);
 
   onError((where, e, n) => { if (n === 1) hud.toast('Recovered from an error (see console)', 2); });
 
@@ -162,7 +204,8 @@ async function boot() {
     if (!started) {
       const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
       if (pads.some(p => p && p.buttons.some(b => b.pressed))) start(); // any controller button starts
-      renderer.render(scene, player.camera);
+      weapon.view.visible = false; // no viewmodel behind the start screen (its pose is set by the first update)
+      draw();
       return;
     }
     for (const a of st.pressed) {
@@ -170,26 +213,27 @@ async function boot() {
       if (a === 'menuEsc') { if (menu.isOpen) { menu.listening ? menu.cancelListen() : menu.close(); } else if (!document.pointerLockElement) openMenu(); continue; }
       if (menu.isOpen) continue;
       if (a === 'reload') weapon.startReload();
+      else if (a === 'clearHoles') command('clearHoles');
       else if (a === 'view') { player.thirdPerson = !player.thirdPerson; touch.setActive('view', player.thirdPerson); hud.toast(player.thirdPerson ? 'Third-person inspect view' : 'First person'); }
     }
     if (menu.isOpen) {
       menu.update(dt, st.pad);   // gameplay is paused: no player/weapon update, no firing, no movement
-      targets.update(dt);
+      targets.update(dt); house.update(dt);
       hud.update(dt);
-      renderer.render(scene, player.camera);
+      draw();
       return;
     }
     player.update(dt, st, weapon);
     weapon.update(dt, st, player);
     if (player.thirdPerson) { weapon.view.visible = false; hud.setScoped(false); }
-    targets.update(dt);
+    targets.update(dt); house.update(dt);
     hud.setStance(player.crouched, player.leanTarget, player.thirdPerson);
     hud.update(dt);
-    renderer.render(scene, player.camera);
+    draw();
   };
   renderer.setAnimationLoop(() => { try { frame(); } catch (e) { reportError('frame', e); } });
 
-  window.__game = { THREE, scene, renderer, player, weapon, targets, input, hud, specs, tuning, settings, menu, start, get started() { return started; } };
+  window.__game = { THREE, scene, renderer, player, weapon, targets, house, command, draw, input, hud, specs, tuning, settings, menu, start, get started() { return started; } };
 }
 
 boot().catch(err => {

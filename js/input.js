@@ -7,7 +7,7 @@
 import { ACTIONS, BUTTON_COUNT, MENU_BUTTON, TRIGGERS, MODEABLE } from './bindings.js';
 const LEANS = ['leanL', 'leanR'];
 
-const KEY_ACTIONS = { KeyR: 'reload', KeyV: 'view', KeyH: 'menu', Escape: 'menuEsc' };
+const KEY_ACTIONS = { KeyR: 'reload', KeyV: 'view', KeyK: 'clearHoles', KeyH: 'menu', Escape: 'menuEsc' };
 const MENU_ONLY = new Set(['menu', 'menuEsc']);
 
 export class Input {
