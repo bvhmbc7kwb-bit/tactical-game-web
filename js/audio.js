@@ -9,7 +9,7 @@ export class Sfx {
   constructor() {
     this.ctx = null; this.master = null; this.noise = null;
     this.vol = { master: 0.8, gun: 1, world: 1, ui: 1 }; this.bus = {};
-    this.shots = { loud: [], supp: [], pistol: [] }; this.shotIdx = 0; this.voices = 0; this.misc = 0; this.lastHit = 0; this.blipped = false; this.prerendered = false;
+    this.shots = { loud: [], supp: [], pistol: [], sniper: [], shotgun: [] }; this.shotIdx = 0; this.voices = 0; this.misc = 0; this.lastHit = 0; this.blipped = false; this.prerendered = false;
   }
 
   unlock() {
@@ -78,6 +78,18 @@ export class Sfx {
   }
 
   _shotGraph(c, dest, noise, suppressed, volume, t = 0) {
+    if (suppressed === 'sniper') { // web-2.8: heavy rifle - big crack, long low boom and tail
+      this._noise(c, dest, noise, t, 0.06, { type: 'highpass', f0: 2600, f1: 900, q: 0.5, gain: 1.15 * volume });
+      this._noise(c, dest, noise, t, 0.6, { type: 'lowpass', f0: 4200, f1: 120, q: 0.8, gain: 1.0 * volume });
+      this._tone(c, dest, t, 0.32, { f0: 110, f1: 32, gain: 1.1 * volume });
+      return;
+    }
+    if (suppressed === 'shotgun') { // web-2.8: 12 gauge - wide, thumpy blast, less crack
+      this._noise(c, dest, noise, t, 0.05, { type: 'highpass', f0: 1800, f1: 700, q: 0.5, gain: 0.9 * volume });
+      this._noise(c, dest, noise, t, 0.45, { type: 'lowpass', f0: 3000, f1: 150, q: 0.7, gain: 1.1 * volume });
+      this._tone(c, dest, t, 0.22, { f0: 95, f1: 38, gain: 1.15 * volume });
+      return;
+    }
     if (suppressed === 'pistol') { // web-2.6: 9 mm pistol - sharper crack, shorter and lighter low end than the rifle
       this._noise(c, dest, noise, t, 0.04, { type: 'highpass', f0: 3800, f1: 1500, q: 0.6, gain: 1.0 * volume });
       this._noise(c, dest, noise, t, 0.24, { type: 'lowpass', f0: 6500, f1: 300, q: 0.9, gain: 0.75 * volume });
@@ -99,13 +111,13 @@ export class Sfx {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!OAC) return;
     const rate = this.ctx.sampleRate;
-    for (const kind of ['loud', 'supp', 'pistol']) {
+    for (const kind of ['loud', 'supp', 'pistol', 'sniper', 'shotgun']) {
       for (let v = 0; v < 3; v++) {
         try {
-          const oc = new OAC(1, Math.floor(rate * 0.45), rate);
+          const oc = new OAC(1, Math.floor(rate * (kind === 'sniper' ? 0.7 : 0.45)), rate);
           const n = oc.createBuffer(1, Math.floor(rate * 0.6), rate);
           const d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-          this._shotGraph(oc, oc.destination, n, kind === 'pistol' ? 'pistol' : kind === 'supp', kind === 'supp' ? SUPP_BAKED_VOLUME : 1);
+          this._shotGraph(oc, oc.destination, n, ['pistol', 'sniper', 'shotgun'].includes(kind) ? kind : kind === 'supp', kind === 'supp' ? SUPP_BAKED_VOLUME : 1);
           const p = oc.startRendering();
           p.then?.(buf => this.shots[kind].push(buf)).catch?.(() => {});
           if (!p.then) oc.oncomplete = e => this.shots[kind].push(e.renderedBuffer);
@@ -114,10 +126,10 @@ export class Sfx {
     }
   }
 
-  /** suppressed: false (rifle), true (rifle + suppressor) or 'pistol' (web-2.6). */
+  /** suppressed: false (rifle), true (any gun + suppressor), 'pistol' (web-2.6), 'sniper' / 'shotgun' (web-2.8). */
   shot(suppressed, volume = 1) {
     if (!this.live || this.muted || this.vol.gun <= 0) return; // muted: don't even start voices
-    const bank = this.shots[suppressed === 'pistol' ? 'pistol' : suppressed ? 'supp' : 'loud'];
+    const bank = this.shots[typeof suppressed === 'string' ? suppressed : suppressed ? 'supp' : 'loud'];
     if (bank.length) {
       if (this.voices >= MAX_SHOT_VOICES) return;
       const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
@@ -134,7 +146,7 @@ export class Sfx {
 
   _liveShot(t, suppressed, volume) {
     const c = this.ctx, d = this.bus.gun;
-    if (suppressed === 'pistol') { this._shotGraph(c, d, this.noise, 'pistol', volume, t); return; }
+    if (typeof suppressed === 'string') { this._shotGraph(c, d, this.noise, suppressed, volume, t); return; }
     if (suppressed) {
       this._noise(c, d, this.noise, t, 0.09, { type: 'bandpass', f0: 2200, f1: 700, q: 1.2, gain: 0.9 * volume * 3 });
       this._tone(c, d, t, 0.06, { f0: 220, f1: 90, gain: 0.35 * volume * 3 });
@@ -150,6 +162,13 @@ export class Sfx {
     this._noise(this.ctx, this.bus[bus], this.noise, this.ctx.currentTime, 0.025, { type: 'bandpass', f0: freq, f1: freq * 0.8, q: 4, gain });
   }
   dryFire() { this.click(2500, 0.3); }
+  /** web-2.8: bolt (open/close) or pump (back/forward) cycle, `phase` 0 = back, 1 = forward. */
+  action(kind, phase) {
+    if (!this.live) return;
+    const c = this.ctx, t = c.currentTime, G = this.bus.gun;
+    if (kind === 'pump') this._noise(c, G, this.noise, t, phase ? 0.05 : 0.07, { type: 'bandpass', f0: phase ? 1300 : 800, f1: phase ? 900 : 500, q: 2.5, gain: 0.6 });
+    else { this.click(phase ? 1500 : 1000, 0.45); this._tone(c, G, t, 0.04, { f0: phase ? 420 : 300, f1: 180, gain: 0.15 }); }
+  }
   reload(phase) { // phase 0 = mag out, 1 = mag in, 2 = charge
     if (!this.live) return;
     const c = this.ctx, t = c.currentTime;

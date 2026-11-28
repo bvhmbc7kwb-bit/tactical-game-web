@@ -1,0 +1,34 @@
+{
+  "_note": "web-2.8 weapon definitions. Everything a gun needs lives here or in the tuning.json block named by `stats` (fire rate, magazine, reload, spread, recoil, ballistics, viewmodel poses). js/weapon.js builds every gun from this list at load (no per-gun code): model + hands + muzzle flash + one model per compatible attachment (data/attachments.json `fits`), mounted on the gun socket named by `slots`. action: auto (cyclic rate), semi (one round per press), bolt (one round, then the bolt cycles), pump (one shell of `pellets`, then the pump cycles). sight: iron (`front` socket or part = sight-line height over the bore, ADS from the stats block) or scope (integrated optic, `rear` socket on the optical axis, zoom + overlay).",
+  "slots": {
+    "count": 2,
+    "start": ["rifle", "pistol"],
+    "rule": "Two weapon slots; Y / wheel switches between them, keys 1 / 2 pick a slot. At an ammo crate the picked gun replaces the gun in your hands (full magazine). Picking the gun that is already in your other slot switches to it; picking the gun in your hands refills it. The crate's mode field ('pick') leaves room for a mystery box ('random')."
+  },
+  "weapons": [
+    { "id": "rifle", "label": "AR rifle", "short": "AR", "model": "AR_Voxel_Rifle", "stats": "weapon", "action": "auto", "sound": "rifle",
+      "hands": { "hand_R": { "socket": "grip" }, "hand_L": { "socket": "support" } },
+      "flash": [0.16, 0.09, 0.08], "kick": { "rot": 0.04, "back": 0.035, "decay": 10 },
+      "sight": { "type": "iron", "front_part": "front_sight_post" },
+      "slots": { "optic": "rail_top", "muzzle": "muzzle_tip", "mag": "mag_well", "light": "rail_side" },
+      "mag_node": "magazine" },
+    { "id": "pistol", "label": "Pistol", "short": "9mm", "model": "Voxel_Pistol", "stats": "pistol", "action": "semi", "sound": "pistol",
+      "hands": { "hand_R": { "socket": "grip", "tuning": "hand_R" }, "hand_L": { "socket": "support", "tuning": "hand_L" } },
+      "flash": [0.1, 0.06, 0.055], "kick": { "rot": 0.16, "back": 0.03, "decay": 8 },
+      "sight": { "type": "iron", "front_socket": "front_sight" },
+      "slots": { "muzzle": "muzzle_tip", "mag": "mag_well" },
+      "mag_node": "magazine", "slide_node": "slide" },
+    { "id": "sniper", "label": "Bolt-action sniper", "short": "SR", "model": "Voxel_Sniper", "stats": "sniper", "action": "bolt", "sound": "sniper",
+      "hands": { "hand_R": { "socket": "grip" }, "hand_L": { "socket": "support" } },
+      "flash": [0.22, 0.12, 0.11], "kick": { "rot": 0.12, "back": 0.07, "decay": 5 },
+      "sight": { "type": "scope", "rear_socket": "scope_rear", "axis_part": "scope_tube" },
+      "slots": { "muzzle": "muzzle_tip", "light": "rail_side" },
+      "mag_node": "magazine", "bolt_node": "bolt" },
+    { "id": "shotgun", "label": "Pump shotgun", "short": "12g", "model": "Voxel_Shotgun", "stats": "shotgun", "action": "pump", "sound": "shotgun",
+      "hands": { "hand_R": { "socket": "grip" }, "hand_L": { "socket": "support", "node": "pump" } },
+      "flash": [0.2, 0.14, 0.12], "kick": { "rot": 0.14, "back": 0.06, "decay": 6 },
+      "sight": { "type": "iron", "front_socket": "front_sight", "rear_socket": "rear_sight" },
+      "slots": { "optic": "rail_top", "light": "rail_side" },
+      "pump_node": "pump" }
+  ]
+}

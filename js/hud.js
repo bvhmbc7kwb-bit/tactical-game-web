@@ -15,9 +15,16 @@ export class Hud {
     this.el.ammo.classList.toggle('low', n <= Math.ceil(max * 0.2));
   }
   setReloading(on) { this.el.reload.classList.toggle('show', on); if (!on) this.el.ammo.classList.remove('low'); }
-  setAttachments(scope, sil) {
-    this.el.scope.classList.toggle('on', scope); this.el.scope.querySelector('b').textContent = scope ? 'ON' : 'OFF';
-    this.el.sil.classList.toggle('on', sil); this.el.sil.querySelector('b').textContent = sil ? 'ON' : 'OFF';
+  setAttachments(scope, sil) { /* web-2.8: the chips come from setLoadout (one per slot of the held gun) */ }
+  /** web-2.8: one chip per attachment slot of the held gun (label or OFF); keeps the attScope / attSil ids on optic / muzzle. */
+  setLoadout(chips, light) {
+    const el = this.el.atts; if (!el) return;
+    const key = JSON.stringify([chips, light]); if (key === this._lk) return; this._lk = key;
+    const ids = { optic: 'attScope', muzzle: 'attSil' };
+    el.innerHTML = chips.map(c => `<div ${ids[c.slot] ? `id="${ids[c.slot]}" ` : ''}class="att${c.label ? ' on' : ''}" data-slot="${c.slot}">${c.label ? c.label.toUpperCase() : c.slot.toUpperCase()} <b>${c.slot === 'light' && c.label ? (light ? 'ON' : 'OFF') : c.label ? (c.fixed ? 'FIXED' : 'ON') : 'OFF'}</b></div>`).join('');
+    this.el.scope = el.querySelector('#attScope') || this._dummy || (this._dummy = document.createElement('div'));
+    this.el.sil = el.querySelector('#attSil') || this._dummy2 || (this._dummy2 = document.createElement('div'));
+    for (const c of [this.el.scope, this.el.sil]) if (!c.querySelector('b')) c.innerHTML = '<b></b>';
   }
   /** web-2.6: active gun name; the scope / suppressor chips are rifle-only and hidden while the pistol is out. */
   setWeapon(label, rifle) {

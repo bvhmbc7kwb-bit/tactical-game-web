@@ -8,10 +8,11 @@ import * as THREE from 'three';
 import { mergeBoxes, concatGeometries, voxelMaterial } from './models.js';
 
 const STEP_UP = 0.35;
+const EMPTY = [];
 const CHIPS = { concrete: [0.42, 0.41, 0.39], asphalt: [0.08, 0.08, 0.085], metal: [0.7, 0.62, 0.4], flesh: [0.12, 0.2, 0.06], glass: [0.5, 0.55, 0.6] };
 
 /** Prop-space box -> world box for a yaw that is a multiple of 90 deg (three.js rotation.y; same as tools/coplanar.py rot_box). */
-function rotBox(b, pos, yawDeg) {
+export function rotBox(b, pos, yawDeg) {
   const k = ((Math.round(yawDeg / 90) % 4) + 4) % 4;
   const xs = [], zs = [];
   for (const [x0, z0] of [[b[0], b[2]], [b[3], b[2]], [b[0], b[5]], [b[3], b[5]]]) {
@@ -41,7 +42,7 @@ export class Roadside {
     for (const pl of layout.placements) {
       const spec = props[pl.prop]; if (!spec) continue;
       if (pl.vehicle) { this.vehicleSpawns.push({ pl, spec }); continue; }
-      const g = spec.group || pl.prop;
+      const g = pl.group || spec.group || pl.prop; // web-2.8: a placement can pick its mesh group (one road mesh per street, so streets cull)
       if (!groups.has(g)) groups.set(g, []);
       const list = groups.get(g);
       for (const p of spec.parts) {
@@ -72,6 +73,21 @@ export class Roadside {
     this.aabb = new THREE.Box3(new THREE.Vector3(...[0, 1, 2].map(i => Math.min(...all.map(b => b[i])))), new THREE.Vector3(...[3, 4, 5].map(i => Math.max(...all.map(b => b[i])))));
     this._inv = new THREE.Vector3(); this._tb = new THREE.Vector3();
     this.hits = 0;
+    // web-2.8: the props now cover a whole city block, so walk tops / colliders are bucketed in a 12 m grid (each box
+    // listed in every cell it touches); supportAt / pushOut / forEachBlocker only look at the cells they need.
+    this.cell = 12; this.gWalk = new Map(); this.gCol = new Map();
+    const put = (g, b) => { for (let i = Math.floor(b[0] / this.cell); i <= Math.floor(b[3] / this.cell); i++) for (let j = Math.floor(b[2] / this.cell); j <= Math.floor(b[5] / this.cell); j++) { const k = i * 4096 + j; let l = g.get(k); if (!l) g.set(k, (l = [])); l.push(b); } };
+    for (const b of this.walk) put(this.gWalk, b);
+    for (const b of this.colliders) put(this.gCol, b);
+    this._seen = new Set();
+  }
+  _cellList(g, x, z) { return g.get(Math.floor(x / this.cell) * 4096 + Math.floor(z / this.cell)) || EMPTY; }
+  /** Calls f(box) once for every box of grid g touching the square (x +- r, z +- r). */
+  _each(g, x, z, r, f) {
+    const c = this.cell, i0 = Math.floor((x - r) / c), i1 = Math.floor((x + r) / c), j0 = Math.floor((z - r) / c), j1 = Math.floor((z + r) / c);
+    if (i0 === i1 && j0 === j1) { for (const b of g.get(i0 * 4096 + j0) || EMPTY) f(b); return; }
+    const seen = this._seen; seen.clear();
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const b of g.get(i * 4096 + j) || EMPTY) if (!seen.has(b)) { seen.add(b); f(b); }
   }
 
   stats() { return { groups: this.meshes.length, tris: Math.round(this.tris), colliders: this.colliders.length, walk: this.walk.length, placements: this.layout.placements.length }; }
@@ -81,17 +97,21 @@ export class Roadside {
 
   supportAt(x, z, y, up = STEP_UP) {
     let s = 0;
-    for (const b of this.walk) if (x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] && b[4] <= y + up + 1e-4 && b[4] > s) s = b[4];
+    for (const b of this._cellList(this.gWalk, x, z)) if (x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] && b[4] <= y + up + 1e-4 && b[4] > s) s = b[4];
     return s;
   }
 
   /** Walk-blocking boxes (pumps, pillars, bollards, vending...): calls f(box). Vehicles also treat high walk tops as walls. */
-  forEachBlocker(f) { for (const b of this.colliders) f(b); }
+  forEachBlocker(f, x, z, r = 4) { if (x === undefined) { for (const b of this.colliders) f(b); return; } this._each(this.gCol, x, z, r, f); }
+  /** Walk tops near (x, z) (vehicles treat high ones - curbs, islands - as walls). */
+  forEachWalk(f, x, z, r = 4) { this._each(this.gWalk, x, z, r, f); }
 
   /** Circle-vs-box push-out in XZ (horizontal only; WorldSet.collide does the step-up / fall for every body at once). */
   pushOut(pos, radius, height) {
+    const near = this._near || (this._near = []); near.length = 0;
+    this._each(this.gCol, pos.x, pos.z, radius + 0.5, b => near.push(b));
     for (let it = 0; it < 2; it++) {
-      for (const b of this.colliders) {
+      for (const b of near) {
         if (b[4] <= pos.y + STEP_UP || b[1] >= pos.y + height) continue;
         const cx = Math.max(b[0], Math.min(pos.x, b[3])), cz = Math.max(b[2], Math.min(pos.z, b[5]));
         const dx = pos.x - cx, dz = pos.z - cz, d2 = dx * dx + dz * dz;
@@ -151,16 +171,20 @@ export class WorldSet {
   constructor(buildings, roadside, destruction) {
     this.buildings = buildings; this.roadside = roadside; this.destruction = destruction; this.vehicles = [];
     this.house = buildings[0];
+    this.bodies = []; // web-2.8: extra bodies (ammo crates, zombies): { raycast(ray, far, out), hit(h), pushOut?, supportAt?, forEachBlocker? }
   }
+  add(body) { this.bodies.push(body); return body; }
   raycast(ray, far, out) {
-    out.prop = null; out.vehicle = null; out.building = null;
+    out.prop = null; out.vehicle = null; out.building = null; out.body = null;
     let best = -1, lim = far;
     for (const b of this.buildings) { const d = b.raycast(ray, lim, out); if (d >= 0) { best = d; lim = d; } }
     if (this.roadside) { const d = this.roadside.raycast(ray, lim, out); if (d >= 0) { best = d; lim = d; } }
-    for (const v of this.vehicles) { const d = v.raycast(ray, lim, out); if (d >= 0) { best = d; lim = d; } }
+    for (const v of this.vehicles) { const d = v.raycast(ray, lim, out); if (d >= 0) { best = d; lim = d; out.body = null; } }
+    for (const o of this.bodies) { const d = o.raycast(ray, lim, out); if (d >= 0) { best = d; lim = d; out.body = o; out.vehicle = null; out.prop = null; out.building = null; } }
     return best;
   }
-  hit(h, damage) {
+  hit(h, damage, dir) {
+    if (h.body) return h.body.hit(h, damage, this.destruction, dir);
     if (h.vehicle) return h.vehicle.hit(h, this.destruction);
     if (h.prop) return this.roadside.hit(h, this.destruction);
     return (h.building || this.house).hit(h, damage);
@@ -169,17 +193,20 @@ export class WorldSet {
     let s = 0;
     for (const b of this.buildings) if (b.near(x, z)) s = Math.max(s, b.supportAt(x, z, y, up));
     if (this.roadside && this.roadside.near(x, z)) s = Math.max(s, this.roadside.supportAt(x, z, y, up));
+    for (const o of this.bodies) if (o.supportAt) s = Math.max(s, o.supportAt(x, z, y, up));
     return s;
   }
   /** Every box that blocks a vehicle near (x, z) within radius r: f(box). */
   forEachBlocker(x, z, r, f) {
     for (const b of this.buildings) if (b.near(x, z, r)) b.forEachBlocker(f);
-    if (this.roadside && this.roadside.near(x, z)) { this.roadside.forEachBlocker(f); for (const b of this.roadside.walk) f(b); }
+    if (this.roadside && this.roadside.near(x, z)) { this.roadside.forEachBlocker(f, x, z, r + 1); this.roadside.forEachWalk(f, x, z, r + 1); }
+    for (const o of this.bodies) o.forEachBlocker?.(x, z, r, f);
   }
   collide(pos, radius, height, dt, state) {
     for (const b of this.buildings) if (b.near(pos.x, pos.z)) b.pushOut(pos, radius, height);
     if (this.roadside && this.roadside.near(pos.x, pos.z)) this.roadside.pushOut(pos, radius, height);
     for (const v of this.vehicles) v.pushOut(pos, radius, height);
+    for (const o of this.bodies) o.pushOut?.(pos, radius, height);
     const s = this.supportAt(pos.x, pos.z, pos.y);
     if (s >= pos.y) { pos.y = Math.min(s, pos.y + Math.max(0.02, s - pos.y) * Math.min(1, dt * 18) + 1e-4); if (s - pos.y < 0.003) pos.y = s; state.vy = 0; }
     else { state.vy = (state.vy || 0) + 9.8 * dt; pos.y = Math.max(s, pos.y - state.vy * dt); if (pos.y === s) state.vy = 0; }

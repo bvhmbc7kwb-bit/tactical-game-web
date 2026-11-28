@@ -1,0 +1,546 @@
+{
+ "format": "siege-map",
+ "version": "0.2",
+ "profile": "voxel-3d",
+ "id": "barn",
+ "name": "Barn (enterable, 12 x 9 m)",
+ "destruction": {
+  "system": "shared",
+  "note": "walls/glass break through web-prototype/js/destruction.js; this map only declares materials, panel_grid and openings (docs/TECH_NOTES.md)."
+ },
+ "units": "m",
+ "up": "+y",
+ "color_space": "linear",
+ "placement": {
+  "pos": [
+   -60.0,
+   0.0,
+   84.0
+  ],
+  "yaw_deg": 0,
+  "note": "local +z = front (main door)"
+ },
+ "props_file": [
+  "data/props/props.json",
+  "data/props/city_props.json"
+ ],
+ "materials": {
+  "glass": {
+   "color": [
+    0.5,
+    0.62,
+    0.7
+   ],
+   "opacity": 0.3,
+   "hp": 1,
+   "breakable": true,
+   "kind": "glass",
+   "debris": {
+    "break_count": 10,
+    "break_size": 0.035
+   }
+  },
+  "slab": {
+   "color": [
+    0.4,
+    0.4,
+    0.39
+   ],
+   "breakable": false
+  },
+  "ceiling": {
+   "color": [
+    0.86,
+    0.86,
+    0.84
+   ],
+   "breakable": false
+  },
+  "roof": {
+   "color": [
+    0.18,
+    0.18,
+    0.19
+   ],
+   "breakable": false
+  },
+  "stair": {
+   "color": [
+    0.52,
+    0.52,
+    0.5
+   ],
+   "breakable": false
+  },
+  "planks": {
+   "colors": [
+    [
+     0.36,
+     0.22,
+     0.1
+    ],
+    [
+     0.32,
+     0.19,
+     0.08
+    ],
+    [
+     0.4,
+     0.25,
+     0.12
+    ],
+    [
+     0.3,
+     0.18,
+     0.08
+    ]
+   ],
+   "plank": [
+    0.2,
+    1.2
+   ],
+   "breakable": false
+  },
+  "barn_wood": {
+   "color": [
+    0.32,
+    0.14,
+    0.06
+   ],
+   "hp": 110,
+   "breakable": true,
+   "kind": "wall",
+   "debris": {
+    "break_size": 0.08,
+    "chip_size": 0.035
+   },
+   "note": "board siding"
+  },
+  "brick": {
+   "color": [
+    0.38,
+    0.1,
+    0.06
+   ],
+   "hp": 240,
+   "breakable": true,
+   "kind": "wall",
+   "debris": {
+    "break_size": 0.08,
+    "chip_size": 0.035
+   },
+   "note": "brick lower wall"
+  },
+  "brick_d": {
+   "color": [
+    0.28,
+    0.07,
+    0.04
+   ],
+   "hp": 240,
+   "breakable": true,
+   "kind": "wall",
+   "debris": {
+    "break_size": 0.08,
+    "chip_size": 0.035
+   },
+   "note": "brick course"
+  },
+  "barn_floor": {
+   "colors": [
+    [
+     0.3,
+     0.27,
+     0.2
+    ],
+    [
+     0.27,
+     0.24,
+     0.18
+    ]
+   ],
+   "tile": [
+    1.0,
+    1.0
+   ],
+   "breakable": false
+  }
+ },
+ "panel_grid": {
+  "max_w": 0.8,
+  "max_h": 0.8,
+  "overlap": 0.005
+ },
+ "floor_y": 0.15,
+ "walls": [
+  {
+   "id": "back",
+   "axis": "x",
+   "line": -4.5,
+   "outside": "-z",
+   "from": -6.1,
+   "to": 6.1,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 4.0,
+   "material": "barn_wood",
+   "bands": [
+    {
+     "material": "brick",
+     "from": 0.0,
+     "to": 1.0
+    },
+    {
+     "material": "brick_d",
+     "from": 1.0,
+     "to": 1.2
+    }
+   ],
+   "openings": [
+    {
+     "id": "barn_win_B",
+     "type": "window",
+     "center": 2.5,
+     "sill": 1.5,
+     "width": 1.0,
+     "height": 1.0,
+     "frame": "win_100x100_grey",
+     "glass": "glass",
+     "rough": {
+      "a0": 1.94,
+      "a1": 3.06,
+      "y0": 1.45,
+      "y1": 2.56
+     }
+    }
+   ]
+  },
+  {
+   "id": "front",
+   "axis": "x",
+   "line": 4.5,
+   "outside": "+z",
+   "from": -6.1,
+   "to": 6.1,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 4.0,
+   "material": "barn_wood",
+   "bands": [
+    {
+     "material": "brick",
+     "from": 0.0,
+     "to": 1.0
+    },
+    {
+     "material": "brick_d",
+     "from": 1.0,
+     "to": 1.2
+    }
+   ],
+   "openings": [
+    {
+     "id": "barn_doors",
+     "type": "opening",
+     "center": 0.0,
+     "sill": 0.0,
+     "width": 3.2,
+     "height": 3.0,
+     "frame": "barn_door_frame_320x300",
+     "rough": {
+      "a0": -1.7,
+      "a1": 1.7,
+      "y0": 0.0,
+      "y1": 3.1
+     }
+    }
+   ]
+  },
+  {
+   "id": "left",
+   "axis": "z",
+   "line": -6.0,
+   "outside": "-x",
+   "from": -4.4,
+   "to": 4.4,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 4.0,
+   "material": "barn_wood",
+   "bands": [
+    {
+     "material": "brick",
+     "from": 0.0,
+     "to": 1.0
+    },
+    {
+     "material": "brick_d",
+     "from": 1.0,
+     "to": 1.2
+    }
+   ],
+   "openings": [
+    {
+     "id": "barn_win_L",
+     "type": "window",
+     "center": 0.0,
+     "sill": 1.5,
+     "width": 1.0,
+     "height": 1.0,
+     "frame": "win_100x100_grey",
+     "glass": "glass",
+     "rough": {
+      "a0": -0.56,
+      "a1": 0.56,
+      "y0": 1.45,
+      "y1": 2.56
+     }
+    }
+   ]
+  },
+  {
+   "id": "right",
+   "axis": "z",
+   "line": 6.0,
+   "outside": "+x",
+   "from": -4.4,
+   "to": 4.4,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 4.0,
+   "material": "barn_wood",
+   "bands": [
+    {
+     "material": "brick",
+     "from": 0.0,
+     "to": 1.0
+    },
+    {
+     "material": "brick_d",
+     "from": 1.0,
+     "to": 1.2
+    }
+   ],
+   "openings": [
+    {
+     "id": "barn_side_door",
+     "type": "door",
+     "center": 1.5,
+     "sill": 0.0,
+     "width": 0.9,
+     "height": 2.1,
+     "frame": "door_frame_90x210",
+     "leaf": {
+      "prop": "door_leaf_90x210",
+      "hinge": "low",
+      "hinge_inset": 0.025,
+      "swing": "in",
+      "open_deg": 92,
+      "start": "closed",
+      "swing_s": 0.45,
+      "use_range_m": 1.9,
+      "use_facing_deg": 55,
+      "stops_bullets": true,
+      "breakable": false
+     },
+     "rough": {
+      "a0": 0.99,
+      "a1": 2.01,
+      "y0": 0.0,
+      "y1": 2.18
+     }
+    }
+   ]
+  }
+ ],
+ "floors": [
+  {
+   "id": "floor_0",
+   "rect": [
+    -6.1,
+    -4.6,
+    6.1,
+    4.6
+   ],
+   "y0": 0.0,
+   "y1": 0.15,
+   "material": "barn_floor",
+   "sides": "slab"
+  }
+ ],
+ "ceiling": {
+  "rects": [
+   [
+    -5.9,
+    -4.4,
+    5.9,
+    4.4
+   ]
+  ],
+  "y": 4.15,
+  "thickness": 0.05,
+  "material": "ceiling",
+  "emissive": [
+   0.3,
+   0.3,
+   0.29
+  ],
+  "tile_m": 1.0
+ },
+ "roof": {
+  "rects": [
+   [
+    -6.1,
+    -4.6,
+    6.1,
+    4.6
+   ]
+  ],
+  "thickness": 0.15,
+  "overhang": 0.3,
+  "material": "roof"
+ },
+ "steps": [],
+ "props": [
+  {
+   "id": "roof",
+   "prop": "roof_barn",
+   "pos": [
+    0,
+    4.35,
+    0
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "corner_0",
+   "prop": "corner_stone",
+   "pos": [
+    -6.4,
+    0.0,
+    -4.9
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "corner_1",
+   "prop": "corner_stone",
+   "pos": [
+    6.4,
+    0.0,
+    -4.9
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "corner_2",
+   "prop": "corner_stone",
+   "pos": [
+    -6.4,
+    0.0,
+    4.9
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "corner_3",
+   "prop": "corner_stone",
+   "pos": [
+    6.4,
+    0.0,
+    4.9
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "xdoor_L",
+   "prop": "barn_x_door",
+   "pos": [
+    -3.35,
+    0.0,
+    4.6
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "xdoor_R",
+   "prop": "barn_x_door",
+   "pos": [
+    1.75,
+    0.0,
+    4.6
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "hay_1",
+   "prop": "hay_stack",
+   "pos": [
+    -4.0,
+    0.15,
+    -3.4
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "hay_2",
+   "prop": "hay_stack",
+   "pos": [
+    3.6,
+    0.15,
+    -3.4
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "hay_3",
+   "prop": "hay_bale",
+   "pos": [
+    -4.6,
+    0.15,
+    0.5
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "hay_4",
+   "prop": "hay_bale",
+   "pos": [
+    4.9,
+    0.15,
+    -1.0
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "stall_1",
+   "prop": "stall_fence",
+   "pos": [
+    -3.0,
+    0.15,
+    -1.2
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "stall_2",
+   "prop": "stall_fence",
+   "pos": [
+    3.0,
+    0.15,
+    -1.2
+   ],
+   "yaw_deg": 0
+  }
+ ],
+ "lights": [],
+ "animators": [],
+ "lod": {
+  "interior_m": 40.0,
+  "note": "interior props (furniture, stairs) are hidden while the camera is farther than this from the building (js/building.js)"
+ },
+ "meta": {
+  "theme": "barn: brick + wood, stone corners, X doors",
+  "generator": "tools/gen_city.py"
+ }
+}

@@ -67,8 +67,9 @@ export class Player {
     const want = this._want.set(0, 0, 0).addScaledVector(fwd, st.moveY * speed).addScaledVector(right, st.moveX * speed);
     this.vel.lerp(want, Math.min(1, dt * p.accel));
     this.pos.addScaledVector(this.vel, dt);
-    const L = p.map_half_size;
-    this.pos.x = clamp(this.pos.x, -L, L); this.pos.z = clamp(this.pos.z, -L, L);
+    const L = p.map_half_size, B = this.bounds; // web-2.8: city bounds [x0, z0, x1, z1] from data/maps/city.json
+    if (B) { this.pos.x = clamp(this.pos.x, B[0], B[2]); this.pos.z = clamp(this.pos.z, B[1], B[3]); }
+    else { this.pos.x = clamp(this.pos.x, -L, L); this.pos.z = clamp(this.pos.z, -L, L); }
     if (this.world) this.world.collide(this.pos, p.radius_m ?? 0.25, this.crouched ? (p.height_crouch_m ?? 1.2) : (p.height_stand_m ?? 1.75), dt, this.fall);
     else this.pos.y = 0;
     const hs = Math.hypot(this.vel.x, this.vel.z);
@@ -87,7 +88,7 @@ export class Player {
     this.eye.rotation.set(this.pitch, this.yaw, -this.lean * p.lean_angle_deg * D2R);
 
     // FOV: ADS zooms 1.25x (irons) or 2x (scope); zoom is applied to tan(fov/2)
-    const zt = weapon.scopeOn ? this.cam.ads_zoom_scope : this.cam.ads_zoom_iron;
+    const zt = weapon.adsZoom ?? (weapon.scopeOn ? this.cam.ads_zoom_scope : this.cam.ads_zoom_iron); // web-2.8: per sight (iron 1.25, red dot 1.35, 2x, sniper 4x)
     const a = aim * aim * (3 - 2 * aim);
     this.zoom = lerp(1, zt, a) * lerp(1, 0.94, this.sprintT);
     const base = this.cam.fov_vertical_deg * D2R;

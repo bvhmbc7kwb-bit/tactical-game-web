@@ -74,6 +74,20 @@ export class Building {
     this._inv = new THREE.Vector3(); this._tb = new THREE.Vector3();
   }
 
+  /** Map-local rect inside the walls [x0, z0, x1, z1] (from the wall lines). */
+  innerRect() {
+    const xs = [], zs = [];
+    for (const w of this.map.walls) (w.axis === 'x' ? zs : xs).push(w.line);
+    return xs.length && zs.length ? [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] : [0, 0, 0, 0];
+  }
+  /** web-2.8 interior LOD: furniture + stairs only drawn when the camera is within map.lod.interior_m of the building. */
+  setDetail(cam) {
+    const A = this.aabb, dx = Math.max(A.min.x - cam.x, 0, cam.x - A.max.x), dz = Math.max(A.min.z - cam.z, 0, cam.z - A.max.z), d2 = dx * dx + dz * dz;
+    if (this.interiorMesh) this.interiorMesh.visible = d2 < this.lodM * this.lodM;
+    // web-2.8 far LOD for the walls (shared destruction system builds the merged shell): lod.walls_m, default 30 m
+    const W = this.map.lod?.walls_m ?? 30, far = d2 > W * W;
+    if (far !== this.dest.far || (far && this.dest.dirty)) this.dest.setFar(far);
+  }
   /** Local (house) box -> world box (placement yaw is a multiple of 90 deg). */
   toWorld(b) { return placeBox(b, this.map.placement.pos, this.yaw); }
 
@@ -81,11 +95,17 @@ export class Building {
   buildStatic() {
     const map = this.map, M = map.materials;
     const staticGeos = [], glowGeos = [], roofBoxes = [];
+    // web-2.8 LOD: with map.lod, furniture / stairs inside the walls go into their own mesh, hidden from far away
+    const lod = map.lod?.interior_m, inner = this.innerRect(), inside = (x, z, y = 0) => lod && y < map.ceiling.y - 0.01 && x > inner[0] && x < inner[2] && z > inner[1] && z < inner[3];
+    const interiorGeos = [];
     // wood floor: thin planks (staggered, 4 tones) over a foundation slab
     for (const f of map.floors) {
       const [x0, z0, x1, z1] = f.rect, mat = M[f.material], top = f.y1;
       const [pw, pl] = mat.plank || mat.tile || [z1 - z0, x1 - x0], stagger = mat.plank ? 3 : 1; // planks staggered, tiles on a grid
       const boxes = [bx([x0, f.y0, z0], [x1, top - 0.02, z1], M[f.sides].color)];
+      // web-2.8: an upper floor's underside is the ceiling of the storey below: a thin ceiling layer in the lifted roof
+      // mesh (its emissive is what keeps ceilings from going black under the hemisphere's ground colour)
+      if (f.y0 > 0.5 && map.ceiling) roofBoxes.push(bx([x0, f.y0 - 0.01, z0], [x1, f.y0, z1], M[map.ceiling.material].color));
       let row = 0;
       for (let z = z0; z < z1 - 1e-4; z += pw, row++) {
         const zz = Math.min(z1, z + pw);
@@ -103,9 +123,11 @@ export class Building {
     }
     for (const s of map.steps || []) {
       const b = s.box;
-      staticGeos.push(mergeBoxes([bx([b[0], b[1], b[2]], [b[3], b[4], b[5]], M[s.material].color)]));
+      (inside((b[0] + b[3]) / 2, (b[2] + b[5]) / 2, b[1]) ? interiorGeos : staticGeos).push(mergeBoxes([bx([b[0], b[1], b[2]], [b[3], b[4], b[5]], M[s.material].color)]));
       const wb = this.toWorld([b[0], 0, b[2], b[3], b[4], b[5]]);
       this.walk.push(wb); this.shoot.push(wb);
+      // web-2.8 solid steps (stairs): block walking like a wall until you are within a step's height of the top
+      if (s.solid) this.colliders.push({ b: this.toWorld(b), panel: null });
     }
     // props
     this.propMeshes = {}; this.anchors = {}; this.fixtures = []; let glowVerts = 0;
@@ -125,7 +147,7 @@ export class Building {
         }
         g.applyMatrix4(_m);
         if (k === 'glow') { pl._glow = [glowVerts, g.attributes.position.count]; glowVerts += g.attributes.position.count; glowGeos.push(g); }
-        else staticGeos.push(g);
+        else (inside(pl.pos[0], pl.pos[2], pl.pos[1]) ? interiorGeos : staticGeos).push(g);
       }
       if (spec.fixture) { // breakable light fixture: its glow parts go dark and its map lights go to 0 when shot
         const fx = spec.fixture;
@@ -158,16 +180,28 @@ export class Building {
     const roofMat = voxelMaterial(true); roofMat.emissive.setRGB(...(c.emissive || [0.32, 0.31, 0.29])); this.ceilLift = roofMat.emissive.clone();
     this.roofMesh = new THREE.Mesh(concatGeometries(roofBoxes.map(b => mergeBoxes([b]))), roofMat); this.roofMesh.name = `${map.id}:roof`;
     this.root.add(this.staticMesh, this.glowMesh, this.roofMesh);
+    this.interiorMesh = null;
+    if (interiorGeos.length) {
+      this.interiorMesh = new THREE.Mesh(concatGeometries(interiorGeos), voxelMaterial()); this.interiorMesh.name = `${map.id}:interior`;
+      this.root.add(this.interiorMesh);
+    }
+    this.lodM = lod || 0;
     this.spinners = (map.animators || []).filter(a => a.type === 'spin').map(a => ({ mesh: this.propMeshes[`${a.prop}:${a.node}`], w: a.rpm * Math.PI / 30 })).filter(s => s.mesh);
-    this.tris = [...this.dest.meshes, this.staticMesh, this.glowMesh, this.roofMesh, ...Object.values(this.propMeshes)].reduce((n, m) => n + (m.isInstancedMesh ? 12 * m.count : m.geometry.index.count / 3), 0);
+    this.tris = [...this.dest.meshes, this.staticMesh, this.glowMesh, this.roofMesh, ...(this.interiorMesh ? [this.interiorMesh] : []), ...Object.values(this.propMeshes)].reduce((n, m) => n + (m.isInstancedMesh ? 12 * m.count : m.geometry.index.count / 3), 0);
   }
 
   buildLights() {
-    this.lights = [];
+    this.lights = []; this.baked = [];
     for (const L of this.map.lights || []) {
       if (L.type !== 'point') continue;
       const a = this.anchors[L.attach], off = a.spec.anchors?.[L.anchor] || [0, 0, 0];
       const p = placeBox([off[0], off[1], off[2], off[0], off[1], off[2]], a.pl.pos, a.pl.yaw_deg || 0);
+      if (L.bake) { // web-2.8: baked into vertex colours (no THREE light: keeps the per-pixel light count low)
+        const b = { name: L.id, isBaked: true, intensity: L.intensity, userData: { on: L.intensity }, pos: p, color: L.color, distance: L.distance, decay: L.decay ?? 2, ref: L.bake_ref ?? 1.2 };
+        this.lights.push(b); this.baked.push(b);
+        this.fixtures.find(f => f.id === L.attach)?.lights.push(b);
+        continue;
+      }
       const light = new THREE.PointLight(0xffffff, L.intensity, L.distance, L.decay);
       light.color.setRGB(L.color[0], L.color[1], L.color[2]);
       light.position.set(p[0], p[1], p[2]); light.name = L.id;
@@ -175,6 +209,45 @@ export class Building {
       this.root.add(light); this.lights.push(light);
       light.userData.on = L.intensity;
       this.fixtures.find(f => f.id === L.attach)?.lights.push(light); // shooting the fixture zeroes it (never removed: no recompile)
+    }
+    if (this.baked.length) this.initBake();
+  }
+  /**
+   * Baked point lights (map light `bake: true`): per vertex of the static / interior / node meshes, the light's Lambert
+   * term (three.js falloff: I * (1 - (d/dist)^4)^2 / d^decay * max(n.l, 0)) relative to a reference ambient (bake_ref)
+   * multiplies the vertex colour. Walls (instanced panels) are not baked. On / off (fixture shot, Reset) = swap colours.
+   */
+  initBake() {
+    const targets = [this.staticMesh, this.interiorMesh, ...Object.values(this.propMeshes)].filter(Boolean);
+    this.bakeSets = [];
+    const v = new THREE.Vector3(), n = new THREE.Vector3(), inv = new THREE.Matrix4();
+    for (const m of targets) {
+      const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color;
+      m.updateMatrix(); inv.copy(m.matrix); // node meshes are positioned in the root; static ones have identity
+      const contrib = this.baked.map(L => {
+        const a = new Float32Array(P.count); let any = false;
+        for (let i = 0; i < P.count; i++) {
+          v.fromBufferAttribute(P, i).applyMatrix4(inv); n.fromBufferAttribute(N, i).transformDirection(inv);
+          const dx = L.pos[0] - v.x, dy = L.pos[1] - v.y, dz = L.pos[2] - v.z, d = Math.hypot(dx, dy, dz);
+          if (d >= L.distance) continue;
+          const ndl = Math.max(0, (n.x * dx + n.y * dy + n.z * dz) / (d || 1));
+          const f = Math.max(0, 1 - (d / L.distance) ** 4) ** 2 / Math.max(d ** L.decay, 0.01);
+          a[i] = Math.min(2.5, L.userData.on * f * ndl / (Math.PI * L.ref)); if (a[i] > 0) any = true;
+        }
+        return any ? a : null;
+      });
+      if (contrib.some(Boolean)) this.bakeSets.push({ C, base: Float32Array.from(C.array), contrib });
+    }
+    this.applyBake();
+  }
+  applyBake() {
+    for (const S of this.bakeSets || []) {
+      const a = S.C.array; a.set(S.base);
+      this.baked.forEach((L, k) => {
+        const c = S.contrib[k]; if (!c || !(L.intensity > 0)) return;
+        for (let i = 0; i < c.length; i++) if (c[i] > 0) { a[i * 3] += S.base[i * 3] * c[i] * L.color[0]; a[i * 3 + 1] += S.base[i * 3 + 1] * c[i] * L.color[1]; a[i * 3 + 2] += S.base[i * 3 + 2] * c[i] * L.color[2]; }
+      });
+      S.C.needsUpdate = true;
     }
   }
 
@@ -315,6 +388,7 @@ export class Building {
    *  (lights are never removed or added, so the light count and every shader program stay the same). */
   setFixtureOn(f, on) {
     for (const l of f.lights) l.intensity = on ? l.userData.on : 0;
+    if (f.lights.some(l => l.isBaked)) this.applyBake();
     if (!f.glow) return;
     const col = this.glowMesh.geometry.attributes.color, a = col.array, [s0, n] = f.glow;
     for (let i = s0; i < s0 + n; i++) {

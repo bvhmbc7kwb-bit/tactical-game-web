@@ -10,6 +10,8 @@ import { Building, loadBuildings } from './building.js';
 import { DestructionSystem } from './destruction.js';
 import { Vehicle } from './vehicle.js';
 import { loadRoadside, WorldSet } from './roadside.js';
+import { Crates } from './crates.js';
+import { Zombies } from './zombies.js';
 import { Hud } from './hud.js';
 import { Sfx } from './audio.js';
 import { Settings } from './bindings.js';
@@ -34,11 +36,14 @@ function makeGround() {
 }
 
 async function boot() {
-  const [specs, tuning, buildingData, roadside] = await Promise.all([
+  const json = (u, what) => fetch(`${u}?v=${VERSION}`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`${what} ${r.status}`); return r.json(); });
+  const [specs, tuning, buildingData, roadside, weaponData, attachmentData, city, cityProps, zombieData] = await Promise.all([
     loadSpecs(`data/specs.json?v=${VERSION}`),
     fetch(`data/tuning.json?v=${VERSION}`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`tuning ${r.status}`); return r.json(); }),
     loadBuildings('data/maps/buildings.json', VERSION), // web-2.7: every building is data (range house, gas store)
     loadRoadside(VERSION), // web-2.6: road, gas station, pickup, zombie (static, merged)
+    json('data/weapons.json', 'weapons'), json('data/attachments.json', 'attachments'), // web-2.8: data-driven guns + attachments
+    json('data/maps/city.json', 'city'), json('data/props/city_props.json', 'city props'), json('data/zombies.json', 'zombies'), // web-2.8 city: spawn, crates, zombies
   ]);
   const settings = new Settings();
 
@@ -121,9 +126,16 @@ async function boot() {
   const player = new Player({ scene, specs, tuning, aspect: innerWidth / innerHeight, settings });
   player.ground = ground;
   player.world = world;
-  const weapon = new Weapon({ specs, tuning, camera: player.eye, scene, sfx, targets, hud, input, settings });
+  // web-2.8 city: spawn on the main street sidewalk, stay inside the city bounds
+  player.bounds = city.bounds;
+  const spawn = () => { const s = city.spawn; player.pos.set(...s.pos); player.yaw = s.yaw_deg * Math.PI / 180; player.pitch = 0; player.vel.set(0, 0, 0); };
+  spawn();
+  const crates = world.add(new Crates(scene, city, cityProps.props.ammo_crate));
+  crates.onLid = (c, open) => sfx.door(open);
+  const zombies = world.add(new Zombies(scene, city, roadside.props[zombieData.model], zombieData, { world, playerPos: player.pos }));
+  const weapon = new Weapon({ specs, tuning, camera: player.eye, scene, sfx, targets, hud, input, settings, weapons: weaponData, attachments: attachmentData });
   weapon.world = world;
-  hud.setAmmo(weapon.ammo, tuning.weapon.mag_size);
+  hud.setAmmo(weapon.ammo, weapon.magSize);
   const touch = setupTouch(input, $('ui'));
   input.onTouchSync = () => touch.sync();
   const coarse = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -139,6 +151,7 @@ async function boot() {
     else if (c === 'repairHouse') { destruction.repairWalls(); hud.toast('Walls rebuilt'); }
     else if (c === 'resetBuilding') { destruction.resetAll(); hud.toast(`Buildings reset (${buildings.length}): walls, glass, lights, doors closed`); }
     else if (c === 'resetTruck' && truck) { truck.reset(); hud.toast('Truck reset to its parking spot'); }
+    else if (c === 'respawn') { spawn(); hud.toast('Back at the spawn point'); }
   };
   for (const b of buildings) b.onDoor = (d, open) => sfx.door(open);
   for (const v of vehicles) v.onImpact = speed => { sfx.crash(Math.min(1, speed / 12)); if (v.driver) input.rumble(Math.min(0.6, speed / 15), 120); }; // thud (+ rumble if vibration is on)
@@ -157,6 +170,7 @@ async function boot() {
   const interactables = [
     (eye, fwd) => { for (const b of buildings) { const d = b.usableDoor(eye, fwd); if (d) { const open = b.isOpen(d);
       return { kind: 'door', door: d, building: b, label: open ? 'Close' : 'Open', touch: open ? 'CLOSE' : 'OPEN', use: () => b.toggleDoor(d) }; } } return null; },
+    (eye, fwd) => { const c = crates.usable(player.pos, fwd); return c && { kind: 'crate', crate: c, label: 'Open ammo crate', touch: 'CRATE', use: () => openCrate(c) }; }, // web-2.8
     (eye, fwd) => { for (const v of vehicles) if (v.canEnter(player.pos, fwd)) return { kind: 'vehicle', vehicle: v, truck: v, label: `Enter ${v.label}`, touch: 'ENTER', use: () => enterTruck(v) }; return null; },
   ];
   const updateUsable = () => {
@@ -169,6 +183,20 @@ async function boot() {
     touch.setLabel('reload', usable ? usable.touch : 'RELOAD');
   };
   const useThing = () => { if (!usable) return false; usable.use(); return true; };
+  // ---- ammo crate (web-2.8): the lid opens, the menu shows the picker; the slot rule is data (weapons.json slots.rule) ----
+  const WDEF = Object.fromEntries(weaponData.weapons.map(w => [w.id, w]));
+  const openCrate = c => {
+    crates.open(c);
+    const held = weapon.pending || weapon.active, other = weapon.slots[1 - weapon.slotIdx];
+    const items = c.offers.filter(id => WDEF[id]).map(id => ({ id, label: WDEF[id].label,
+      note: id === held ? 'in your hands: refill' : id === other ? 'other slot: switch + refill' : `replaces your ${WDEF[held].label}`, tag: `${weapon.magSizeOf(id)} rds` }));
+    menu.openPicker({
+      title: 'Ammo crate', items,
+      note: `Slots: <b>${WDEF[weapon.slots[0]].label}</b> · <b>${WDEF[weapon.slots[1]].label}</b> (${settings.label('switchWeapon')} switches). Pick a gun: it goes into your hands with a full magazine.`,
+      onPick: id => { const r = weapon.pick(id); hud.toast(r === 'refill' ? `${WDEF[id].label} refilled` : r === 'switch' ? `Switched to ${WDEF[id].label} (refilled)` : `${WDEF[id].label} picked up (replaces the gun in your hands)`); return r; },
+      onClose: () => crates.close(c),
+    }, input.prev.map(Boolean));
+  };
   // ---- truck (web-2.7): enter / exit / reset; weapons are put away while driving ----
   const drivingNow = () => !!(truck && truck.driver === player);
   const vLabel = id => input.lastSource === 'keyboard' ? ({ vExit: 'F', vReset: 'hold F', vCamera: 'V' }[id]) : input.lastSource === 'touch' ? 'EXIT btn' : settings.label(id);
@@ -231,7 +259,7 @@ async function boot() {
 
   // ---- menu ----
   const menu = new Menu({
-    root: $('menu'), settings, input, sfx, onCommand: c => command(c),
+    root: $('menu'), settings, input, sfx, weapon, onCommand: c => command(c),
     stats: () => { const d = destruction.stats(), L = buildings.reduce((a, b) => [a[0] + b.lightsOn, a[1] + b.lights.length], [0, 0]); return `Now: ${d.broken} / ${d.panels} wall + glass panels broken in ${d.buildings} buildings · lights on ${L[0]} / ${L[1]} · doors open ${buildings.reduce((n, b) => n + b.stats().doorsOpen, 0)}.`; },
     onToggle: open => {
       input.enabled = !open;
@@ -241,6 +269,15 @@ async function boot() {
     },
   });
   const openMenu = () => menu.open(input.prev.map(Boolean));
+  // web-2.8: the keyboard drives the menu like a controller: arrows / W S A D = D-pad, Enter / Space = A, Backspace = B,
+  // 1-9 pick a row in the crate picker (Esc / H close it, as before).
+  const KB_PAD = { 12: ['ArrowUp', 'KeyW'], 13: ['ArrowDown', 'KeyS'], 14: ['ArrowLeft', 'KeyA'], 15: ['ArrowRight', 'KeyD'], 0: ['Enter', 'NumpadEnter', 'Space'], 1: ['Backspace'] };
+  const menuPad = pad => {
+    const strong = pad ? [...pad.strong] : new Array(17).fill(false);
+    for (const [b, codes] of Object.entries(KB_PAD)) if (codes.some(c => input.keys.has(c))) strong[b] = true;
+    const num = Array.from({ length: 9 }, (_, i) => input.keys.has(`Digit${i + 1}`) || input.keys.has(`Numpad${i + 1}`));
+    return { ...(pad || { lx: 0, ly: 0 }), strong, num };
+  };
   document.addEventListener('pointerlockchange', () => {
     if (!document.pointerLockElement && started && !menu.isOpen && input.lastSource === 'keyboard') openMenu(); // Esc releases the mouse -> menu
   });
@@ -277,12 +314,27 @@ async function boot() {
   weapon.prewarm(renderer, player.eye);
   // ...and upload every geometry/texture now: one frame with frustum culling off, so turning toward something
   // (the house, a far paper target) never uploads buffers mid-play
+  // web-2.8: every LOD variant too (building wall shells, far crates, coarse zombies, interiors) so a LOD switch never uploads
+  for (const b of buildings) { b.dest.buildShell(); b.dest.shell.visible = true; if (b.interiorMesh) b.interiorMesh.visible = true; }
+  for (const c of crates.list) c.far.visible = true;
+  const lodTmp = [zombies.geosFar.body].map(g => { const m = new THREE.Mesh(g, zombies.zombies[0].body.material); m.position.copy(player.pos); scene.add(m); return m; });
   const culled = []; scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
   draw(); for (const o of culled) o.frustumCulled = true;
+  for (const m of lodTmp) scene.remove(m);
+  for (const b of buildings) b.dest.setFar(false);
+  for (const c of crates.list) c.far.visible = false;
   player.body.visible = false; targets.prewarm(false);
 
   onError((where, e, n) => { if (n === 1) hud.toast('Recovered from an error (see console)', 2); });
 
+  // web-2.8: crates (lids), zombies (state machines), interior LOD per building - also while the menu is open (the crate lid)
+  const _cam = new THREE.Vector3();
+  const cityUpdate = dt => {
+    player.camera.getWorldPosition(_cam);
+    crates.update(dt, _cam);
+    if (!menu.isOpen) zombies.update(dt, { camera: player.camera, playerPos: player.pos, camPos: _cam, vehicles });
+    for (const b of buildings) b.setDetail(_cam);
+  };
   // ---- loop ----
   const clock = new THREE.Clock();
   let slowT = 0, slowN = 0;
@@ -314,15 +366,16 @@ async function boot() {
       else if (a === 'reloadForce') weapon.startReload();
       else if (a === 'use') useThing();
       else if (a === 'clearHoles') command('clearHoles');
-      else if (a === 'switchWeapon') weapon.switchWeapon();             // web-2.6: Y / wheel / touch: rifle <-> pistol
-      else if (a === 'weaponRifle') weapon.switchWeapon('rifle');       // key 1
-      else if (a === 'weaponPistol') weapon.switchWeapon('pistol');     // key 2
+      else if (a === 'switchWeapon') weapon.switchWeapon();             // web-2.6: Y / wheel / touch: other weapon slot
+      else if (a === 'weaponRifle') weapon.selectSlot(0);               // key 1 = slot 1 (web-2.8)
+      else if (a === 'weaponPistol') weapon.selectSlot(1);              // key 2 = slot 2
+      else if (a === 'flashlight') weapon.toggleLight();                // web-2.8: D-pad up / L
       else if (a === 'view') { player.thirdPerson = !player.thirdPerson; touch.setActive('view', player.thirdPerson); hud.toast(player.thirdPerson ? 'Third-person inspect view' : 'First person'); }
     }
     if (menu.isOpen) {
       hud.setPrompt('');
-      menu.update(dt, st.pad);   // gameplay is paused: no player/weapon update, no firing, no movement
-      targets.update(dt); for (const b of buildings) b.update(dt); destruction.update(dt);
+      menu.update(dt, menuPad(st.pad));   // gameplay is paused: no player/weapon update, no firing, no movement
+      targets.update(dt); for (const b of buildings) b.update(dt); destruction.update(dt); cityUpdate(dt);
       sfx.engine(false); sfx.horn(false);
       hud.update(dt);
       draw();
@@ -336,7 +389,7 @@ async function boot() {
       const d = st.drive || {};
       sfx.engine(true, Math.min(1, Math.abs(truck.speed) / truck.T.max_speed), d.throttle || 0); sfx.horn(!!d.horn);
       hud.setPrompt(`${Math.round(truck.kmh)} km/h  ·  ${vLabel('vExit')}  Exit ${truck.label}  ·  ${vLabel('vReset')}  Reset  ·  ${vLabel('vCamera')}  Camera`);
-      targets.update(dt); for (const b of buildings) b.update(dt); destruction.update(dt);
+      targets.update(dt); for (const b of buildings) b.update(dt); destruction.update(dt); cityUpdate(dt);
       hud.setStance(false, 0, false);
       hud.update(dt);
       draw();
@@ -345,17 +398,17 @@ async function boot() {
     for (const v of vehicles) if (!v.driver && (v.speed !== 0 || v.vy !== 0)) v.update(dt, null, world); // coasting to a stop after you get out
     player.update(dt, st, weapon);
     weapon.update(dt, st, player);
-    touch.setLabel('weapon', (weapon.pending || weapon.active) === 'rifle' ? 'PISTOL' : 'RIFLE');
+    { const o = weapon.guns[weapon.slots[1 - weapon.slotIdx]]; touch.setLabel('weapon', (o.def.short || o.label).toUpperCase()); } // the other slot's gun
     updateUsable();
     if (player.thirdPerson) { weapon.view.visible = false; hud.setScoped(false); }
-    targets.update(dt); for (const b of buildings) b.update(dt); destruction.update(dt);
+    targets.update(dt); for (const b of buildings) b.update(dt); destruction.update(dt); cityUpdate(dt);
     hud.setStance(player.crouched, player.leanTarget, player.thirdPerson);
     hud.update(dt);
     draw();
   };
   renderer.setAnimationLoop(() => { try { frame(); } catch (e) { reportError('frame', e); } });
 
-  window.__game = { THREE, scene, renderer, player, weapon, targets, house, buildings, destruction, get truck() { return truck; }, vehicles, enterTruck: v => enterTruck(v), exitTruck: () => exitTruck(), roadside, world, command, draw, input, hud, specs, tuning, settings, menu, start, sfx, hemi, sun, applyWorld, get usable() { return usable; }, get started() { return started; } };
+  window.__game = { THREE, scene, renderer, player, weapon, targets, house, buildings, destruction, get truck() { return truck; }, vehicles, enterTruck: v => enterTruck(v), exitTruck: () => exitTruck(), roadside, world, crates, zombies, city, spawn, command, draw, input, hud, specs, tuning, settings, menu, start, sfx, hemi, sun, applyWorld, get usable() { return usable; }, get started() { return started; } };
 }
 
 boot().catch(err => {

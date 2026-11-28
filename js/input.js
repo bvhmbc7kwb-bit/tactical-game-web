@@ -7,7 +7,7 @@
 import { ACTIONS, BUTTON_COUNT, MENU_BUTTON, TRIGGERS, MODEABLE, CONTINUOUS, groupOf } from './bindings.js';
 const LEANS = ['leanL', 'leanR'];
 
-const KEY_ACTIONS = { KeyR: 'reloadForce', KeyF: 'use', KeyV: 'view', KeyK: 'clearHoles', KeyH: 'menu', Escape: 'menuEsc',
+const KEY_ACTIONS = { KeyR: 'reloadForce', KeyF: 'use', KeyV: 'view', KeyK: 'clearHoles', KeyL: 'flashlight', KeyH: 'menu', Escape: 'menuEsc',
   Digit1: 'weaponRifle', Digit2: 'weaponPistol', Numpad1: 'weaponRifle', Numpad2: 'weaponPistol' }; // web-2.6: 1 rifle, 2 pistol (wheel toggles)
 const MENU_ONLY = new Set(['menu', 'menuEsc']);
 

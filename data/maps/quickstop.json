@@ -1,0 +1,462 @@
+{
+ "format": "siege-map",
+ "version": "0.2",
+ "profile": "voxel-3d",
+ "id": "quickstop",
+ "name": "Quick Stop (enterable shop, 10 x 8 m)",
+ "destruction": {
+  "system": "shared",
+  "note": "walls/glass break through web-prototype/js/destruction.js; this map only declares materials, panel_grid and openings (docs/TECH_NOTES.md)."
+ },
+ "units": "m",
+ "up": "+y",
+ "color_space": "linear",
+ "placement": {
+  "pos": [
+   50.0,
+   0.05,
+   42.0
+  ],
+  "yaw_deg": 180,
+  "note": "local +z = front (main door)"
+ },
+ "props_file": [
+  "data/props/props.json",
+  "data/props/store_props.json",
+  "data/props/city_props.json"
+ ],
+ "materials": {
+  "glass": {
+   "color": [
+    0.5,
+    0.62,
+    0.7
+   ],
+   "opacity": 0.3,
+   "hp": 1,
+   "breakable": true,
+   "kind": "glass",
+   "debris": {
+    "break_count": 10,
+    "break_size": 0.035
+   }
+  },
+  "slab": {
+   "color": [
+    0.4,
+    0.4,
+    0.39
+   ],
+   "breakable": false
+  },
+  "ceiling": {
+   "color": [
+    0.86,
+    0.86,
+    0.84
+   ],
+   "breakable": false
+  },
+  "roof": {
+   "color": [
+    0.18,
+    0.18,
+    0.19
+   ],
+   "breakable": false
+  },
+  "stair": {
+   "color": [
+    0.52,
+    0.52,
+    0.5
+   ],
+   "breakable": false
+  },
+  "planks": {
+   "colors": [
+    [
+     0.36,
+     0.22,
+     0.1
+    ],
+    [
+     0.32,
+     0.19,
+     0.08
+    ],
+    [
+     0.4,
+     0.25,
+     0.12
+    ],
+    [
+     0.3,
+     0.18,
+     0.08
+    ]
+   ],
+   "plank": [
+    0.2,
+    1.2
+   ],
+   "breakable": false
+  },
+  "tile": {
+   "color": [
+    0.82,
+    0.83,
+    0.82
+   ],
+   "hp": 160,
+   "breakable": true,
+   "kind": "wall",
+   "debris": {
+    "break_size": 0.08,
+    "chip_size": 0.035
+   },
+   "note": "white tiled block"
+  },
+  "tile_base": {
+   "color": [
+    0.02,
+    0.18,
+    0.05
+   ],
+   "hp": 220,
+   "breakable": true,
+   "kind": "wall",
+   "debris": {
+    "break_size": 0.08,
+    "chip_size": 0.035
+   },
+   "note": "green plinth"
+  },
+  "tile_floor": {
+   "colors": [
+    [
+     0.7,
+     0.7,
+     0.68
+    ],
+    [
+     0.45,
+     0.5,
+     0.46
+    ]
+   ],
+   "tile": [
+    0.5,
+    0.5
+   ],
+   "breakable": false
+  }
+ },
+ "panel_grid": {
+  "max_w": 0.5,
+  "max_h": 0.5,
+  "overlap": 0.005
+ },
+ "floor_y": 0.15,
+ "walls": [
+  {
+   "id": "back",
+   "axis": "x",
+   "line": -4.0,
+   "outside": "-z",
+   "from": -5.1,
+   "to": 5.1,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 3.2,
+   "material": "tile",
+   "bands": [
+    {
+     "material": "tile_base",
+     "from": 0.0,
+     "to": 0.45
+    }
+   ],
+   "openings": []
+  },
+  {
+   "id": "front",
+   "axis": "x",
+   "line": 4.0,
+   "outside": "+z",
+   "from": -5.1,
+   "to": 5.1,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 3.2,
+   "material": "tile",
+   "bands": [
+    {
+     "material": "tile_base",
+     "from": 0.0,
+     "to": 0.45
+    }
+   ],
+   "openings": [
+    {
+     "id": "qs_door",
+     "type": "door",
+     "center": -3.4,
+     "sill": 0.0,
+     "width": 0.9,
+     "height": 2.1,
+     "frame": "door_frame_90x210",
+     "leaf": {
+      "prop": "door_leaf_90x210",
+      "hinge": "low",
+      "hinge_inset": 0.025,
+      "swing": "in",
+      "open_deg": 92,
+      "start": "closed",
+      "swing_s": 0.45,
+      "use_range_m": 1.9,
+      "use_facing_deg": 55,
+      "stops_bullets": true,
+      "breakable": false
+     },
+     "rough": {
+      "a0": -3.91,
+      "a1": -2.89,
+      "y0": 0.0,
+      "y1": 2.18
+     }
+    },
+    {
+     "id": "qs_shopwin",
+     "type": "window",
+     "center": 1.2,
+     "sill": 0.7,
+     "width": 3.0,
+     "height": 1.6,
+     "frame": "shopwin_300x160",
+     "glass": "glass",
+     "rough": {
+      "a0": -0.36,
+      "a1": 2.76,
+      "y0": 0.65,
+      "y1": 2.36
+     }
+    }
+   ]
+  },
+  {
+   "id": "left",
+   "axis": "z",
+   "line": -5.0,
+   "outside": "-x",
+   "from": -3.9,
+   "to": 3.9,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 3.2,
+   "material": "tile",
+   "bands": [
+    {
+     "material": "tile_base",
+     "from": 0.0,
+     "to": 0.45
+    }
+   ],
+   "openings": [
+    {
+     "id": "qs_win_L",
+     "type": "window",
+     "center": 0.0,
+     "sill": 1.1,
+     "width": 1.0,
+     "height": 1.0,
+     "frame": "win_100x100_grey",
+     "glass": "glass",
+     "rough": {
+      "a0": -0.56,
+      "a1": 0.56,
+      "y0": 1.05,
+      "y1": 2.16
+     }
+    }
+   ]
+  },
+  {
+   "id": "right",
+   "axis": "z",
+   "line": 5.0,
+   "outside": "+x",
+   "from": -3.9,
+   "to": 3.9,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 3.2,
+   "material": "tile",
+   "bands": [
+    {
+     "material": "tile_base",
+     "from": 0.0,
+     "to": 0.45
+    }
+   ],
+   "openings": [
+    {
+     "id": "qs_win_R",
+     "type": "window",
+     "center": 1.0,
+     "sill": 1.1,
+     "width": 1.0,
+     "height": 1.0,
+     "frame": "win_100x100_grey",
+     "glass": "glass",
+     "rough": {
+      "a0": 0.44,
+      "a1": 1.56,
+      "y0": 1.05,
+      "y1": 2.16
+     }
+    }
+   ]
+  }
+ ],
+ "floors": [
+  {
+   "id": "floor_0",
+   "rect": [
+    -5.1,
+    -4.1,
+    5.1,
+    4.1
+   ],
+   "y0": 0.0,
+   "y1": 0.15,
+   "material": "tile_floor",
+   "sides": "slab"
+  }
+ ],
+ "ceiling": {
+  "rects": [
+   [
+    -4.9,
+    -3.9,
+    4.9,
+    3.9
+   ]
+  ],
+  "y": 3.35,
+  "thickness": 0.05,
+  "material": "ceiling",
+  "emissive": [
+   0.3,
+   0.3,
+   0.29
+  ],
+  "tile_m": 1.0
+ },
+ "roof": {
+  "rects": [
+   [
+    -5.1,
+    -4.1,
+    5.1,
+    4.1
+   ]
+  ],
+  "thickness": 0.15,
+  "overhang": 0.0,
+  "material": "roof"
+ },
+ "steps": [],
+ "props": [
+  {
+   "id": "sign",
+   "prop": "sign_quickstop",
+   "pos": [
+    0,
+    2.88,
+    4.101
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "awning",
+   "prop": "awning_striped",
+   "pos": [
+    0,
+    2.57,
+    4.101
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "open_sign",
+   "prop": "sign_open",
+   "pos": [
+    0.2,
+    1.45,
+    3.7
+   ],
+   "yaw_deg": 180
+  },
+  {
+   "id": "counter",
+   "prop": "store_counter",
+   "pos": [
+    -2.8,
+    0.15,
+    0.4
+   ],
+   "yaw_deg": 180
+  },
+  {
+   "id": "shelf_1",
+   "prop": "store_shelf",
+   "pos": [
+    1.2,
+    0.15,
+    -0.3
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "shelf_2",
+   "prop": "store_shelf",
+   "pos": [
+    3.2,
+    0.15,
+    -0.3
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "cooler",
+   "prop": "store_cooler",
+   "pos": [
+    0.6,
+    0.15,
+    -3.35
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "mag_rack",
+   "prop": "mag_rack",
+   "pos": [
+    -4.4,
+    0.15,
+    2.6
+   ],
+   "yaw_deg": 90
+  }
+ ],
+ "lights": [],
+ "animators": [],
+ "lod": {
+  "interior_m": 40.0,
+  "note": "interior props (furniture, stairs) are hidden while the camera is farther than this from the building (js/building.js)"
+ },
+ "meta": {
+  "theme": "Quick Stop convenience shop",
+  "generator": "tools/gen_city.py"
+ }
+}

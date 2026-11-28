@@ -1,0 +1,515 @@
+{
+ "format": "siege-map",
+ "version": "0.2",
+ "profile": "voxel-3d",
+ "id": "warehouse",
+ "name": "Warehouse (enterable, 20 x 14 m)",
+ "destruction": {
+  "system": "shared",
+  "note": "walls/glass break through web-prototype/js/destruction.js; this map only declares materials, panel_grid and openings (docs/TECH_NOTES.md)."
+ },
+ "units": "m",
+ "up": "+y",
+ "color_space": "linear",
+ "placement": {
+  "pos": [
+   62.0,
+   0.0,
+   82.0
+  ],
+  "yaw_deg": 0,
+  "note": "local +z = front (main door)"
+ },
+ "props_file": [
+  "data/props/props.json",
+  "data/props/city_props.json"
+ ],
+ "materials": {
+  "glass": {
+   "color": [
+    0.5,
+    0.62,
+    0.7
+   ],
+   "opacity": 0.3,
+   "hp": 1,
+   "breakable": true,
+   "kind": "glass",
+   "debris": {
+    "break_count": 10,
+    "break_size": 0.035
+   }
+  },
+  "slab": {
+   "color": [
+    0.4,
+    0.4,
+    0.39
+   ],
+   "breakable": false
+  },
+  "ceiling": {
+   "color": [
+    0.86,
+    0.86,
+    0.84
+   ],
+   "breakable": false
+  },
+  "roof": {
+   "color": [
+    0.18,
+    0.18,
+    0.19
+   ],
+   "breakable": false
+  },
+  "stair": {
+   "color": [
+    0.52,
+    0.52,
+    0.5
+   ],
+   "breakable": false
+  },
+  "planks": {
+   "colors": [
+    [
+     0.36,
+     0.22,
+     0.1
+    ],
+    [
+     0.32,
+     0.19,
+     0.08
+    ],
+    [
+     0.4,
+     0.25,
+     0.12
+    ],
+    [
+     0.3,
+     0.18,
+     0.08
+    ]
+   ],
+   "plank": [
+    0.2,
+    1.2
+   ],
+   "breakable": false
+  },
+  "wh_block": {
+   "color": [
+    0.5,
+    0.5,
+    0.49
+   ],
+   "hp": 200,
+   "breakable": true,
+   "kind": "wall",
+   "debris": {
+    "break_size": 0.08,
+    "chip_size": 0.035
+   },
+   "note": "grey concrete block"
+  },
+  "wh_band": {
+   "color": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "hp": 220,
+   "breakable": true,
+   "kind": "wall",
+   "debris": {
+    "break_size": 0.08,
+    "chip_size": 0.035
+   },
+   "note": "dark base band"
+  },
+  "concrete": {
+   "colors": [
+    [
+     0.42,
+     0.42,
+     0.41
+    ],
+    [
+     0.39,
+     0.39,
+     0.38
+    ]
+   ],
+   "tile": [
+    2.0,
+    2.0
+   ],
+   "breakable": false
+  }
+ },
+ "panel_grid": {
+  "max_w": 1.0,
+  "max_h": 1.0,
+  "overlap": 0.005
+ },
+ "floor_y": 0.15,
+ "walls": [
+  {
+   "id": "back",
+   "axis": "x",
+   "line": -7.0,
+   "outside": "-z",
+   "from": -10.1,
+   "to": 10.1,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 6.0,
+   "material": "wh_block",
+   "bands": [
+    {
+     "material": "wh_band",
+     "from": 0.0,
+     "to": 0.8
+    }
+   ],
+   "openings": [
+    {
+     "id": "wh_win_B1",
+     "type": "window",
+     "center": -5.0,
+     "sill": 3.2,
+     "width": 1.0,
+     "height": 1.0,
+     "frame": "win_100x100_grey",
+     "glass": "glass",
+     "rough": {
+      "a0": -5.56,
+      "a1": -4.44,
+      "y0": 3.15,
+      "y1": 4.26
+     }
+    },
+    {
+     "id": "wh_win_B2",
+     "type": "window",
+     "center": 5.0,
+     "sill": 3.2,
+     "width": 1.0,
+     "height": 1.0,
+     "frame": "win_100x100_grey",
+     "glass": "glass",
+     "rough": {
+      "a0": 4.44,
+      "a1": 5.56,
+      "y0": 3.15,
+      "y1": 4.26
+     }
+    }
+   ]
+  },
+  {
+   "id": "front",
+   "axis": "x",
+   "line": 7.0,
+   "outside": "+z",
+   "from": -10.1,
+   "to": 10.1,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 6.0,
+   "material": "wh_block",
+   "bands": [
+    {
+     "material": "wh_band",
+     "from": 0.0,
+     "to": 0.8
+    }
+   ],
+   "openings": [
+    {
+     "id": "roll_1",
+     "type": "opening",
+     "center": -4.5,
+     "sill": 0.0,
+     "width": 4.0,
+     "height": 4.2,
+     "frame": "rollup_400x420_open",
+     "rough": {
+      "a0": -6.65,
+      "a1": -2.35,
+      "y0": 0.0,
+      "y1": 4.35
+     }
+    },
+    {
+     "id": "roll_2",
+     "type": "opening",
+     "center": 4.5,
+     "sill": 0.0,
+     "width": 4.0,
+     "height": 4.2,
+     "frame": "rollup_400x420_closed",
+     "rough": {
+      "a0": 2.35,
+      "a1": 6.65,
+      "y0": 0.0,
+      "y1": 4.35
+     }
+    }
+   ]
+  },
+  {
+   "id": "left",
+   "axis": "z",
+   "line": -10.0,
+   "outside": "-x",
+   "from": -6.9,
+   "to": 6.9,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 6.0,
+   "material": "wh_block",
+   "bands": [
+    {
+     "material": "wh_band",
+     "from": 0.0,
+     "to": 0.8
+    }
+   ],
+   "openings": []
+  },
+  {
+   "id": "right",
+   "axis": "z",
+   "line": 10.0,
+   "outside": "+x",
+   "from": -6.9,
+   "to": 6.9,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 6.0,
+   "material": "wh_block",
+   "bands": [
+    {
+     "material": "wh_band",
+     "from": 0.0,
+     "to": 0.8
+    }
+   ],
+   "openings": [
+    {
+     "id": "wh_side_door",
+     "type": "door",
+     "center": -3.0,
+     "sill": 0.0,
+     "width": 0.9,
+     "height": 2.1,
+     "frame": "door_frame_90x210",
+     "leaf": {
+      "prop": "door_leaf_90x210",
+      "hinge": "low",
+      "hinge_inset": 0.025,
+      "swing": "in",
+      "open_deg": 92,
+      "start": "closed",
+      "swing_s": 0.45,
+      "use_range_m": 1.9,
+      "use_facing_deg": 55,
+      "stops_bullets": true,
+      "breakable": false
+     },
+     "rough": {
+      "a0": -3.51,
+      "a1": -2.49,
+      "y0": 0.0,
+      "y1": 2.18
+     }
+    }
+   ]
+  }
+ ],
+ "floors": [
+  {
+   "id": "floor_0",
+   "rect": [
+    -10.1,
+    -7.1,
+    10.1,
+    7.1
+   ],
+   "y0": 0.0,
+   "y1": 0.15,
+   "material": "concrete",
+   "sides": "slab"
+  }
+ ],
+ "ceiling": {
+  "rects": [
+   [
+    -9.9,
+    -6.9,
+    9.9,
+    6.9
+   ]
+  ],
+  "y": 6.15,
+  "thickness": 0.05,
+  "material": "ceiling",
+  "emissive": [
+   0.3,
+   0.3,
+   0.29
+  ],
+  "tile_m": 1.0
+ },
+ "roof": {
+  "rects": [
+   [
+    -10.1,
+    -7.1,
+    10.1,
+    7.1
+   ]
+  ],
+  "thickness": 0.15,
+  "overhang": 0.15,
+  "material": "roof"
+ },
+ "steps": [],
+ "props": [
+  {
+   "id": "vent_1",
+   "prop": "roof_vent",
+   "pos": [
+    -4.0,
+    6.35,
+    0.0
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "vent_2",
+   "prop": "roof_vent",
+   "pos": [
+    4.0,
+    6.35,
+    0.0
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "bollard_0",
+   "prop": "bollard",
+   "pos": [
+    -6.9,
+    0.0,
+    7.6
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "bollard_1",
+   "prop": "bollard",
+   "pos": [
+    -2.1,
+    0.0,
+    7.6
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "bollard_2",
+   "prop": "bollard",
+   "pos": [
+    2.1,
+    0.0,
+    7.6
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "bollard_3",
+   "prop": "bollard",
+   "pos": [
+    6.9,
+    0.0,
+    7.6
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "rack_1",
+   "prop": "pallet_rack",
+   "pos": [
+    -6.0,
+    0.15,
+    -5.8
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "rack_2",
+   "prop": "pallet_rack",
+   "pos": [
+    -1.5,
+    0.15,
+    -5.8
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "rack_3",
+   "prop": "pallet_rack",
+   "pos": [
+    3.0,
+    0.15,
+    -5.8
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "pallet_1",
+   "prop": "pallet_boxes",
+   "pos": [
+    6.5,
+    0.15,
+    -2.0
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "pallet_2",
+   "prop": "pallet_boxes",
+   "pos": [
+    7.8,
+    0.15,
+    0.5
+   ],
+   "yaw_deg": 90
+  },
+  {
+   "id": "pallet_3",
+   "prop": "pallet_boxes",
+   "pos": [
+    -8.4,
+    0.15,
+    1.5
+   ],
+   "yaw_deg": 0
+  }
+ ],
+ "lights": [],
+ "animators": [],
+ "lod": {
+  "interior_m": 50.0,
+  "note": "interior props (furniture, stairs) are hidden while the camera is farther than this from the building (js/building.js)"
+ },
+ "meta": {
+  "theme": "warehouse: roll-up doors, racks",
+  "generator": "tools/gen_city.py"
+ }
+}

@@ -151,3 +151,11 @@ input[type=range] { touch-action: none; }
 
 /* web-2.7: weapons are put away while driving - no crosshair / ammo / attachment chips / stance */
 #hud.driving #crosshair, #hud.driving #hitmarker, #hud.driving #scopeOverlay, #hud.driving #bottomRight, #hud.driving #bottomLeft { display: none; }
+/* web-2.8: attachment rows (cycle like the context rows), crate picker mode, loadout chips */
+.row.attrow .cyc { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); cursor: pointer; user-select: none; }
+.row.note { opacity: .8; }
+#menu.picker .tabs, #menu.picker #mReset, #menu.picker .navhint:not(.pickhint) { display: none; }
+#menu .pickhint { display: none; }
+#menu.picker .pickhint { display: block; }
+.row.pick { min-height: 56px; font-size: 1.08em; }
+.row.pick .num { display: inline-block; min-width: 1.6em; padding: .1em .3em; margin-right: .4em; text-align: center; border: 1px solid rgba(255,255,255,.35); border-radius: 6px; font-size: .8em; opacity: .8; }

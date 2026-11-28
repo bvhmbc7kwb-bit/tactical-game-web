@@ -1,0 +1,505 @@
+{
+ "format": "siege-map",
+ "version": "0.2",
+ "profile": "voxel-3d",
+ "id": "cottage",
+ "name": "Cottage (enterable, 9 x 7 m)",
+ "destruction": {
+  "system": "shared",
+  "note": "walls/glass break through web-prototype/js/destruction.js; this map only declares materials, panel_grid and openings (docs/TECH_NOTES.md)."
+ },
+ "units": "m",
+ "up": "+y",
+ "color_space": "linear",
+ "placement": {
+  "pos": [
+   -38.0,
+   0.0,
+   42.0
+  ],
+  "yaw_deg": 180,
+  "note": "local +z = front (main door)"
+ },
+ "props_file": [
+  "data/props/props.json",
+  "data/props/city_props.json"
+ ],
+ "materials": {
+  "glass": {
+   "color": [
+    0.5,
+    0.62,
+    0.7
+   ],
+   "opacity": 0.3,
+   "hp": 1,
+   "breakable": true,
+   "kind": "glass",
+   "debris": {
+    "break_count": 10,
+    "break_size": 0.035
+   }
+  },
+  "slab": {
+   "color": [
+    0.4,
+    0.4,
+    0.39
+   ],
+   "breakable": false
+  },
+  "ceiling": {
+   "color": [
+    0.86,
+    0.86,
+    0.84
+   ],
+   "breakable": false
+  },
+  "roof": {
+   "color": [
+    0.18,
+    0.18,
+    0.19
+   ],
+   "breakable": false
+  },
+  "stair": {
+   "color": [
+    0.52,
+    0.52,
+    0.5
+   ],
+   "breakable": false
+  },
+  "planks": {
+   "colors": [
+    [
+     0.36,
+     0.22,
+     0.1
+    ],
+    [
+     0.32,
+     0.19,
+     0.08
+    ],
+    [
+     0.4,
+     0.25,
+     0.12
+    ],
+    [
+     0.3,
+     0.18,
+     0.08
+    ]
+   ],
+   "plank": [
+    0.2,
+    1.2
+   ],
+   "breakable": false
+  },
+  "cream": {
+   "color": [
+    0.78,
+    0.68,
+    0.48
+   ],
+   "hp": 120,
+   "breakable": true,
+   "kind": "wall",
+   "debris": {
+    "break_size": 0.08,
+    "chip_size": 0.035
+   },
+   "note": "painted plaster"
+  },
+  "stone": {
+   "color": [
+    0.36,
+    0.36,
+    0.35
+   ],
+   "hp": 260,
+   "breakable": true,
+   "kind": "wall",
+   "debris": {
+    "break_size": 0.08,
+    "chip_size": 0.035
+   },
+   "note": "stone base"
+  }
+ },
+ "panel_grid": {
+  "max_w": 0.5,
+  "max_h": 0.5,
+  "overlap": 0.005
+ },
+ "floor_y": 0.15,
+ "walls": [
+  {
+   "id": "back",
+   "axis": "x",
+   "line": -3.5,
+   "outside": "-z",
+   "from": -4.6,
+   "to": 4.6,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 2.8,
+   "material": "cream",
+   "bands": [
+    {
+     "material": "stone",
+     "from": 0.0,
+     "to": 0.6
+    }
+   ],
+   "openings": [
+    {
+     "id": "cot_win_B1",
+     "type": "window",
+     "center": -2.0,
+     "sill": 0.9,
+     "width": 1.0,
+     "height": 1.2,
+     "frame": "win_100x120_wood",
+     "glass": "glass",
+     "rough": {
+      "a0": -2.56,
+      "a1": -1.44,
+      "y0": 0.85,
+      "y1": 2.16
+     }
+    },
+    {
+     "id": "cot_win_B2",
+     "type": "window",
+     "center": 2.0,
+     "sill": 0.9,
+     "width": 1.0,
+     "height": 1.2,
+     "frame": "win_100x120_wood",
+     "glass": "glass",
+     "rough": {
+      "a0": 1.44,
+      "a1": 2.56,
+      "y0": 0.85,
+      "y1": 2.16
+     }
+    }
+   ]
+  },
+  {
+   "id": "front",
+   "axis": "x",
+   "line": 3.5,
+   "outside": "+z",
+   "from": -4.6,
+   "to": 4.6,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 2.8,
+   "material": "cream",
+   "bands": [
+    {
+     "material": "stone",
+     "from": 0.0,
+     "to": 0.6
+    }
+   ],
+   "openings": [
+    {
+     "id": "cot_door",
+     "type": "door",
+     "center": -1.6,
+     "sill": 0.0,
+     "width": 0.9,
+     "height": 2.1,
+     "frame": "door_frame_90x210",
+     "leaf": {
+      "prop": "door_leaf_90x210",
+      "hinge": "low",
+      "hinge_inset": 0.025,
+      "swing": "in",
+      "open_deg": 92,
+      "start": "closed",
+      "swing_s": 0.45,
+      "use_range_m": 1.9,
+      "use_facing_deg": 55,
+      "stops_bullets": true,
+      "breakable": false
+     },
+     "rough": {
+      "a0": -2.11,
+      "a1": -1.09,
+      "y0": 0.0,
+      "y1": 2.18
+     }
+    },
+    {
+     "id": "cot_win_F1",
+     "type": "window",
+     "center": 1.6,
+     "sill": 0.9,
+     "width": 1.0,
+     "height": 1.2,
+     "frame": "win_100x120_wood",
+     "glass": "glass",
+     "rough": {
+      "a0": 1.04,
+      "a1": 2.16,
+      "y0": 0.85,
+      "y1": 2.16
+     }
+    }
+   ]
+  },
+  {
+   "id": "left",
+   "axis": "z",
+   "line": -4.5,
+   "outside": "-x",
+   "from": -3.4,
+   "to": 3.4,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 2.8,
+   "material": "cream",
+   "bands": [
+    {
+     "material": "stone",
+     "from": 0.0,
+     "to": 0.6
+    }
+   ],
+   "openings": [
+    {
+     "id": "cot_win_L",
+     "type": "window",
+     "center": 0.0,
+     "sill": 0.9,
+     "width": 1.0,
+     "height": 1.2,
+     "frame": "win_100x120_wood",
+     "glass": "glass",
+     "rough": {
+      "a0": -0.56,
+      "a1": 0.56,
+      "y0": 0.85,
+      "y1": 2.16
+     }
+    }
+   ]
+  },
+  {
+   "id": "right",
+   "axis": "z",
+   "line": 4.5,
+   "outside": "+x",
+   "from": -3.4,
+   "to": 3.4,
+   "thickness": 0.2,
+   "base_y": 0.15,
+   "height": 2.8,
+   "material": "cream",
+   "bands": [
+    {
+     "material": "stone",
+     "from": 0.0,
+     "to": 0.6
+    }
+   ],
+   "openings": [
+    {
+     "id": "cot_win_R",
+     "type": "window",
+     "center": 0.5,
+     "sill": 0.9,
+     "width": 1.0,
+     "height": 1.2,
+     "frame": "win_100x120_wood",
+     "glass": "glass",
+     "rough": {
+      "a0": -0.06,
+      "a1": 1.06,
+      "y0": 0.85,
+      "y1": 2.16
+     }
+    }
+   ]
+  }
+ ],
+ "floors": [
+  {
+   "id": "floor_0",
+   "rect": [
+    -4.6,
+    -3.6,
+    4.6,
+    3.6
+   ],
+   "y0": 0.0,
+   "y1": 0.15,
+   "material": "planks",
+   "sides": "slab"
+  }
+ ],
+ "ceiling": {
+  "rects": [
+   [
+    -4.4,
+    -3.4,
+    4.4,
+    3.4
+   ]
+  ],
+  "y": 2.95,
+  "thickness": 0.05,
+  "material": "ceiling",
+  "emissive": [
+   0.3,
+   0.3,
+   0.29
+  ],
+  "tile_m": 1.0
+ },
+ "roof": {
+  "rects": [
+   [
+    -4.6,
+    -3.6,
+    4.6,
+    3.6
+   ]
+  ],
+  "thickness": 0.15,
+  "overhang": 0.2,
+  "material": "roof"
+ },
+ "steps": [],
+ "props": [
+  {
+   "id": "roof",
+   "prop": "roof_cottage",
+   "pos": [
+    0,
+    3.15,
+    0
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "chimney",
+   "prop": "chimney",
+   "pos": [
+    -3.0,
+    3.15,
+    -1.2
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "flower_box",
+   "prop": "flower_box",
+   "pos": [
+    1.6,
+    0.97,
+    3.601
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "couch",
+   "prop": "couch",
+   "pos": [
+    1.8,
+    0.15,
+    1.9
+   ],
+   "yaw_deg": 180
+  },
+  {
+   "id": "coffee_table",
+   "prop": "coffee_table",
+   "pos": [
+    1.8,
+    0.15,
+    0.6
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "rug",
+   "prop": "rug_living",
+   "pos": [
+    1.8,
+    0.15,
+    0.8
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "bed",
+   "prop": "bed",
+   "pos": [
+    -2.6,
+    0.15,
+    -2.0
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "table",
+   "prop": "dining_table",
+   "pos": [
+    1.6,
+    0.15,
+    -1.8
+   ],
+   "yaw_deg": 0
+  },
+  {
+   "id": "chair_1",
+   "prop": "chair",
+   "pos": [
+    1.2,
+    0.15,
+    -1.1
+   ],
+   "yaw_deg": 180
+  },
+  {
+   "id": "chair_2",
+   "prop": "chair",
+   "pos": [
+    2.0,
+    0.15,
+    -1.1
+   ],
+   "yaw_deg": 180
+  },
+  {
+   "id": "plant",
+   "prop": "plant",
+   "pos": [
+    3.8,
+    0.15,
+    2.8
+   ],
+   "yaw_deg": 0
+  }
+ ],
+ "lights": [],
+ "animators": [],
+ "lod": {
+  "interior_m": 40.0,
+  "note": "interior props (furniture, stairs) are hidden while the camera is farther than this from the building (js/building.js)"
+ },
+ "meta": {
+  "theme": "cottage: cream walls, stone base, stepped gable roof",
+  "generator": "tools/gen_city.py"
+ }
+}

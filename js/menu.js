@@ -5,6 +5,7 @@
 // While open, gameplay input is paused (see main.js).
 import { ACTIONS, BUTTON_NAMES, BUTTON_COUNT, MENU_BUTTON, SLIDERS, TOGGLES, MODEABLE, CONTEXT_ACTIONS, GESTURES, GESTURE_LABEL } from './bindings.js';
 import { BUILD } from './version.js';
+import { SLOT_LABEL } from './weapon.js';
 
 const LISTEN_SECONDS = 8;
 export const TABS = [
@@ -19,8 +20,9 @@ export const TABS = [
 const UNIT = { '%': v => `${Math.round(v)}%`, ms: v => `${Math.round(v)} ms`, m: v => `${Math.round(v)} m` };
 
 export class Menu {
-  constructor({ root, settings, input, sfx, onToggle, onCommand, stats }) {
-    Object.assign(this, { root, settings, input, sfx, onToggle, onCommand, stats });
+  constructor({ root, settings, input, sfx, onToggle, onCommand, stats, weapon }) {
+    Object.assign(this, { root, settings, input, sfx, onToggle, onCommand, stats, weapon });
+    this.picker = null; // web-2.8: ammo-crate picker mode (openPicker)
     this.isOpen = false; this.listen = null; this.fi = 0; this.resetArmed = 0; this.tab = 'controls';
     this.prev = new Array(BUTTON_COUNT).fill(false);
     this.rep = {}; // direction repeat timers
@@ -60,6 +62,7 @@ export class Menu {
           <span class="tabkey">RB</span>
         </div>
         <p class="navhint">🎮 <b>LB / RB</b> tabs · D-pad / left stick: move · <b>A</b> select · <b>X</b> clear binding · <b>Y</b> press/tap/hold · <b>B</b> or <b>Menu</b>: back · ◀ ▶ adjust &nbsp;|&nbsp; touch: tap a tab, a row, or a chip</p>
+        <p class="navhint pickhint">🎮 D-pad / left stick: move · <b>A</b> pick · <b>B</b> cancel &nbsp;|&nbsp; ⌨ arrows or W/S, <b>Enter</b>, number keys, <b>Esc</b> &nbsp;|&nbsp; touch: tap a row</p>
         ${page('controls', `
           <div class="mcols"><section>
             <h3>Controller bindings <small>(A / tap row = rebind · Y / tap gesture chip = press → tap → hold · ◀ ▶ = hold vs toggle)</small></h3>
@@ -86,10 +89,13 @@ export class Menu {
           ${TOGGLES.filter(t => t.section === 'opt').map(toggleRow).join('')}
           <p class="small">ADS speed = ADS multiplier ÷ zoom, so the 2x scope automatically turns slower than the iron sights. Saved on this device.</p>`)}
         ${page('att', `
-          <h3>Attachments <small>(only switched here)</small></h3>
-          ${TOGGLES.filter(t => t.section === 'att').map(toggleRow).join('')}
-          <p class="small">2x scope = 2x zoom with a scope overlay (irons are 1.25x). Suppressor = quieter shot, no muzzle flash. Both zeroed at 50 m.</p>
-          <p class="small"><b>Rifle only.</b> The pistol (Switch weapon) has fixed iron sights and no suppressor: these switches keep their setting and simply do nothing while the pistol is out (the HUD chips hide).</p>`)}
+          <h3>Attachments <small data-attgun></small></h3>
+          <div data-attrows></div>
+          <p class="small">Only what fits the gun in your hands is listed (◀ ▶ or A / tap cycles; each gun keeps its own set). <b>2x scope</b> = 2x zoom + scope overlay · <b>Red dot</b> = 1.35x, its own dot in the window · <b>Suppressor</b> = quiet, no flash · <b>Compensator</b> = 40% less recoil and bloom · <b>Drum</b> = bigger magazine (50 rifle / 33 pistol), slower reload · <b>Flashlight</b> = a beam where you look (<span data-lightkey></span> or the switch here). The sniper's 4x scope is built in.</p>`)}
+        ${page('pick', `
+          <h3 data-picktitle>Ammo crate</h3>
+          <div data-pickrows></div>
+          <p class="small" data-picknote></p>`)}
         ${page('range', `
           <h3>Paper targets <small>(◀ ▶ = 1 m · saved on this device)</small></h3>
           ${sl('paper')}
@@ -140,6 +146,7 @@ export class Menu {
       if (!row) return;
       this.focus(this.navs.indexOf(row), false);
       if (row.dataset.ctx && e.target.closest('.cyc')) { e.stopPropagation(); this.cycleCtx(row.dataset.ctx, e.target.textContent === '◀' ? -1 : 1); return; }
+      if (row.dataset.att && e.target.closest('.cyc')) { e.stopPropagation(); this.cycleAtt(row.dataset.att, e.target.textContent === '◀' ? -1 : 1); return; }
       if (e.target.closest('[data-mode]')) { e.stopPropagation(); this.flipMode(row.dataset.action); return; }
       if (e.target.closest('[data-gest]')) { e.stopPropagation(); this.cycleGesture(row.dataset.action); return; }
       if (e.target.closest('[data-clear]')) { e.stopPropagation(); this.clearAction(row.dataset.action); return; }
@@ -161,14 +168,16 @@ export class Menu {
 
   /** Show one tab; the controller focus list becomes: tab bar, that page's rows, Reset, Resume. */
   setTab(id, focusFirstRow = true) {
+    if (this.picker && id !== 'pick') return;
     this.tab = id;
     for (const p of this.root.querySelectorAll('.page')) p.classList.toggle('show', p.dataset.page === id);
     for (const t of this.root.querySelectorAll('.tab')) t.classList.toggle('on', t.dataset.tab === id);
-    this.navs = this.allNavs.filter(n => !n.closest('.page') || n.closest('.page').dataset.page === id);
+    this.navs = this.allNavs.filter(n => (!n.closest('.page') || n.closest('.page').dataset.page === id) && !(this.picker && (n.dataset.tabs !== undefined || n.id === 'mReset')));
     this.focus(focusFirstRow && this.navs.length > 3 ? 1 : 0, true);
     this.refresh();
   }
   stepTab(dir) {
+    if (this.picker) return;
     const i = TABS.findIndex(t => t.id === this.tab);
     const onBar = this.navs[this.fi]?.dataset.tabs !== undefined;
     this.setTab(TABS[(i + dir + TABS.length) % TABS.length].id, !onBar);
@@ -212,6 +221,64 @@ export class Menu {
     }
     const ws = this.root.querySelector('[data-wstats]');
     if (ws && this.stats) ws.textContent = this.stats();
+    const W = this.weapon, gun = W && (W.pending || W.active);
+    for (const row of this.root.querySelectorAll('.row.attrow')) {
+      const id = S.getAtt(gun, row.dataset.att), el = row.querySelector('[data-aval]');
+      el.textContent = id && W.attDefs[id] ? W.attDefs[id].label : 'None'; el.classList.toggle('unbound', !id);
+    }
+    for (const el of this.root.querySelectorAll('[data-lightkey]')) el.textContent = `${S.label('flashlight')} / L`;
+  }
+
+  /** web-2.8: Attachments page = one row per slot of the gun in your hands with what fits it (+ the flashlight switch). */
+  buildAtt() {
+    const W = this.weapon, box = this.root.querySelector('[data-attrows]');
+    if (!W || !box) return;
+    const gun = W.pending || W.active, g = W.guns[gun];
+    this.root.querySelector('[data-attgun]').textContent = `(${g.label} · ${gun === W.slots[0] ? 'slot 1' : 'slot 2'})`;
+    const rows = [];
+    if (g.def.sight?.type === 'scope') rows.push(`<div class="row note"><span class="lbl">Optic</span><b class="btn">4x scope (built in)</b></div>`);
+    for (const slot of ['optic', 'muzzle', 'mag', 'light']) {
+      if (!W.options(gun, slot).length) continue;
+      rows.push(`<div class="row attrow" data-nav data-att="${slot}" tabindex="-1"><span class="lbl">${SLOT_LABEL[slot]} <small>(${W.options(gun, slot).map(a => W.attDefs[a].label).join(' / ')})</small></span><span class="cyc">◀</span><b class="btn" data-aval></b><span class="cyc">▶</span></div>`);
+    }
+    if (W.options(gun, 'light').length) rows.push(`<div class="row toggle" data-nav data-key="lightOn" tabindex="-1"><span class="lbl">Flashlight on</span><b class="btn" data-tval></b></div>`);
+    if (!rows.length) rows.push('<p class="small">Nothing fits this gun.</p>');
+    box.innerHTML = rows.join('');
+    this.allNavs = [...this.root.querySelectorAll('[data-nav]')];
+  }
+  cycleAtt(slot, dir) {
+    const W = this.weapon, gun = W.pending || W.active;
+    const opts = [null, ...W.options(gun, slot)];
+    const i = Math.max(0, opts.indexOf(this.settings.getAtt(gun, slot)));
+    const next = opts[(i + dir + opts.length) % opts.length];
+    this.settings.setAtt(gun, slot, next);
+    this.say(`${W.guns[gun].label}: ${SLOT_LABEL[slot]} = ${next ? W.attDefs[next].label : 'none'}.`);
+    this.sfx.ui();
+  }
+
+  /**
+   * web-2.8: picker mode (ammo crate): the menu shows one list of choices instead of the tabs; controller (D-pad /
+   * stick + A, B = cancel), touch (tap a row) and keyboard (arrows / W S + Enter, Esc = cancel, number keys) all work.
+   * opts: { title, note, items: [{ id, label, note }], onPick(id), onClose() }
+   */
+  openPicker(opts, padDown) {
+    this.picker = opts;
+    this.root.querySelector('[data-picktitle]').textContent = opts.title;
+    this.root.querySelector('[data-picknote]').innerHTML = opts.note || '';
+    this.root.querySelector('[data-pickrows]').innerHTML = opts.items.map((it, i) => `<div class="row pick" data-nav data-pick="${it.id}" tabindex="-1"><span class="lbl"><b class="num">${i + 1}</b> ${it.label}${it.note ? ` <small>${it.note}</small>` : ''}</span><b class="btn">${it.tag || 'A / tap'}</b></div>`).join('');
+    this.root.querySelector('#mResume').textContent = 'Cancel';
+    this.root.classList.add('picker');
+    this.allNavs = [...this.root.querySelectorAll('[data-nav]')];
+    this.prevTab = this.tab;
+    if (this.isOpen) { this.setTab('pick', false); this.focus(0); }
+    else { this.tab = 'pick'; this.open(padDown); this.focus(0); }
+  }
+  pick(id) {
+    const p = this.picker; if (!p) return;
+    this.sfx.ui();
+    const res = p.onPick?.(id);
+    this.close();
+    return res;
   }
 
   flipMode(actionId) {
@@ -259,6 +326,7 @@ export class Menu {
 
   open(padDown) {
     if (this.isOpen) return;
+    if (!this.picker) this.buildAtt();
     this.isOpen = true; this.root.classList.add('show');
     this.prev = padDown ? [...padDown] : new Array(BUTTON_COUNT).fill(false);
     this.rep = {}; this.resetArmed = 0;
@@ -269,6 +337,12 @@ export class Menu {
     if (!this.isOpen) return;
     this.cancelListen(true);
     this.isOpen = false; this.root.classList.remove('show');
+    if (this.picker) {
+      const p = this.picker; this.picker = null;
+      this.root.classList.remove('picker'); this.root.querySelector('#mResume').textContent = 'Resume';
+      this.tab = this.prevTab && this.prevTab !== 'pick' ? this.prevTab : 'controls';
+      p.onClose?.();
+    }
     this.onToggle?.(false);
   }
   toggle(padDown) { this.isOpen ? this.close() : this.open(padDown); }
@@ -319,6 +393,8 @@ export class Menu {
 
   activate(row) {
     if (row.dataset.tabs !== undefined) { this.stepTab(1); return; }
+    if (row.dataset.pick) { this.pick(row.dataset.pick); return; }
+    if (row.dataset.att) { this.cycleAtt(row.dataset.att, 1); return; }
     if (row.dataset.action) this.startListen(row.dataset.action);
     else if (row.dataset.ctx === 'button') this.startListen('@ctx');
     else if (row.dataset.ctx) this.cycleCtx(row.dataset.ctx, 1);
@@ -371,6 +447,8 @@ export class Menu {
       this.prev = [...strong]; return;
     }
 
+    if (this.picker) for (let i = 0; i < 9; i++) if (pad.num?.[i] && !this.prevNum?.[i]) { const r = this.navs.filter(n => n.dataset.pick)[i]; if (r) { this.prevNum = pad.num; this.pick(r.dataset.pick); return; } }
+    this.prevNum = pad.num;
     if (edge(4)) this.stepTab(-1);   // LB
     if (edge(5)) this.stepTab(1);    // RB
     const dirs = {
@@ -389,6 +467,7 @@ export class Menu {
     if ((fire.left || fire.right) && cur.dataset.tabs !== undefined) { if (!this.rep.modeLock) this.stepTab(fire.right ? 1 : -1); }
     else if ((fire.left || fire.right) && cur.classList.contains('slider')) this.adjust(cur, fire.right ? 1 : -1);
     else if ((fire.left || fire.right) && cur.dataset.ctx && cur.dataset.ctx !== 'button') { if (!this.rep.modeLock) this.cycleCtx(cur.dataset.ctx, fire.right ? 1 : -1); }
+    else if ((fire.left || fire.right) && cur.dataset.att) this.cycleAtt(cur.dataset.att, fire.right ? 1 : -1);
     else if ((fire.left || fire.right) && cur.dataset.action) { if (!this.rep.modeLock) this.flipMode(cur.dataset.action); }
     this.rep.modeLock = dirs.left || dirs.right;   // one flip per press (no auto-repeat) on hold/toggle and tabs
     if (edge(0)) this.activate(cur);                                         // A

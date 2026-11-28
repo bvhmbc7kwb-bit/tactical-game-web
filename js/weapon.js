@@ -1,8 +1,13 @@
-// Viewmodels + gunplay: AR_Voxel_Rifle (full auto, attachments) and, from web-2.6, Voxel_Pistol (semi-auto)
-// with a short switch animation. Projectile ballistics (web-2.3) from one shared pool: every round carries the
-// muzzle velocity, drag and damage of the gun that fired it. Fire rate, magazine/reload, spread, recoil, flash.
+// Viewmodels + gunplay (web-2.8: data-driven). Every gun comes from data/weapons.json (model, action, sound, sight,
+// slot sockets, hands) + the tuning.json block it names (fire rate, magazine, reload, spread, recoil, ballistics,
+// viewmodel poses); every attachment from data/attachments.json (model, slot, the guns it `fits`, effects). No per-gun
+// code: actions are auto / semi / bolt / pump, reloads are magazine or shell-by-shell. All guns and every compatible
+// attachment are built at load (hidden) and prewarmed, so picking a gun or an attachment never compiles a shader.
+// Projectile ballistics (web-2.3) from one shared pool: every round carries the velocity, drag, damage and lifetime
+// of the gun that fired it; a shotgun shell spawns `pellets` rounds (capped) from the same pool.
+// Two weapon slots (weapons.json `slots`): Y / wheel toggles, 1 / 2 select, an ammo crate replaces the held gun.
 import * as THREE from 'three';
-import { buildRifleKit, buildModel, handOnSocket, silencerLength } from './models.js';
+import { buildModel, handOnSocket } from './models.js';
 import { Dust } from './effects.js';
 import { Projectiles, zeroAngle } from './ballistics.js';
 import { reportError } from './report.js';
@@ -10,6 +15,9 @@ import { reportError } from './report.js';
 const D2R = Math.PI / 180;
 const lerp = THREE.MathUtils.lerp;
 const smooth = t => t * t * (3 - 2 * t);
+const MAX_PELLETS = 12;
+const SLOTS = ['optic', 'muzzle', 'mag', 'light'];
+export const SLOT_LABEL = { optic: 'Optic', muzzle: 'Muzzle', mag: 'Magazine', light: 'Light' };
 
 /** Muzzle flash: two crossed additive quads + a face quad, parented to a muzzle socket (layer 1 = viewmodel pass). */
 function makeFlash(mat, len = 0.16, h = 0.09, face = 0.08) {
@@ -20,66 +28,105 @@ function makeFlash(mat, len = 0.16, h = 0.09, face = 0.08) {
   flash.traverse(o => o.layers.set(1));
   return flash;
 }
+const sockOf = (spec, n) => spec.sockets.find(s => s.name === n)?.pos;
+const partTop = (spec, n) => { const p = spec.parts.find(q => q.name === n); return p ? p.pos[1] + p.size[1] / 2 : null; };
+const maxX = spec => Math.max(...spec.parts.map(p => p.pos[0] + p.size[0] / 2));
 
 export class Weapon {
-  constructor({ specs, tuning, camera, scene, sfx, targets, hud, input, settings }) {
-    Object.assign(this, { specs, camera, scene, sfx, targets, hud, input, settings });
-    this.att = tuning.attachments;
+  constructor({ specs, tuning, camera, scene, sfx, targets, hud, input, settings, weapons, attachments, glowMaterial }) {
+    Object.assign(this, { specs, camera, scene, sfx, targets, hud, input, settings, tuning });
     this.switchTime = (tuning.weapon_switch && tuning.weapon_switch.time_s) || 0.45;
-    this.reloadT = 0; this.reloadDur = 0; this.reloadPhase = -1;
-    this.bloom = 0; this.kick = 0; this.flashT = 0; this.slideT = 0; this.slideLock = false;
-    this._scope = settings.scopeOn; this._sil = settings.silencerOn;
+    this.reloadT = 0; this.reloadDur = 0; this.reloadPhase = -1; this.shell = null;
+    this.bloom = 0; this.kick = 0; this.flashT = 0; this.slideT = 0; this.slideLock = false; this.cycleT = 0; this.cycleDur = 0;
     this.aim = 0; // 0 hip .. 1 ADS
-    this._dir = new THREE.Vector3(); this._origin = new THREE.Vector3();
+    this._dir = new THREE.Vector3(); this._origin = new THREE.Vector3(); this._up = new THREE.Vector3(); this._fwd = new THREE.Vector3();
     this.view = new THREE.Group();     // animated (sway, kick, reload, switch)
     camera.add(this.view);
-    const flashMat = new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.flashMat = new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.glowMat = glowMaterial || new THREE.MeshBasicMaterial({ vertexColors: true });
+    this.defs = weapons.weapons; this.slotCfg = weapons.slots;
+    this.attDefs = Object.fromEntries(attachments.attachments.map(a => [a.id, a]));
+    this.bal = tuning.ballistics;
+    this.guns = {};
+    for (const def of this.defs) this.guns[def.id] = this.buildGun(def);
+    this.slots = [...(this.slotCfg.start || ['rifle', 'pistol'])];
+    this.slotIdx = 0; this.active = this.slots[0];
+    this.guns[this.active].model.visible = true;
+    this.pending = null; this.switchT = 0; this.swapped = false; this.after = null;
 
-    // Rifle: kit + hands on rifle sockets (arm blocks hidden, per v2 spec note)
-    const kit = buildRifleKit(specs);
-    this.kit = kit;
-    handOnSocket(specs, kit.rifle, 'hand_R', specs.poses.hold_rifle.hands.hand_R.rifle_socket);
-    this.handL = handOnSocket(specs, kit.rifle, 'hand_L', specs.poses.hold_rifle.hands.hand_L.rifle_socket);
-    this.view.add(kit.rifle);
-    kit.rifle.rotation.y = Math.PI / 2; // model +X (barrel) -> camera forward (-Z)
-    const rifleFlash = makeFlash(flashMat);
-    kit.rifle.userData.sockets.muzzle_tip.add(rifleFlash);
-    this.silLen = silencerLength(specs);
+    // Flashlight beam: ONE spotlight for every gun, made at load (lights are never added later: that would recompile
+    // every lit material). Off = intensity 0. On layers 0 + 1 so the viewmodel pass sees the same light set.
+    const sp = Object.values(this.attDefs).find(a => a.slot === 'light')?.effects.spot || { color: [1, 1, 1], intensity: 30, distance_m: 30, angle_deg: 20, penumbra: 0.4, decay: 1.6 };
+    this.spotCfg = sp;
+    this.spot = new THREE.SpotLight(new THREE.Color(...sp.color), 0, sp.distance_m, sp.angle_deg * D2R, sp.penumbra, sp.decay);
+    this.spot.position.set(0.12, -0.12, -0.1); this.spot.target.position.set(0.02, -0.4, -12);
+    camera.add(this.spot); camera.add(this.spot.target);
+    this.spot.layers.enableAll();
 
-    // Pistol (web-2.6): right glove on the grip socket, left glove on the support socket (cupping under/left of the grip)
-    const pistol = buildModel(specs, 'Voxel_Pistol');
-    const hands = tuning.pistol.hands || {};
-    for (const [hn, sock] of [['hand_R', 'grip'], ['hand_L', 'support']]) {
-      const h = handOnSocket(specs, pistol, hn, sock), c = hands[hn];
-      if (c) { h.position.fromArray(c.pos); h.rotation.set(...c.rot_deg.map(d => d * D2R)); }
-    }
-    pistol.rotation.y = Math.PI / 2;
-    pistol.visible = false;
-    this.view.add(pistol);
-    const pistolFlash = makeFlash(flashMat, 0.1, 0.06, 0.055);
-    pistol.userData.sockets.muzzle_tip.add(pistolFlash);
-    this.pistol = pistol;
-
-    // Viewmodel lives on layer 1 and is drawn in a second pass after a depth clear (main.js), so it never clips
-    // into walls or props, and nothing of it can sit behind the near plane in the world pass.
-    for (const m of [kit.rifle, pistol]) m.traverse(o => { if (o.isMesh) o.layers.set(1); });
-
-    const bal = tuning.ballistics, P = tuning.pistol;
-    const slide = pistol.userData.nodes.slide;
-    this.guns = {
-      rifle: { id: 'rifle', label: 'AR_Voxel_Rifle', w: tuning.weapon, model: kit.rifle, flash: rifleFlash, ammo: tuning.weapon.mag_size, semi: false,
-        v0: bal.muzzle_velocity_mps, k: bal.drag_k_per_m, damage: bal.damage ?? 34, mass: bal.bullet_mass_kg, mag: kit.rifle.userData.nodes.magazine, slide: null },
-      pistol: { id: 'pistol', label: 'Voxel_Pistol', w: P, model: pistol, flash: pistolFlash, ammo: P.mag_size, semi: true,
-        v0: P.muzzle_velocity_mps, k: P.drag_k_per_m, damage: P.damage, mass: P.bullet_mass_kg, mag: pistol.userData.nodes.magazine,
-        slide, slideX: slide ? slide.position.x : 0 },
-    };
-    this.active = 'rifle'; this.pending = null; this.switchT = 0; this.swapped = false; this.after = null;
-
-    // Pooled effects
     this.dust = new Dust(scene);
-    this.initBallistics(specs, bal);
+    this.projectiles = new Projectiles(this.scene, this.targets, this.bal, (h, dir, speed, gun) => this.onImpact(h, dir, speed, gun));
     this.nextShot = 0; this.nextDry = 0; this.wasFiring = false; this.queuedShot = 0;
     this.applyAttachments();
+  }
+
+  /** One gun from its weapons.json entry: model, hands, flash, compatible attachments, sights. */
+  buildGun(def) {
+    const specs = this.specs, spec = specs.models[def.model], W = this.tuning[def.stats], bal = this.bal;
+    const model = buildModel(specs, def.model);
+    const S = model.userData.sockets, N = model.userData.nodes;
+    for (const [hn, h] of Object.entries(def.hands || {})) {
+      const hand = handOnSocket(specs, model, hn, h.socket), c = h.tuning && W.hands?.[h.tuning];
+      if (c) { hand.position.fromArray(c.pos); hand.rotation.set(...c.rot_deg.map(d => d * D2R)); }
+    }
+    model.rotation.y = Math.PI / 2; // model +X (barrel) -> camera forward (-Z)
+    model.visible = false;
+    this.view.add(model);
+    const flash = makeFlash(this.flashMat, ...(def.flash || []));
+    S.muzzle_tip.add(flash);
+    // attachments that fit this gun, each mounted on the gun's slot socket (hidden until chosen)
+    const atts = {};
+    for (const a of Object.values(this.attDefs)) {
+      const sock = def.slots?.[a.slot];
+      if (!a.fits.includes(def.id) || !sock || !S[sock]) continue;
+      const m = buildModel(specs, a.model);
+      S[sock].add(m);
+      m.position.copy(m.userData.sockets.mount.position).negate(); // mount lands on the slot socket (identity rotation)
+      if (m.userData.nodes.glow) m.userData.nodes.glow.material = this.glowMat;
+      m.visible = false;
+      atts[a.id] = { def: a, model: m, len: maxX(specs.models[a.model]) };
+    }
+    model.traverse(o => { if (o.isMesh) o.layers.set(1); });
+    // sights: height over the bore + launch angle that zeroes it at the gun's zero distance
+    const v0 = W.muzzle_velocity_mps ?? bal.muzzle_velocity_mps, k = W.drag_k_per_m ?? bal.drag_k_per_m, gr = bal.gravity_mps2;
+    const zero = W.zero_m ?? bal.zero_m;
+    const bore = sockOf(spec, 'muzzle_tip')[1];
+    const zeroed = (h, z = zero) => ({ h, th: zeroAngle(h, z, v0, gr, k) });
+    const sights = {};
+    const sd = def.sight || {};
+    if (sd.type === 'scope') {
+      const rear = sockOf(spec, sd.rear_socket);
+      sights.base = { ...zeroed(rear[1] - bore), overlay: true, zoom: W.ads_zoom || 4, pose: W.viewmodel_ads_scope, near: W.viewmodel_near_m?.ads_scope, spread: W.spread_ads_deg, label: 'scope' };
+    } else {
+      const top = sd.front_part ? partTop(spec, sd.front_part) : sockOf(spec, sd.front_socket)[1];
+      sights.base = { ...zeroed(top - bore), overlay: false, zoom: this.tuning.camera.ads_zoom_iron, pose: W.viewmodel_ads_iron, near: W.viewmodel_near_m?.ads_iron, spread: W.spread_ads_deg, label: 'iron' };
+    }
+    for (const [id, a] of Object.entries(atts)) {
+      if (a.def.slot !== 'optic') continue;
+      const e = a.def.effects, mount = sockOf(spec, def.slots.optic);
+      const axis = mount[1] + e.axis_above_mount_m;
+      const eye = sockOf(specs.models[a.def.model], 'eye');
+      const rearX = mount[0] + (eye ? eye[0] : 0);
+      const pose = (e.ads_pose && W[e.ads_pose]) || { pos: [0, -axis, +(rearX - (e.eye_relief_m ?? 0.2)).toFixed(4)], yaw_deg: 0 };
+      sights[id] = { ...zeroed(axis - bore), overlay: !!e.overlay, zoom: e.zoom, pose, near: (e.near_key && W.viewmodel_near_m?.[e.near_key]) ?? Math.min(W.viewmodel_near_m?.ads_iron ?? 0.1, (e.eye_relief_m ?? 0.2) - 0.05),
+        spread: e.spread_key ? W[e.spread_key] : W.spread_ads_deg * (e.spread_mult ?? 1), label: a.def.label };
+    }
+    const node = n => n ? N[n] : null;
+    const g = { id: def.id, def, label: def.label, w: W, model, flash, ammo: W.mag_size, action: def.action, semi: def.action !== 'auto',
+      v0, k, damage: W.damage ?? bal.damage ?? 34, mass: W.bullet_mass_kg ?? bal.bullet_mass_kg, maxTime: W.max_time_s || 0, maxRange: W.max_range_m || 0,
+      mag: node(def.mag_node), slide: node(def.slide_node), bolt: node(def.bolt_node), pump: node(def.pump_node), atts, sights };
+    for (const n of ['slide', 'bolt', 'pump']) if (g[n]) g[n + 'X'] = g[n].position.x;
+    if (g.pump) { const hl = def.hands?.hand_L; g.pumpSock = hl?.node === 'pump' ? S[hl.socket] : null; g.pumpSockX = g.pumpSock?.position.x; }
+    return g;
   }
 
   get g() { return this.guns[this.active]; }
@@ -88,46 +135,41 @@ export class Weapon {
   set ammo(v) { this.g.ammo = v; }
   get flash() { return this.g.flash; }
   get isRifle() { return this.active === 'rifle'; }
-  /** Scope / suppressor are rifle-only: the menu settings stay as chosen, they just do nothing while the pistol is out. */
-  get scopeOn() { return this._scope && this.isRifle; }
-  get silencerOn() { return this._sil && this.isRifle; }
   get switching() { return !!this.pending; }
-
-  /**
-   * Ballistics setup. Sight height over the bore comes from the model specs (rifle iron: front-sight post tip,
-   * scope: rail_top + optical axis height; pistol: sight tops over the bore), and each sight is zeroed by solving
-   * the launch angle once (rifle at cfg.zero_m, pistol at its own zero_m with its own velocity and drag).
-   */
-  initBallistics(specs, cfg) {
-    this.bal = cfg;
-    const rifle = specs.models.AR_Voxel_Rifle, sk = n => rifle.sockets.find(s => s.name === n).pos;
-    const bore = sk('muzzle_tip')[1];
-    const post = rifle.parts.find(p => p.name === 'front_sight_post');
-    const ironTop = post ? post.pos[1] + post.size[1] / 2 : bore + 0.07;
-    const scopeAxis = sk('rail_top')[1] + (cfg.scope_axis_above_mount_m ?? 0.08);
-    const v0 = cfg.muzzle_velocity_mps, g = cfg.gravity_mps2, k = cfg.drag_k_per_m;
-    this.sight = {
-      iron: { h: ironTop - bore, th: zeroAngle(ironTop - bore, cfg.zero_m, v0, g, k) },
-      scope: { h: scopeAxis - bore, th: zeroAngle(scopeAxis - bore, cfg.zero_m, v0, g, k) },
-    };
-    const ps = specs.models.Voxel_Pistol.sockets, pk = n => ps.find(s => s.name === n).pos, P = this.guns.pistol;
-    const ph = pk('front_sight')[1] - pk('muzzle_tip')[1];
-    P.sight = { h: ph, th: zeroAngle(ph, P.w.zero_m, P.v0, g, P.k) };
-    this.guns.rifle.sight = this.sight.iron;
-    this.projectiles = new Projectiles(this.scene, this.targets, cfg, (h, dir, speed, gun) => this.onImpact(h, dir, speed, gun));
-    this._up = new THREE.Vector3(); this._fwd = new THREE.Vector3();
+  /** web-2.7 names kept for tools/tests: the rifle kit and the pistol model. */
+  get kit() { const r = this.guns.rifle; return { rifle: r.model, scope: r.atts.scope2x?.model, silencer: r.atts.silencer?.model }; }
+  get pistol() { return this.guns.pistol.model; }
+  /** Attachment ids on gun `id` per slot ({ optic, muzzle, mag, light }; null = none). */
+  loadout(id = this.active) {
+    const g = this.guns[id], out = {};
+    for (const s of SLOTS) { const a = this.settings.getAtt(id, s); out[s] = a && g.atts[a] ? a : null; }
+    return out;
   }
+  /** Attachment ids that fit gun `id` in `slot` (for the menu). */
+  options(id, slot) { return Object.keys(this.guns[id].atts).filter(a => this.attDefs[a].slot === slot); }
+  get lo() { return this._lo || (this._lo = this.loadout()); }
+  get sightCur() { const o = this.lo.optic; return (o && this.g.sights[o]) || this.g.sights.base; }
+  /** Overlay scope in use (2x scope on the rifle, the sniper's own scope): zoom + overlay, viewmodel hidden. */
+  get scopeOn() { return this.sightCur.overlay; }
+  get silencerOn() { return this.lo.muzzle === 'silencer'; }
+  get adsZoom() { return this.sightCur.zoom; }
+  get adsTime() { return this.w.ads_time_s; }
+  magSizeOf(id) { const g = this.guns[id], m = this.loadout(id).mag; return (m && this.attDefs[m].effects.mag?.[id]) || g.w.mag_size; }
+  get magSize() { return this.magSizeOf(this.active); }
+  fx(key, def = 1) { let v = def; for (const a of Object.values(this.lo)) { const e = a && this.attDefs[a].effects; if (e && e[key] != null) v = typeof def === 'number' && key.endsWith('_mult') ? v * e[key] : e[key]; } return v; }
+  get magObj() { const m = this.lo.mag; return m ? this.g.atts[m].model : this.g.mag; }
+  get lightOn() { return !!this.lo.light && !!this.settings.lightOn; }
 
   onImpact(h, dir, speed, gun) {
     gun = gun || this.guns.rifle;
     if (h.ground) { this.dust.mark(h.point); return; }
-    if (h.house) { // house + roadside props (main.js WorldSet)
+    if (h.house) { // buildings + roadside props + zombies (main.js WorldSet)
       try {
-        const res = this.world.hit(h, gun.damage);
+        const res = this.world.hit(h, gun.damage, dir);
         if (res.kind === 'glass' || (res.kind === 'fixture' && res.broken)) this.sfx.glass();
         else if (res.kind === 'door') this.sfx.click(500, 0.5, 'world');
         else if (res.kind === 'metal') this.sfx.steel(0.75);
-        else if (res.kind === 'zombie') { this.sfx.hit(res.head); this.hud.hitMarker(res.head, false); }
+        else if (res.kind === 'zombie') { this.sfx.hit(res.head); this.hud.hitMarker(res.head, !!res.killed); }
         else this.sfx.hit(false);
         if (res.broken) this.hud.hitMarker(false, false);
       } catch (e) { reportError('house', e); }
@@ -143,43 +185,88 @@ export class Weapon {
     } catch (e) { reportError('hit', e); }
   }
 
-  /** Start switching to `id` ('rifle' | 'pistol'), or to the other gun. Returns false when there is nothing to do. */
-  switchWeapon(id) {
+  _cancelReload() {
+    if (!this.reloading) return;
+    this.reloadT = 0; this.reloadPhase = -1; this.shell = null; this.hud.setReloading(false);
+    const m = this.magObj; if (m) m.visible = true;
+  }
+  /** Raise gun `id` (lower the current one first). Queued when a switch is already running. */
+  _beginSwitch(id) {
     const dest = this.pending || this.active;
-    const target = id || (dest === 'rifle' ? 'pistol' : 'rifle');
-    if (target === dest) return false;
-    if (this.pending) { this.after = target; return true; } // queued: runs right after the current switch
-    if (this.reloading) { this.reloadT = 0; this.reloadPhase = -1; this.hud.setReloading(false); if (this.g.mag) this.g.mag.visible = true; }
-    this.pending = target; this.switchT = 0; this.swapped = false; this.queuedShot = 0;
+    if (id === dest) return false;
+    if (this.pending) { this.after = id; return true; }
+    this._cancelReload();
+    this.pending = id; this.switchT = 0; this.swapped = false; this.queuedShot = 0;
     this.sfx.reload(0);
     return true;
+  }
+  /** Select weapon slot i (0 / 1). */
+  selectSlot(i) {
+    if (!this.slots[i]) return false;
+    this.slotIdx = i;
+    return this._beginSwitch(this.slots[i]);
+  }
+  /** Switch to `id` if it is in a slot, or to the other slot. Returns false when there is nothing to do. */
+  switchWeapon(id) {
+    if (id) { const i = this.slots.indexOf(id); return i >= 0 ? this.selectSlot(i) : false; }
+    return this.selectSlot(1 - this.slotIdx);
+  }
+  /**
+   * Ammo crate pick (weapons.json slots.rule): the held gun refills; a gun in the other slot -> switch to it (refilled);
+   * any other gun replaces the gun in your hands, with a full magazine. Returns 'refill' | 'switch' | 'replace'.
+   */
+  pick(id) {
+    if (!this.guns[id]) return null;
+    const held = this.pending || this.active, i = this.slots.indexOf(id);
+    this.guns[id].ammo = this.magSizeOf(id);
+    if (id === held) { this._cancelReload(); this.slideLock = false; this.hud.setAmmo(this.ammo, this.magSize); this.sfx.reload(1); return 'refill'; }
+    if (i >= 0) { this.selectSlot(i); return 'switch'; }
+    this.slots[this.slotIdx] = id;
+    this._beginSwitch(id);
+    return 'replace';
   }
 
   _swap() {
     this.g.model.visible = false; this.g.flash.visible = false;
-    this.active = this.pending; this.swapped = true;
+    this.active = this.pending; this.swapped = true; this._lo = null;
     this.g.model.visible = true;
-    this.bloom = 0; this.kick = 0; this.slideT = 0;
-    this.slideLock = this.active === 'pistol' && this.g.ammo === 0;
-    this.hud.setAmmo(this.g.ammo, this.w.mag_size);
+    this.bloom = 0; this.kick = 0; this.slideT = 0; this.cycleT = 0;
+    this.slideLock = !!this.g.slide && this.g.ammo === 0;
     this.applyAttachments();
     this.sfx.reload(1);
   }
-  /** Attachments are switched in the menu only; this mirrors settings onto the models and HUD. */
+  /** Attachments are chosen in the menu; this mirrors the settings onto the models, the light and the HUD. */
   applyAttachments() {
-    this._scope = this.settings.scopeOn; this._sil = this.settings.silencerOn;
-    this.kit.scope.visible = this._scope;
-    this.kit.silencer.visible = this._sil;
-    this.guns.rifle.flash.position.x = this._sil ? this.silLen : 0;
-    this.hud.setAttachments(this._scope, this._sil);
-    this.hud.setWeapon?.(this.g.label, this.isRifle); // chips hidden while the pistol is out (rifle-only attachments)
+    for (const g of Object.values(this.guns)) {
+      const lo = this.loadout(g.id);
+      for (const [id, a] of Object.entries(g.atts)) a.model.visible = lo[a.def.slot] === id;
+      if (g.mag) g.mag.visible = !lo.mag;
+      g.flash.position.x = lo.muzzle ? g.atts[lo.muzzle].len : 0;
+      const ms = this.magSizeOf(g.id);
+      if (g.ammo > ms) g.ammo = ms; // drum taken off: the extra rounds go with it
+    }
+    this._lo = this.loadout();
+    this.spot.intensity = this.lightOn ? this.spotCfg.intensity : 0;
+    const lo = this._lo, L = s => lo[s] ? this.attDefs[lo[s]].label : null;
+    const chips = Object.keys(this.g.def.slots || {}).map(s => ({ slot: s, label: L(s) }));
+    if (this.g.def.sight?.type === 'scope') chips.unshift({ slot: 'optic', label: 'Scope 4x', fixed: true });
+    this.hud.setLoadout?.(chips, this.lightOn);
+    this.hud.setAttachments(this.scopeOn, this.silencerOn);
+    this.hud.setWeapon?.(this.g.label, true);
+    this.hud.setAmmo(this.ammo, this.magSize);
+  }
+  /** Flashlight on/off (Menu > Attachments or its binding). Only does something when the held gun carries one. */
+  toggleLight() {
+    if (!this.lo.light) { this.hud.toast(`No flashlight on the ${this.g.label.toLowerCase()} (Menu > Attachments)`); return false; }
+    this.settings.set('lightOn', !this.settings.lightOn);
+    this.sfx.click(this.settings.lightOn ? 2200 : 1600, 0.25);
+    return true;
   }
 
-  /** Make every pooled effect visible so renderer.compile() builds all shader programs at load, not on the first shot. */
+  /** Make every gun, attachment and pooled effect visible so renderer.compile() builds all programs at load. */
   prewarm(renderer, camera) {
-    for (const g of Object.values(this.guns)) { g.flash.visible = true; g.model.visible = true; }
+    for (const g of Object.values(this.guns)) { g.flash.visible = true; g.model.visible = true; for (const a of Object.values(g.atts)) a.model.visible = true; if (g.mag) g.mag.visible = true; }
     this.projectiles.setAllVisible(true); this.dust.setAllVisible(true);
-    this.kit.scope.visible = true; this.kit.silencer.visible = true;
     const culled = []; this.view.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } }); // upload every viewmodel buffer now
     renderer.compile(this.scene, camera);
     renderer.render(this.scene, camera);
@@ -190,20 +277,22 @@ export class Weapon {
     this.applyAttachments();
   }
 
-  get reloading() { return this.reloadT > 0; }
+  get reloading() { return this.reloadT > 0 || !!this.shell; }
 
   startReload() {
-    if (this.reloading || this.pending || this.ammo === this.w.mag_size) return;
-    this.reloadDur = this.reloadT = this.ammo === 0 ? this.w.reload_empty_s : this.w.reload_s;
+    if (this.reloading || this.pending || this.ammo >= this.magSize) return;
+    const w = this.w;
+    if (w.reload_mode === 'shell') { this.shell = { t: w.reload_start_s }; this.hud.setReloading(true); this.sfx.reload(0); return; }
+    const mult = this.fx('reload_mult');
+    this.reloadDur = this.reloadT = (this.ammo === 0 ? w.reload_empty_s : w.reload_s) * mult;
     this.reloadPhase = 0;
     this.hud.setReloading(true);
   }
 
-  /** Current spread cone half-angle in degrees. */
+  /** Current spread cone half-angle in degrees (the aim cone; shotgun pellets add their own cone). */
   spreadDeg(player) {
     const w = this.w;
-    const ads = this.scopeOn ? w.spread_scope_deg : w.spread_ads_deg;
-    let s = lerp(w.spread_hip_deg, ads, this.aim);
+    let s = lerp(w.spread_hip_deg, this.sightCur.spread, this.aim);
     s += w.spread_move_add_deg * player.moveFactor * (1 - 0.7 * this.aim);
     s += this.bloom;
     if (player.crouched) s *= w.crouch_spread_mult;
@@ -220,37 +309,61 @@ export class Weapon {
       dip = smooth(p < 0.5 ? p * 2 : (1 - p) * 2);
       if (p >= 1) {
         this.pending = null; this.switchT = 0; dip = 0;
-        if (this.after) { const t = this.after; this.after = null; this.switchWeapon(t); }
+        if (this.after) { const t = this.after; this.after = null; this._beginSwitch(t); }
       }
     }
     const g = this.g, w = g.w;
     const wantAim = st.aim && !this.reloading && !this.pending;
-    this.aim = THREE.MathUtils.clamp(this.aim + (wantAim ? 1 : -1) * dt / player.cam.ads_time_s, 0, 1);
+    const adsT = this.adsTime || player.cam.ads_time_s;
+    this.aim = THREE.MathUtils.clamp(this.aim + (wantAim ? 1 : -1) * dt / adsT, 0, 1);
     this.bloom = Math.max(0, this.bloom - w.spread_recover_deg_s * dt * (st.fire ? 0.25 : 1));
+    const now = performance.now() / 1000;
+    const edge = st.fireTap || (st.fire && !this.wasFiring);
 
-    // Reload timeline: 0 mag out @15%, 1 mag in @55%, 2 charge / slide release @80% (only when empty)
-    if (this.reloading) {
+    // Shell-by-shell reload (shotgun): one shell per reload_shell_s; a trigger press with a shell in stops it
+    if (this.shell) {
+      if (edge && g.ammo > 0) { this.shell = null; this.hud.setReloading(false); }
+      else {
+        this.shell.t -= dt;
+        if (this.shell.t <= 0) {
+          g.ammo++; this.sfx.reload(1); this.hud.setAmmo(g.ammo, this.magSize);
+          if (g.ammo >= this.magSize) { this.shell = null; this.hud.setReloading(false); if (g.pump) { this.cycleT = this.cycleDur = w.pump_s; this.cycleSnd = 0; } }
+          else this.shell.t = w.reload_shell_s;
+        }
+      }
+    }
+    // Magazine reload timeline: 0 mag out @15%, 1 mag in @55%, 2 charge / slide release @80% (only when empty)
+    if (this.reloadT > 0) {
       this.reloadT -= dt;
       const p = 1 - this.reloadT / this.reloadDur;
       if (this.reloadPhase === 0 && p > 0.15) { this.sfx.reload(0); this.reloadPhase = 1; }
       if (this.reloadPhase === 1 && p > 0.55) { this.sfx.reload(1); this.reloadPhase = 2; }
-      if (this.reloadPhase === 2 && p > 0.8) { if (this.reloadDur === w.reload_empty_s) this.sfx.reload(2); this.slideLock = false; this.reloadPhase = 3; }
-      if (g.mag) g.mag.visible = !(p > 0.15 && p < 0.55);
-      if (this.reloadT <= 0) { g.ammo = w.mag_size; this.reloadT = 0; this.hud.setReloading(false); this.hud.setAmmo(g.ammo, w.mag_size); if (g.mag) g.mag.visible = true; this.slideLock = false; }
-    }
+      if (this.reloadPhase === 2 && p > 0.8) { if (this.reloadEmpty) this.sfx.reload(2); this.slideLock = false; this.reloadPhase = 3; }
+      const m = this.magObj; if (m) m.visible = !(p > 0.15 && p < 0.55);
+      if (this.reloadT <= 0) { g.ammo = this.magSize; this.reloadT = 0; this.hud.setReloading(false); this.hud.setAmmo(g.ammo, this.magSize); if (m) m.visible = true; this.slideLock = false; }
+    } else this.reloadEmpty = g.ammo === 0;
 
-    const now = performance.now() / 1000;
-    const blocked = this.reloading || this.pending;
+    // Bolt / pump cycle after a shot: back for the first half, forward for the second; no firing until it closes
+    if (this.cycleT > 0) {
+      this.cycleT = Math.max(0, this.cycleT - dt);
+      const p = 1 - this.cycleT / this.cycleDur;
+      if (this.cycleSnd === 0 && p > 0.1) { this.sfx.action(g.action, 0); this.cycleSnd = 1; }
+      if (this.cycleSnd === 1 && p > 0.6) { this.sfx.action(g.action, 1); this.cycleSnd = 2; }
+    }
+    const cyc = this.cycleDur ? Math.sin(Math.PI * (1 - this.cycleT / this.cycleDur)) * (this.cycleT > 0 ? 1 : 0) : 0;
+    if (g.bolt) g.bolt.position.x = g.boltX - (w.bolt_travel_m || 0.06) * cyc;
+    if (g.pump) { const d = (w.pump_travel_m || 0.07) * cyc; g.pump.position.x = g.pumpX - d; if (g.pumpSock) g.pumpSock.position.x = g.pumpSockX - d; }
+
+    const blocked = this.reloading || this.pending || this.cycleT > 0;
     if (g.semi) {
-      // Semi-auto: one round per trigger press (press edge, or a tap shorter than a frame), at most every
+      // Semi / bolt / pump: one round per trigger press (press edge, or a tap shorter than a frame), at most every
       // min_interval_s. A press slightly early is buffered for 0.12 s instead of being dropped.
-      const edge = st.fireTap || (st.fire && !this.wasFiring);
-      if (edge && !blocked) {
+      if (edge && !(this.reloading || this.pending)) {
         if (g.ammo <= 0) { if (now >= this.nextDry) { this.sfx.dryFire(); this.nextDry = now + 0.2; this.hud.toast('Reload'); } }
-        else if (now >= this.nextShot) { this.fire(player); this.nextShot = now + w.min_interval_s; }
+        else if (now >= this.nextShot && !blocked) { this.fire(player); this.nextShot = now + w.min_interval_s; }
         else this.queuedShot = now + 0.12;
       }
-      if (this.queuedShot && now >= this.nextShot) {
+      if (this.queuedShot && now >= this.nextShot && !(this.cycleT > 0)) {
         if (now <= this.queuedShot && g.ammo > 0 && !blocked) { this.fire(player); this.nextShot = now + w.min_interval_s; }
         this.queuedShot = 0;
       }
@@ -285,24 +398,25 @@ export class Weapon {
       g.slide.position.x = g.slideX - (w.slide_travel_m || 0.026) * (this.slideLock ? 1 : this.slideT); // back on the shot, returns in 70 ms
     }
 
-    // Viewmodel pose: blend hip -> ADS (iron or scope), plus kick, bob, reload dip, switch dip
-    const hip = w.viewmodel_hip, ads = this.scopeOn ? w.viewmodel_ads_scope : w.viewmodel_ads_iron;
+    // Viewmodel pose: blend hip -> ADS (the active sight's pose), plus kick, bob, reload dip, switch dip
+    const sc = this.sightCur;
+    const hip = w.viewmodel_hip, ads = sc.pose || w.viewmodel_ads_iron;
     const a = smooth(this.aim);
-    this.kick = Math.max(0, this.kick - dt * (g.semi ? 8 : 10));
+    const kd = g.def.kick || { rot: 0.04, back: 0.035, decay: 10 };
+    this.kick = Math.max(0, this.kick - dt * kd.decay);
     const bob = player.bob;
-    const rp = this.reloading ? Math.sin(Math.PI * (1 - this.reloadT / this.reloadDur)) : 0;
+    const rp = this.reloadT > 0 ? Math.sin(Math.PI * (1 - this.reloadT / this.reloadDur)) : this.shell ? 0.35 : 0;
     const sprintT = player.sprintT;
-    const kickRot = g.semi ? 0.16 : 0.04, kickBack = g.semi ? 0.03 : 0.035;
     this.view.position.set(
       lerp(hip.pos[0], ads.pos[0], a) + Math.sin(bob) * 0.006 * (1 - a) - sprintT * 0.05,
       lerp(hip.pos[1], ads.pos[1], a) + Math.abs(Math.cos(bob)) * 0.006 * (1 - a) - rp * 0.08 - sprintT * 0.04 - dip * 0.28,
-      lerp(hip.pos[2], ads.pos[2], a) + this.kick * kickBack);
-    this.view.rotation.set(rp * 0.5 + this.kick * kickRot - sprintT * 0.3 - dip * 0.9, lerp(hip.yaw_deg, ads.yaw_deg, a) * D2R + sprintT * 0.6, rp * 0.35 + dip * 0.25);
-    // Hide the viewmodel when looking through the scope (overlay takes over)
-    const nr = w.viewmodel_near_m || { hip: 0.01, ads_iron: 0.01, ads_scope: 0.01 };
-    this.vmNear = lerp(nr.hip, this.scopeOn ? nr.ads_scope : nr.ads_iron, a); // near plane of the viewmodel pass (main.js)
+      lerp(hip.pos[2], ads.pos[2], a) + this.kick * kd.back);
+    this.view.rotation.set(rp * 0.5 + this.kick * kd.rot - sprintT * 0.3 - dip * 0.9, lerp(hip.yaw_deg, ads.yaw_deg, a) * D2R + sprintT * 0.6, rp * 0.35 + dip * 0.25);
+    const nr = w.viewmodel_near_m || { hip: 0.01 };
+    this.vmNear = lerp(nr.hip, sc.near ?? nr.hip, a); // near plane of the viewmodel pass (main.js)
     this.vmFar = nr.far || 0; // far plane of the viewmodel pass (0 = keep the camera's)
-    const scoped = this.scopeOn && this.aim > 0.92;
+    // Hide the viewmodel when looking through an overlay scope (the overlay takes over)
+    const scoped = sc.overlay && this.aim > 0.92;
     this.view.visible = !scoped;
     this.hud.setScoped(scoped);
     this.hud.setCrosshair(this.spreadDeg(player), player.cameraFovDeg, this.aim);
@@ -311,39 +425,42 @@ export class Weapon {
   fire(player) {
     const g = this.g, w = g.w;
     g.ammo--;
-    this.hud.setAmmo(g.ammo, w.mag_size);
-    let flashScale = 1;
-    if (g.semi) {
-      this.sfx.shot('pistol', 1);
-      this.input.rumble(0.25, 40);
-      this.slideT = 1; if (g.ammo === 0) this.slideLock = true;
-    } else {
-      const vol = this.silencerOn ? this.att.Voxel_Silencer.volume : 1;
-      this.sfx.shot(this.silencerOn, vol);
-      this.input.rumble(this.silencerOn ? 0.15 : 0.3, 45);
-      flashScale = this.silencerOn ? this.att.Voxel_Silencer.flash_scale : 1;
-    }
+    this.hud.setAmmo(g.ammo, this.magSize);
+    const supp = this.fx('suppressed', false);
+    this.sfx.shot(supp ? true : g.def.sound === 'rifle' ? false : g.def.sound, supp ? this.fx('volume') : 1);
+    const heavy = g.action === 'bolt' || g.action === 'pump';
+    this.input.rumble(supp ? 0.15 : heavy ? 0.55 : g.semi ? 0.25 : 0.3, heavy ? 80 : 45);
+    const flashScale = this.fx('flash_scale');
     if (flashScale > 0) {
       g.flash.visible = true; this.flashT = 0.04;
       g.flash.scale.setScalar(flashScale * (0.8 + Math.random() * 0.5));
       g.flash.rotation.x = Math.random() * Math.PI;
     }
     this.kick = 1;
+    if (g.slide) { this.slideT = 1; if (g.ammo === 0) this.slideLock = true; }
+    if ((g.bolt || g.pump) && g.ammo >= 0) { this.cycleT = this.cycleDur = g.bolt ? w.bolt_s : w.pump_s; this.cycleSnd = 0; }
 
-    // Projectile: leaves the bore line (sight height below the eye) inside the spread cone, tilted up by the
-    // zero angle of the active sight so it crosses the line of sight again at the zero distance.
-    const sight = g.semi ? g.sight : this.scopeOn ? this.sight.scope : this.sight.iron;
+    // Projectile(s): leave the bore line (sight height below the eye) inside the spread cone, tilted up by the zero
+    // angle of the active sight so they cross the line of sight again at the zero distance.
+    const sight = this.sightCur;
     const spread = this.spreadDeg(player) * D2R;
-    const r = spread * Math.sqrt(Math.random()), th = Math.random() * Math.PI * 2;
     const q = player.eye.quaternion;
-    const dir = this._dir.set(Math.tan(r) * Math.cos(th), Math.tan(r) * Math.sin(th) + Math.tan(sight.th), -1).normalize().applyQuaternion(q);
     const up = this._up.set(0, 1, 0).applyQuaternion(q);
     const origin = this._origin.copy(player.eye.position).addScaledVector(up, -sight.h);
-    this.projectiles.spawn(origin, dir, true, g.v0, g.k, g);
+    const n = Math.min(MAX_PELLETS, w.pellets || 1);
+    // aim point of this shot (one spread draw), then each pellet scatters around it inside the pellet cone
+    const r0 = spread * Math.sqrt(Math.random()), t0 = Math.random() * Math.PI * 2;
+    const ax = Math.tan(r0) * Math.cos(t0), ay = Math.tan(r0) * Math.sin(t0);
+    const pc = (w.pellet_spread_deg || 0) * D2R;
+    for (let i = 0; i < n; i++) {
+      const r = n > 1 ? pc * Math.sqrt(Math.random()) : 0, th = Math.random() * Math.PI * 2;
+      const dir = this._dir.set(ax + Math.tan(r) * Math.cos(th), ay + Math.tan(r) * Math.sin(th) + Math.tan(sight.th), -1).normalize().applyQuaternion(q);
+      this.projectiles.spawn(origin, dir, i < 3, g.v0, g.k, g);
+    }
 
-    // Recoil: camera climbs (player pulls down to compensate), bloom grows
-    const rm = lerp(1, w.ads_recoil_mult, this.aim) * (player.crouched ? 0.85 : 1);
+    // Recoil: camera climbs (player pulls down to compensate), bloom grows; a compensator damps both
+    const rm = lerp(1, w.ads_recoil_mult, this.aim) * (player.crouched ? 0.85 : 1) * this.fx('recoil_mult');
     player.addRecoil(w.recoil_pitch_deg * D2R * rm, (Math.random() * 2 - 1) * w.recoil_yaw_deg * D2R * rm);
-    this.bloom = Math.min(w.spread_max_add_deg, this.bloom + w.spread_per_shot_deg);
+    this.bloom = Math.min(w.spread_max_add_deg, this.bloom + w.spread_per_shot_deg * this.fx('bloom_mult'));
   }
 }

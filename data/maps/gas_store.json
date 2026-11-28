@@ -358,7 +358,9 @@
    "intensity": 2.6,
    "distance": 9.0,
    "decay": 2,
-   "note": "created at load like every map light (fixed light count = no shader rebuilds); shooting the fixture sets it to 0, Reset restores it"
+   "bake": true,
+   "bake_ref": 0.9,
+   "note": "web-2.8: baked into the store floor / shelf / ceiling-prop vertex colours (no THREE light: the flashlight spot keeps the light count at 4); shooting the fixture turns the bake off, Reset restores it"
   }
  ],
  "animators": [],

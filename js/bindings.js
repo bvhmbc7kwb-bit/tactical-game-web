@@ -30,6 +30,7 @@ export const ACTIONS = [
   { id: 'view',     label: '3rd-person inspect',   mode: 'tap',  def: { b: 8, g: 'press' },  key: 'V' },
   { id: 'switchWeapon', label: 'Switch weapon (rifle / pistol)', mode: 'tap', def: { b: 3, g: 'press' }, key: '1 / 2 / wheel' }, // web-2.6
   { id: 'clearHoles', label: 'Clear paper holes',  mode: 'tap',  def: { b: 13, g: 'press' }, key: 'K' },  // web-2.6: Y -> D-pad down
+  { id: 'flashlight', label: 'Flashlight on / off', mode: 'tap', def: { b: 12, g: 'press' }, key: 'L' },  // web-2.8 (needs a flashlight fitted)
   // web-2.7 VEHICLE group: active only while driving, so they may reuse on-foot buttons (clashes are per group).
   // Steering is the left stick (or A / D), like walking. Analog actions read the trigger value when bound to LT / RT.
   { id: 'vThrottle',  group: 'vehicle', label: 'Throttle',               mode: 'hold', def: { b: 7, g: 'press' }, key: 'W / ↑', pressOnly: true, analog: true },
@@ -59,6 +60,7 @@ export const DEFAULT_MODES = { aim: 'hold', sprint: 'hold', crouch: 'toggle', le
 export const TOGGLES = [ // on/off switches shown in the menu (not controller-bound)
   { key: 'scopeOn',   label: '2x scope',          section: 'att', def: true },
   { key: 'silencerOn', label: 'Suppressor',       section: 'att', def: false },
+  { key: 'lightOn',   label: 'Flashlight on',     section: 'att', def: false }, // web-2.8 (only with a flashlight fitted)
   { key: 'vibration', label: 'Controller vibration', section: 'opt', def: false },
   { key: 'invertY',   label: 'Invert look Y',     section: 'opt', def: false },
   { key: 'unaimCancelsLean', label: 'Un-aiming cancels lean', section: 'opt', def: true },
@@ -99,6 +101,7 @@ export class Settings {
       if (s && typeof s === 'object') {
         for (const sl of SLIDERS) if (Number.isFinite(s[sl.key])) this[sl.key] = Math.min(sl.max, Math.max(sl.min, s[sl.key]));
         for (const t of TOGGLES) if (typeof s[t.key] === 'boolean') this[t.key] = s[t.key];
+        if (s.att && typeof s.att === 'object') for (const [k, v] of Object.entries(s.att)) if (/^\w+\.\w+$/.test(k) && (v === null || typeof v === 'string')) this.att[k] = v;
         if (s.modes) for (const id of MODEABLE) if (s.modes[id] === 'hold' || s.modes[id] === 'toggle') this.modes[id] = s.modes[id];
         if (s.bindings) for (const a of ACTIONS) {
           if (!(a.id in s.bindings)) continue;
@@ -147,6 +150,7 @@ export class Settings {
     for (const t of TOGGLES) this[t.key] = t.def;
     this.modes = { ...DEFAULT_MODES };
     this.context = { ...DEFAULT_CONTEXT };
+    this.att = {}; // web-2.8: 'gun.slot' -> attachment id | null (rifle optic / muzzle mirror scopeOn / silencerOn)
     if (notify) this.changed();
   }
 
@@ -162,7 +166,7 @@ export class Settings {
   }
 
   save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ inputVersion: INPUT_VERSION, bindings: this.bindings, ...Object.fromEntries(SLIDERS.map(sl => [sl.key, this[sl.key]])), modes: this.modes, context: this.context, ...Object.fromEntries(TOGGLES.map(t => [t.key, this[t.key]])) })); } catch { /* private mode */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ inputVersion: INPUT_VERSION, bindings: this.bindings, ...Object.fromEntries(SLIDERS.map(sl => [sl.key, this[sl.key]])), modes: this.modes, context: this.context, att: this.att, ...Object.fromEntries(TOGGLES.map(t => [t.key, this[t.key]])) })); } catch { /* private mode */ }
   }
   changed() { this.save(); for (const f of this.listeners) f(); }
   onChange(f) { this.listeners.push(f); }
@@ -218,7 +222,27 @@ export class Settings {
     return { cleared };
   }
   clear(actionId) { this.bindings[actionId] = null; this.changed(); }
-  set(key, value) { this[key] = value; this.changed(); }
+  set(key, value) {
+    this[key] = value;
+    // web-2.8: the legacy rifle switches drive the rifle's optic / muzzle slot
+    if (key === 'scopeOn') { const c = this.att['rifle.optic']; if (value) this.att['rifle.optic'] = 'scope2x'; else if (c === undefined || c === 'scope2x') this.att['rifle.optic'] = null; }
+    if (key === 'silencerOn') { const c = this.att['rifle.muzzle']; if (value) this.att['rifle.muzzle'] = 'silencer'; else if (c === undefined || c === 'silencer') this.att['rifle.muzzle'] = null; }
+    this.changed();
+  }
+  /** web-2.8: attachment on `gun` in `slot` (null = none). The rifle's optic / muzzle default to the scopeOn / silencerOn switches. */
+  getAtt(gun, slot) {
+    const k = `${gun}.${slot}`;
+    if (k in this.att) return this.att[k];
+    if (k === 'rifle.optic') return this.scopeOn ? 'scope2x' : null;
+    if (k === 'rifle.muzzle') return this.silencerOn ? 'silencer' : null;
+    return null;
+  }
+  setAtt(gun, slot, id) {
+    this.att[`${gun}.${slot}`] = id || null;
+    if (gun === 'rifle' && slot === 'optic') this.scopeOn = id === 'scope2x';
+    if (gun === 'rifle' && slot === 'muzzle') this.silencerOn = id === 'silencer';
+    this.changed();
+  }
   resetAudio() { for (const sl of SLIDERS.filter(x => x.section === 'audio')) this[sl.key] = sl.def; this.changed(); }
   resetPaper() { for (const sl of PAPER_SLIDERS) this[sl.key] = sl.def; this.changed(); }
   setMode(id, mode) { this.modes[id] = mode; this.changed(); }

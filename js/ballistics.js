@@ -99,7 +99,7 @@ export class Projectiles {
         b.age += h;
       }
       if (hit) { this.draw(b, b.end); b.dying = true; continue; }
-      if (b.age > c.max_time_s || b.dist > c.max_range_m) { this.kill(b); continue; }
+      if (b.age > (b.payload?.maxTime || c.max_time_s) || b.dist > (b.payload?.maxRange || c.max_range_m)) { this.kill(b); continue; }
       this.draw(b, b.pos);
     }
   }

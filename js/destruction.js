@@ -14,8 +14,11 @@
 // Rendering budget: each building's panels are ONE InstancedMesh per render class (opaque / each glass opacity),
 // breaking zero-scales an instance (no geometry rebuild, no new material or shader); all debris of all buildings is
 // ONE pooled InstancedMesh. Materials are shared by every building (same programs, compiled at load).
+// web-2.8 far LOD: beyond the building's lod.walls_m the opaque panels draw as a SHELL - intact panels run-merged along
+// each wall, then up the rows, into a few big boxes (one plain voxel mesh, ~10x fewer triangles). A break or repair
+// marks the shell dirty and it is rebuilt the next time it is needed. Bullets and collision always use the real panels.
 import * as THREE from 'three';
-import { CUBE } from './models.js';
+import { CUBE, mergeBoxes, voxelMaterial } from './models.js';
 
 export const DEFAULTS = {
   material: { color: [0.7, 0.7, 0.7], hp: 100, breakable: true, opacity: 1, kind: 'wall', tint_min: 0.5,
@@ -125,13 +128,56 @@ class PanelSet {
       root.add(mesh); this.meshes.push(mesh);
     }
     this.brokenCount = 0;
+    this.opaque = this.meshes.find(m => m.material.opacity >= 1 && !m.material.transparent) || this.meshes[0];
+    this.root = root; this.shell = null; this.dirty = true; this.far = false;
+    this.wallAxis = Object.fromEntries(map.walls.map(w => [w.id, w.axis === 'x' ? 0 : 2]));
+  }
+  /** Far LOD on / off (the owner calls this with its camera distance test). */
+  setFar(far) {
+    if (far && (this.dirty || !this.shell)) this.buildShell();
+    this.far = far;
+    if (this.shell) this.shell.visible = far;
+    this.opaque.visible = !far;
+  }
+  buildShell() {
+    // intact opaque panels; undamaged ones share their material colour (the per-panel jitter is invisible far away)
+    const boxes = [];
+    for (const p of this.panels) {
+      if (p.broken || p.m.opacity < 1) continue;
+      const dmg = p.hp < p.max, col = dmg ? (p.mesh.getColorAt(p.idx, _c), [_c.r, _c.g, _c.b]) : p.m.color;
+      boxes.push({ lo: [...p.lo], hi: [...p.hi], col, ck: dmg ? `d${p.idx}` : p.mat, a: this.wallAxis[p.wall] ?? 0, w: p.wall });
+    }
+    const E = 0.006;
+    const merge = (list, along, keyOf) => {
+      const groups = new Map();
+      for (const b of list) { const k = keyOf(b); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(b); }
+      const out = [];
+      for (const g of groups.values()) {
+        g.sort((x, y) => x.lo[along(x)] - y.lo[along(x)]);
+        let cur = null;
+        for (const b of g) {
+          const ax = along(b);
+          if (cur && b.lo[ax] <= cur.hi[ax] + E) cur.hi[ax] = Math.max(cur.hi[ax], b.hi[ax]);
+          else { cur = { ...b, lo: [...b.lo], hi: [...b.hi] }; out.push(cur); }
+        }
+      }
+      return out;
+    };
+    const r = v => Math.round(v * 200);
+    // 1) along each wall (same row, same depth, same colour), 2) up the wall (same span along it)
+    let m = merge(boxes, b => b.a, b => `${b.w}|${b.ck}|${r(b.lo[1])}|${r(b.hi[1])}|${r(b.lo[2 - b.a])}|${r(b.hi[2 - b.a])}`);
+    m = merge(m, () => 1, b => `${b.w}|${b.ck}|${r(b.lo[b.a])}|${r(b.hi[b.a])}|${r(b.lo[2 - b.a])}|${r(b.hi[2 - b.a])}`);
+    const geo = mergeBoxes(m.map(b => ({ pos: [0, 1, 2].map(i => (b.lo[i] + b.hi[i]) / 2), size: [0, 1, 2].map(i => b.hi[i] - b.lo[i]), color: b.col })));
+    if (this.shell) { this.shell.geometry.dispose(); this.shell.geometry = geo; }
+    else { this.shell = new THREE.Mesh(geo, voxelMaterial()); this.shell.name = `${this.map.id}:shell`; this.shell.visible = false; this.root.add(this.shell); }
+    this.dirty = false; this.shellBoxes = m.length;
   }
   /** Intact panels block walking, driving and bullets; broken ones are gone (the owner's queries call this). */
   blocks(p) { return !p.broken; }
   repair() {
     for (const p of this.panels) { p.broken = false; p.hp = p.max; p.mesh.setMatrixAt(p.idx, p.matrix); p.mesh.setColorAt(p.idx, p.base); }
     for (const m of this.meshes) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-    this.brokenCount = 0;
+    this.brokenCount = 0; this.dirty = true;
   }
   stats() { return { panels: this.panels.length, broken: this.brokenCount, glass: this.panels.filter(p => p.m.opacity < 1).length }; }
 }
@@ -164,14 +210,14 @@ export class DestructionSystem {
     p.hp -= damage;
     if (p.hp <= 0) { this.breakPanel(p, h.point, h.normal, floorY); return { kind: m.kind, broken: true }; }
     const k = m.tint_min + (1 - m.tint_min) * Math.max(0, p.hp / p.max);
-    p.mesh.setColorAt(p.idx, _c.copy(p.base).multiplyScalar(k)); p.mesh.instanceColor.needsUpdate = true;
+    p.mesh.setColorAt(p.idx, _c.copy(p.base).multiplyScalar(k)); p.mesh.instanceColor.needsUpdate = true; p.set.dirty = true;
     this.debris.emit(h.point, h.normal, p.base, d.chip_count, d.chip_speed, d.chip_size, floorY);
     return { kind: m.kind, broken: false };
   }
   breakPanel(p, point, normal, floorY = 0) {
     if (p.broken) return;
     const d = p.m.debris;
-    p.broken = true; p.hp = 0; p.set.brokenCount++;
+    p.broken = true; p.hp = 0; p.set.brokenCount++; p.set.dirty = true;
     p.mesh.setMatrixAt(p.idx, ZERO); p.mesh.instanceMatrix.needsUpdate = true;
     if (point) this.debris.emit(point, normal, p.base, d.break_count, d.break_speed, d.break_size, floorY, p);
     this.onBreak?.('panel', p);

@@ -220,11 +220,12 @@
     "scope_axis_above_mount_m": 0.08,
     "max_time_s": 1.5,
     "max_range_m": 600,
-    "pool": 64,
+    "pool": 128,
     "tracer_start_m": 3,
     "tracer_length_m": 8,
     "tracer_width_m": 0.014,
-    "_note": "Unscaled 5.56 mm AR numbers: ~880 m/s from a 14.5-16 in barrel, 4 g bullet. Drag a = -k|v|v with k = 0.0008/m loses ~8% speed per 100 m. The range is only 60 m, so flight time is <= 70 ms and drop is ~2 cm; the visible effect is the sight height over the bore (iron 7.2 cm, scope 12.2 cm). Both sights are zeroed at 50 m: rounds hit a little low up close and cross the aim point at 50 m. Every step is swept (previous -> new position) so nothing tunnels."
+    "_note": "Unscaled 5.56 mm AR numbers: ~880 m/s from a 14.5-16 in barrel, 4 g bullet. Drag a = -k|v|v with k = 0.0008/m loses ~8% speed per 100 m. The range is only 60 m, so flight time is <= 70 ms and drop is ~2 cm; the visible effect is the sight height over the bore (iron 7.2 cm, scope 12.2 cm). Both sights are zeroed at 50 m: rounds hit a little low up close and cross the aim point at 50 m. Every step is swept (previous -> new position) so nothing tunnels.",
+    "_pool_note": "web-2.8: 64 -> 128 so a shotgun shell (8 pellets) plus rifle fire never recycles a live round early."
   },
   "world": {
     "_note": "Global light (web-2.5). Colors are LINEAR RGB. The menu Time-of-day slider blends dusk (0) -> afternoon (100); default_time is the starting value. sun_dir points FROM the scene TOWARD the sun (only the direction matters). interior_lift scales the ceiling emissive (so the room lamps matter at dusk). The ground is unlit and baked from hemi + sun with the same formula, so it always matches.",
@@ -384,8 +385,134 @@
   },
   "vehicle": {
     "_note": "web-2.7 pickup (js/vehicle.js, arcade). accel/brake m/s^2, speeds m/s (24 = 86 km/h), climb_m = highest ledge driven over (curbs 0.16 yes, pump islands 0.2 over the lot no), steering lock shrinks with speed (falloff m/s). Collision footprint = the truck incl. mirrors (2.28 m).",
-    "accel": 7.5, "max_speed": 24, "reverse_accel": 4.5, "max_reverse": 7, "brake": 14, "drag": 0.012, "roll": 0.6, "handbrake": 9,
-    "max_steer_deg": 34, "steer_rate": 3.2, "steer_falloff_ms": 14, "slide": 1.35, "climb_m": 0.18, "restitution": 0.15,
-    "chase": { "dist": 7.2, "height": 2.9, "look_h": 1.3, "lerp": 6, "fov": 68 }, "cockpit_fov": 72, "enter_range_m": 1.7, "step_hz": 120
+    "accel": 7.5,
+    "max_speed": 24,
+    "reverse_accel": 4.5,
+    "max_reverse": 7,
+    "brake": 14,
+    "drag": 0.012,
+    "roll": 0.6,
+    "handbrake": 9,
+    "max_steer_deg": 34,
+    "steer_rate": 3.2,
+    "steer_falloff_ms": 14,
+    "slide": 1.35,
+    "climb_m": 0.18,
+    "restitution": 0.15,
+    "chase": {
+      "dist": 7.2,
+      "height": 2.9,
+      "look_h": 1.3,
+      "lerp": 6,
+      "fov": 68
+    },
+    "cockpit_fov": 72,
+    "enter_range_m": 1.7,
+    "step_hz": 120
+  },
+  "sniper": {
+    "name": "Voxel_Sniper",
+    "fire_mode": "bolt",
+    "min_interval_s": 1.15,
+    "bolt_s": 0.9,
+    "bolt_travel_m": 0.06,
+    "mag_size": 5,
+    "reload_s": 2.8,
+    "reload_empty_s": 3.3,
+    "muzzle_velocity_mps": 850,
+    "drag_k_per_m": 0.0005,
+    "bullet_mass_kg": 0.0097,
+    "damage": 120,
+    "zero_m": 100,
+    "spread_hip_deg": 3.5,
+    "spread_ads_deg": 0.02,
+    "spread_move_add_deg": 3.0,
+    "spread_per_shot_deg": 0.0,
+    "spread_max_add_deg": 0.5,
+    "spread_recover_deg_s": 3.0,
+    "crouch_spread_mult": 0.75,
+    "recoil_pitch_deg": 3.4,
+    "recoil_yaw_deg": 0.6,
+    "ads_recoil_mult": 0.8,
+    "ads_zoom": 4.0,
+    "ads_time_s": 0.3,
+    "viewmodel_hip": {
+      "pos": [
+        0.2,
+        -0.25,
+        -0.36
+      ],
+      "yaw_deg": 4
+    },
+    "viewmodel_ads_scope": {
+      "pos": [
+        0.0,
+        -0.163,
+        -0.201
+      ],
+      "yaw_deg": 0
+    },
+    "viewmodel_near_m": {
+      "hip": 0.045,
+      "ads_iron": 0.05,
+      "ads_scope": 0.05,
+      "far": 2.5
+    },
+    "_note": "web-2.8 bolt-action sniper (models.Voxel_Sniper). One round, then the bolt cycles (0.9 s, no firing until it closes; 1.15 s between shots). 850 m/s, 9.7 g, 120 damage (one-shot torso on dummies / zombies), integrated 4x scope with the overlay, zeroed at 100 m from 68 mm under the optical axis. ADS puts the ocular lens 9 cm in front of the eye."
+  },
+  "shotgun": {
+    "name": "Voxel_Shotgun",
+    "fire_mode": "pump",
+    "min_interval_s": 0.8,
+    "pump_s": 0.55,
+    "pump_travel_m": 0.07,
+    "mag_size": 6,
+    "reload_mode": "shell",
+    "reload_start_s": 0.3,
+    "reload_shell_s": 0.45,
+    "reload_s": 2.9,
+    "reload_empty_s": 3.2,
+    "pellets": 8,
+    "pellet_spread_deg": 2.6,
+    "muzzle_velocity_mps": 400,
+    "drag_k_per_m": 0.006,
+    "bullet_mass_kg": 0.0035,
+    "damage": 16,
+    "zero_m": 20,
+    "max_time_s": 0.45,
+    "max_range_m": 90,
+    "spread_hip_deg": 1.6,
+    "spread_ads_deg": 0.6,
+    "spread_move_add_deg": 1.2,
+    "spread_per_shot_deg": 0.0,
+    "spread_max_add_deg": 0.5,
+    "spread_recover_deg_s": 4.0,
+    "crouch_spread_mult": 0.85,
+    "recoil_pitch_deg": 2.8,
+    "recoil_yaw_deg": 0.6,
+    "ads_recoil_mult": 0.85,
+    "viewmodel_hip": {
+      "pos": [
+        0.19,
+        -0.235,
+        -0.36
+      ],
+      "yaw_deg": 4
+    },
+    "viewmodel_ads_iron": {
+      "pos": [
+        0.0,
+        -0.128,
+        -0.271
+      ],
+      "yaw_deg": 0
+    },
+    "viewmodel_near_m": {
+      "hip": 0.045,
+      "ads_iron": 0.12,
+      "ads_scope": 0.1,
+      "far": 2.5
+    },
+    "_note": "web-2.8 pump shotgun (models.Voxel_Shotgun). One shell = 8 pellets (shared projectile pool, capped at `pellets`) in a 2.6 deg cone around the aim; each pellet 16 damage, 400 m/s, heavy drag, gone after 0.45 s / 90 m. Pump cycle 0.55 s after every shot. Reloads shell by shell (0.3 s start + 0.45 s per shell); fire interrupts the reload. Irons: rear ears / bead at y 0.128, bore 22 mm below, zeroed at 20 m; ADS puts the rear ears 24 cm in front of the eye."
   }
 }
