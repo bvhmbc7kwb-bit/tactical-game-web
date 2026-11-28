@@ -23,7 +23,7 @@ export class Player {
 
     this._fwd = new THREE.Vector3(); this._right = new THREE.Vector3(); this._want = new THREE.Vector3();
     this._off = new THREE.Vector3(); this._qy = new THREE.Quaternion(); this._eu = new THREE.Euler(0, 0, 0, 'YXZ');
-    this.world = null; this.fall = { vy: 0 };
+    this.world = null; this.fall = { vy: 0 }; this.driveCam = null;
     this.eye = new THREE.PerspectiveCamera(this.cam.fov_vertical_deg, aspect, this.cam.near_m ?? 0.01, 400);
     this.eye.rotation.order = 'YXZ';
     scene.add(this.eye);
@@ -37,7 +37,7 @@ export class Player {
     this.eyeSocketY = specs.models.Operator_Base.sockets.find(s => s.name === 'eye_camera').pos[1];
   }
 
-  get camera() { return this.thirdPerson ? this.tpCam : this.eye; }
+  get camera() { return this.driveCam || (this.thirdPerson ? this.tpCam : this.eye); } // driveCam: web-2.7 truck chase / seat camera
 
   addRecoil(pitch, yaw) { this.pitch = clamp(this.pitch + pitch, -1.45, 1.45); this.yaw -= yaw; }
 

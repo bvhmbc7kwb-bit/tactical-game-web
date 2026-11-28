@@ -4,6 +4,10 @@
  "profile": "voxel-3d",
  "id": "range-house",
  "name": "Range house (L-shaped, ~74 m2)",
+ "destruction": {
+  "system": "shared",
+  "note": "walls/glass/fixtures break through web-prototype/js/destruction.js; this map only declares materials (hp, breakable, debris), panel_grid and openings. See docs/TECH_NOTES.md."
+ },
  "units": "m",
  "up": "+y",
  "color_space": "linear",
@@ -31,6 +35,11 @@
    "opacity": 0.35,
    "hp": 1,
    "breakable": true,
+   "kind": "glass",
+   "debris": {
+    "break_count": 10,
+    "break_size": 0.035
+   },
    "note": "one round shatters it"
   },
   "wood_floor": {
@@ -40,19 +49,24 @@
     [0.17, 0.085, 0.04],
     [0.27, 0.14, 0.065]
    ],
-   "plank": [0.2, 1.2]
+   "plank": [0.2, 1.2],
+   "breakable": false
   },
   "foundation": {
-   "color": [0.55, 0.55, 0.54]
+   "color": [0.55, 0.55, 0.54],
+   "breakable": false
   },
   "ceiling": {
-   "color": [0.85, 0.85, 0.83]
+   "color": [0.85, 0.85, 0.83],
+   "breakable": false
   },
   "roof": {
-   "color": [0.3, 0.3, 0.32]
+   "color": [0.3, 0.3, 0.32],
+   "breakable": false
   },
   "stone": {
-   "color": [0.3, 0.3, 0.31]
+   "color": [0.3, 0.3, 0.31],
+   "breakable": false
   }
  },
  "panel_grid": {

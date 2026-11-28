@@ -301,6 +301,7 @@ export class Weapon {
     // Hide the viewmodel when looking through the scope (overlay takes over)
     const nr = w.viewmodel_near_m || { hip: 0.01, ads_iron: 0.01, ads_scope: 0.01 };
     this.vmNear = lerp(nr.hip, this.scopeOn ? nr.ads_scope : nr.ads_iron, a); // near plane of the viewmodel pass (main.js)
+    this.vmFar = nr.far || 0; // far plane of the viewmodel pass (0 = keep the camera's)
     const scoped = this.scopeOn && this.aim > 0.92;
     this.view.visible = !scoped;
     this.hud.setScoped(scoped);

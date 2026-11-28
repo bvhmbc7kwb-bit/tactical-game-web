@@ -191,4 +191,38 @@ export class Sfx {
     if (open) this._tone(c, W, t + 0.03, 0.35, { f0: 420, f1: 520, type: 'sawtooth', gain: 0.025 });
     else this._tone(c, W, t + 0.38, 0.12, { f0: 120, f1: 60, gain: 0.5 });
   }
+  /** web-2.7 truck engine: one looping sawtooth through a lowpass (created once, on first use); pitch/volume follow rpm. */
+  engine(on, rpm = 0, load = 0) {
+    if (!this.live) return;
+    const c = this.ctx, t = c.currentTime;
+    if (!this.eng) {
+      const o = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0;
+      const g2 = c.createGain(); g2.gain.value = 0.35;
+      o.connect(f); o2.connect(g2).connect(f); f.connect(g).connect(this.bus.world); o.start(); o2.start();
+      this.eng = { o, o2, f, g };
+    }
+    const e = this.eng, hz = 38 + rpm * 95;
+    e.o.frequency.setTargetAtTime(hz, t, 0.06); e.o2.frequency.setTargetAtTime(hz * 0.5, t, 0.06);
+    e.f.frequency.setTargetAtTime(300 + 900 * load + 400 * rpm, t, 0.08);
+    e.g.gain.setTargetAtTime(on ? 0.05 + 0.07 * load : 0, t, on ? 0.08 : 0.25);
+  }
+  /** Horn: two detuned square tones while held. */
+  horn(on) {
+    if (!this.live) return;
+    const c = this.ctx, t = c.currentTime;
+    if (!this.hornV) {
+      const g = c.createGain(); g.gain.value = 0; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800;
+      for (const hz of [392, 494]) { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = hz; o.connect(f); o.start(); }
+      f.connect(g).connect(this.bus.world); this.hornV = g;
+    }
+    this.hornV.gain.setTargetAtTime(on ? 0.09 : 0, t, 0.02);
+  }
+  /** Vehicle impact: low thump scaled by impact speed. */
+  crash(k = 1) {
+    if (!this.live) return;
+    const c = this.ctx, t = c.currentTime;
+    this._noise(c, this.bus.world, this.noise, t, 0.18, { type: 'lowpass', f0: 700, f1: 120, q: 1, gain: Math.min(0.9, 0.2 + 0.1 * k) });
+    this._tone(c, this.bus.world, t, 0.2, { f0: 90, f1: 45, gain: Math.min(0.6, 0.15 + 0.08 * k) });
+  }
 }

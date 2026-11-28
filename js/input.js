@@ -4,7 +4,7 @@
 //   aim, fire, fireTap (a press that may be shorter than one frame), sprint (held),
 //   pressed:Set of one-shot actions, pad:{down,strong,ly} for the menu.
 
-import { ACTIONS, BUTTON_COUNT, MENU_BUTTON, TRIGGERS, MODEABLE, CONTINUOUS } from './bindings.js';
+import { ACTIONS, BUTTON_COUNT, MENU_BUTTON, TRIGGERS, MODEABLE, CONTINUOUS, groupOf } from './bindings.js';
 const LEANS = ['leanL', 'leanR'];
 
 const KEY_ACTIONS = { KeyR: 'reloadForce', KeyF: 'use', KeyV: 'view', KeyK: 'clearHoles', KeyH: 'menu', Escape: 'menuEsc',
@@ -36,6 +36,8 @@ export class Input {
     this.onSourceChange = null;
     this.onGamepad = null;
     this.enabled = true;
+    this.mode = 'foot';        // web-2.7: 'foot' | 'vehicle' - which binding group is live
+    this.fDownAt = 0; this.fHoldFired = false; // keyboard F while driving: tap = exit, hold = reset
 
     addEventListener('keydown', e => {
       if (e.repeat) return;
@@ -121,7 +123,8 @@ export class Input {
     // ---- gesture layer (web-2.5): per button press / tap / hold events ----
     const now = performance.now(), thr = this.settings.holdMs || 260, B = this.settings.bindings;
     const ev = [], hasHold = new Set();
-    for (const a of ACTIONS) { const v = B[a.id]; if (v && v.g === 'hold') hasHold.add(v.b); }
+    const live = ACTIONS.filter(a => groupOf(a) === this.mode); // only the live group's bindings act (vehicle actions reuse on-foot buttons)
+    for (const a of live) { const v = B[a.id]; if (v && v.g === 'hold') hasHold.add(v.b); }
     for (let i = 0; i < BUTTON_COUNT; i++) {
       const press = down[i] && !this.prev[i], release = !down[i] && this.prev[i];
       if (press) { this.downAt[i] = now; this.holdFired[i] = false; }
@@ -131,7 +134,7 @@ export class Input {
       const tapEnd = release && !this.holdFired[i] && dur < thr;
       ev[i] = { press, release, holdStart, tapEnd };
     }
-    for (const a of ACTIONS) {
+    for (const a of live) {
       const v = B[a.id];
       if (!v) { out.hold[a.id] = false; continue; }
       const i = v.b, e = ev[i];
@@ -145,7 +148,7 @@ export class Input {
     }
     // Smart context button: hip action when not aiming, ADS action while aiming; latched for the whole press.
     const C = this.settings.context;
-    if (C.on && C.button != null) {
+    if (C.on && C.button != null && this.mode === 'foot') {
       const cb = C.button;
       if (down[cb] && !this.prev[cb]) {
         this.ctxTarget = this.settings.contextAction(this.aimPrev);
@@ -163,6 +166,10 @@ export class Input {
     out.moveX = mx; out.moveY = -my;
     out.lookX = lx * curve; out.lookY = ly * curve;
     out.pad.lx = gp.axes[0] || 0; out.pad.ly = gp.axes[1] || 0;
+    if (this.mode === 'vehicle') { // analog drive inputs: trigger value when the action sits on LT / RT, else 0 / 1
+      const val = id => { const v = B[id]; if (!v || !down[v.b]) return 0; const b = gp.buttons[v.b]; return TRIGGERS.includes(v.b) ? Math.min(1, Math.max(0.15, b.value || 0)) : 1; };
+      out.drive = { throttle: val('vThrottle'), brake: val('vBrake'), steer: mx };
+    }
     if (Math.abs(mx) + Math.abs(my) + Math.abs(lx) + Math.abs(ly) > 0) out.any = true;
     return out;
   }
@@ -239,6 +246,26 @@ export class Input {
       }
       if (id === 'sprint' && aimOn && this.touch.sprint) { this.touch.sprint = false; s.sprint = active; this.onTouchSync?.(); } // touch SPRINT can't latch during ADS
     }
+    if (this.mode === 'vehicle') {
+      // keyboard W/S/A/D (+ arrows), Space handbrake, G horn; F tap = exit, F hold = reset; touch stick = throttle/brake + steer
+      const kb = (c1, c2) => (k(c1) || k(c2) ? 1 : 0);
+      const d = g?.drive || { throttle: 0, brake: 0, steer: 0 };
+      s.drive = {
+        throttle: Math.min(1, d.throttle + kb('KeyW', 'ArrowUp') + Math.max(0, this.touch.moveY)),
+        brake: Math.min(1, d.brake + kb('KeyS', 'ArrowDown') + Math.max(0, -this.touch.moveY)),
+        steer: Math.max(-1, Math.min(1, d.steer + kb('KeyD', 'ArrowRight') - kb('KeyA', 'ArrowLeft') + this.touch.moveX)),
+        handbrake: !!g?.hold?.vHandbrake || this.keys.has('Space'),
+        horn: !!g?.hold?.vHorn || this.keys.has('KeyG'),
+      };
+      const fDown = this.keys.has('KeyF'), now = performance.now();
+      if (fDown && !this.fWas) { this.fDownAt = now; this.fHoldFired = false; }
+      if (fDown && !this.fHoldFired && now - this.fDownAt >= (S.holdMs || 260)) { this.fHoldFired = true; s.pressed.add('vReset'); }
+      if (!fDown && this.fWas && !this.fHoldFired) s.pressed.add('vExit');
+      this.fWas = fDown;
+      s.pressed.delete('use'); // F is handled above while driving
+      if (s.pressed.delete('view')) s.pressed.add('vCamera');
+      if (s.pressed.delete('reload')) s.pressed.add('vExit'); // touch context button
+    } else this.fWas = this.keys.has('KeyF');
     const m = Math.hypot(s.moveX, s.moveY);
     if (m > 1) { s.moveX /= m; s.moveY /= m; }
     if (!this.enabled) { // menu open: gameplay input is paused, only menu keys pass
@@ -248,7 +275,14 @@ export class Input {
     return s;
   }
 
-  /** Entering ADS stops sprint (toggle latch and touch latch cleared; a held sprint input must be re-pressed). */
+  /** web-2.7: switch the live binding group ('foot' | 'vehicle'). A key / button still held from the switch is ignored. */
+  setMode(m) {
+    if (this.mode === m) return;
+    this.mode = m; this.fWas = this.keys.has('KeyF'); this.fHoldFired = true;
+    this.holdFired.fill(true); // a press in progress can't turn into a tap / hold of the new group
+    this.tog = {}; this.suppress = {}; this.ctxTarget = null;
+  }
+    /** Entering ADS stops sprint (toggle latch and touch latch cleared; a held sprint input must be re-pressed). */
   onAimStart() {
     this.tog.sprint = false; this.suppress.sprint = true;
     if (this.touch.sprint) { this.touch.sprint = false; this.onTouchSync?.(); }

@@ -148,3 +148,6 @@ input[type=range] { touch-action: none; }
 .row .gest.tap { background: #1f3550; border-color: #6fb0ff; color: #cfe5ff; }
 .row .gest.hold { background: #3b2a45; border-color: #c48cff; color: #e8d2ff; }
 .row .gest.fixed { background: transparent; border-color: rgba(255,255,255,.12); color: rgba(255,255,255,.4); cursor: default; }
+
+/* web-2.7: weapons are put away while driving - no crosshair / ammo / attachment chips / stance */
+#hud.driving #crosshair, #hud.driving #hitmarker, #hud.driving #scopeOverlay, #hud.driving #bottomRight, #hud.driving #bottomLeft { display: none; }

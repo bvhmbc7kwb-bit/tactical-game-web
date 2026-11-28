@@ -6,7 +6,9 @@ import { setupTouch } from './touch.js';
 import { Player } from './player.js';
 import { Weapon } from './weapon.js';
 import { Targets } from './targets.js';
-import { House, loadMap } from './house.js';
+import { Building, loadBuildings } from './building.js';
+import { DestructionSystem } from './destruction.js';
+import { Vehicle } from './vehicle.js';
 import { loadRoadside, WorldSet } from './roadside.js';
 import { Hud } from './hud.js';
 import { Sfx } from './audio.js';
@@ -32,10 +34,10 @@ function makeGround() {
 }
 
 async function boot() {
-  const [specs, tuning, houseData, roadside] = await Promise.all([
+  const [specs, tuning, buildingData, roadside] = await Promise.all([
     loadSpecs(`data/specs.json?v=${VERSION}`),
     fetch(`data/tuning.json?v=${VERSION}`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`tuning ${r.status}`); return r.json(); }),
-    loadMap('data/maps/range_house.json', VERSION),
+    loadBuildings('data/maps/buildings.json', VERSION), // web-2.7: every building is data (range house, gas store)
     loadRoadside(VERSION), // web-2.6: road, gas station, pickup, zombie (static, merged)
   ]);
   const settings = new Settings();
@@ -95,9 +97,15 @@ async function boot() {
   const sfx = new Sfx();
   const input = new Input(tuning, settings);
   const targets = new Targets(scene, specs, tuning);
-  const house = new House(scene, houseData);
+  // web-2.7: ONE shared destruction system for every building; buildings are generic and data-driven (building.js)
+  const destruction = new DestructionSystem(scene);
+  const buildings = buildingData.map(d => new Building(scene, d, destruction));
+  const house = buildings[0]; // the range house (kept for tools/tests and older callers)
   scene.add(roadside.root);
-  const world = new WorldSet(house, roadside); // player collision, bullets and impacts see the house + the roadside props
+  const world = new WorldSet(buildings, roadside, destruction); // collision, bullets and impacts see every building + roadside + vehicles
+  const vehicles = roadside.vehicleSpawns.map(sp => new Vehicle(scene, sp, tuning.vehicle || {}));
+  world.vehicles.push(...vehicles);
+  let truck = vehicles[0] || null; // the vehicle being driven (or last driven); vehicles[] can hold more
   // ---- world lighting (web-2.5): dusk by default, a Time-of-day slider blends toward afternoon. Only colors,
   // intensities and the sun direction change (uniforms), so no shader is ever rebuilt.
   const WL = tuning.world;
@@ -106,7 +114,7 @@ async function boot() {
     scene.background.setRGB(...L('sky')); scene.fog.color.setRGB(...L('fog'));
     hemi.color.setRGB(...L('hemi_sky')); hemi.groundColor.setRGB(...L('hemi_ground')); hemi.intensity = N('hemi_intensity');
     sun.color.setRGB(...L('sun_color')); sun.intensity = N('sun_intensity'); sun.position.set(...L('sun_dir')).normalize().multiplyScalar(60);
-    bakeGround(); house.setAmbient(N('interior_lift'));
+    bakeGround(); for (const b of buildings) b.setAmbient(N('interior_lift'));
   };
   applyWorld((settings.timeOfDay ?? WL.default_time ?? 0) / 100);
   targets.world = world;
@@ -128,24 +136,65 @@ async function boot() {
   settings.onChange(() => { weapon.applyAttachments(); applyPaper(); applyAudio(); applyWorld(settings.timeOfDay / 100); });
   const command = c => {
     if (c === 'clearHoles') { targets.clearHoles(); hud.toast('Paper holes cleared'); }
-    else if (c === 'repairHouse') { house.repair(); hud.toast('House walls rebuilt'); }
-    else if (c === 'resetBuilding') { house.resetAll(); hud.toast('Building reset: walls, glass, lights, doors closed'); }
+    else if (c === 'repairHouse') { destruction.repairWalls(); hud.toast('Walls rebuilt'); }
+    else if (c === 'resetBuilding') { destruction.resetAll(); hud.toast(`Buildings reset (${buildings.length}): walls, glass, lights, doors closed`); }
+    else if (c === 'resetTruck' && truck) { truck.reset(); hud.toast('Truck reset to its parking spot'); }
   };
-  house.onDoor = (d, open) => sfx.door(open);
+  for (const b of buildings) b.onDoor = (d, open) => sfx.door(open);
+  for (const v of vehicles) v.onImpact = speed => { sfx.crash(Math.min(1, speed / 12)); if (v.driver) input.rumble(Math.min(0.6, speed / 15), 120); }; // thud (+ rumble if vibration is on)
   // ---- doors: X (tap) uses a door you are close to and facing; otherwise it reloads ----
   let usable = null;
   const _fwd = new THREE.Vector3(), _eye = new THREE.Vector3();
+  const IDLE = { fire: false, fireTap: false, aim: false, sprint: false, crouch: false, leanL: false, leanR: false, moveX: 0, moveY: 0, lookX: 0, lookY: 0, gpLookX: 0, gpLookY: 0, pressed: new Set() };
   const useLabel = () => {
     if (input.lastSource === 'keyboard') return 'F';
     if (input.lastSource === 'touch') return 'RELOAD btn';
     const b = settings.bindings.reload || settings.bindings.use;
     return b ? settings.label(settings.bindings.reload ? 'reload' : 'use') : 'F';
   };
+  // ---- context / use (X tap / F / touch RELOAD): a list of interactable providers, checked in order. Each returns
+  // null or a candidate { kind, label, touch, use() }. A new interactable type (e.g. an ammo crate) = one more provider.
+  const interactables = [
+    (eye, fwd) => { for (const b of buildings) { const d = b.usableDoor(eye, fwd); if (d) { const open = b.isOpen(d);
+      return { kind: 'door', door: d, building: b, label: open ? 'Close' : 'Open', touch: open ? 'CLOSE' : 'OPEN', use: () => b.toggleDoor(d) }; } } return null; },
+    (eye, fwd) => { for (const v of vehicles) if (v.canEnter(player.pos, fwd)) return { kind: 'vehicle', vehicle: v, truck: v, label: `Enter ${v.label}`, touch: 'ENTER', use: () => enterTruck(v) }; return null; },
+  ];
   const updateUsable = () => {
     usable = null;
-    if (!player.thirdPerson && !menu.isOpen) { player.eye.getWorldPosition(_eye); player.eye.getWorldDirection(_fwd); usable = house.usableDoor(_eye, _fwd); }
-    hud.setPrompt(usable ? `${useLabel()}  ${house.isOpen(usable) ? 'Close' : 'Open'}` : '');
-    touch.setLabel('reload', usable ? (house.isOpen(usable) ? 'CLOSE' : 'OPEN') : 'RELOAD');
+    if (!player.thirdPerson && !menu.isOpen) {
+      player.eye.getWorldPosition(_eye); player.eye.getWorldDirection(_fwd);
+      for (const f of interactables) if ((usable = f(_eye, _fwd))) break;
+    }
+    hud.setPrompt(usable ? `${useLabel()}  ${usable.label}` : '');
+    touch.setLabel('reload', usable ? usable.touch : 'RELOAD');
+  };
+  const useThing = () => { if (!usable) return false; usable.use(); return true; };
+  // ---- truck (web-2.7): enter / exit / reset; weapons are put away while driving ----
+  const drivingNow = () => !!(truck && truck.driver === player);
+  const vLabel = id => input.lastSource === 'keyboard' ? ({ vExit: 'F', vReset: 'hold F', vCamera: 'V' }[id]) : input.lastSource === 'touch' ? 'EXIT btn' : settings.label(id);
+  const enterTruck = (v = truck) => {
+    truck = v; truck.driver = player; truck.camInit = false; truck.lookYaw = 0; truck.lookPitch = 0;
+    input.setMode('vehicle'); input.mouse.fire = input.mouse.aim = false;
+    weapon.view.visible = false; hud.setScoped(false); player.thirdPerson = false;
+    $('hud').classList.add('driving');
+    touch.setLabel('reload', 'EXIT');
+    hud.toast(`Driving: ${settings.label('vThrottle')} gas · ${settings.label('vBrake')} brake/reverse · stick steer · ${settings.label('vHandbrake')} handbrake · ${vLabel('vExit')} exit · ${vLabel('vCamera')} camera`, 4);
+    sfx.door(true);
+  };
+  const freeSpot = (x, z, y) => {
+    let ok = true; const r = 0.32;
+    world.forEachBlocker(x, z, 1, b => { if (!ok || b[4] <= y + 0.35 || b[1] >= y + 1.75) return; const dx = Math.max(b[0] - x, 0, x - b[3]), dz = Math.max(b[2] - z, 0, z - b[5]); if (dx * dx + dz * dz < r * r) ok = false; });
+    return ok;
+  };
+  const exitTruck = () => {
+    const p = truck.exitSpot(freeSpot);
+    if (!p) { hud.toast('No room to get out here'); return false; }
+    truck.driver = null; player.driveCam = null;
+    player.pos.set(p.x, world.supportAt(p.x, p.z, truck.pos.y + 0.3), p.z); player.vel.set(0, 0, 0); player.fall.vy = 0;
+    player.yaw = truck.yaw + Math.PI; player.pitch = 0;
+    input.setMode('foot'); sfx.engine(false); sfx.horn(false); sfx.door(false);
+    $('hud').classList.remove('driving');
+    return true;
   };
 
   // World pass, then the viewmodel (layer 1) after a depth clear so the rifle never clips into walls.
@@ -156,9 +205,11 @@ async function boot() {
     if (cam === player.eye && weapon.view.visible) {
       const bg = scene.background; scene.background = null; // a Color background would force a clear
       renderer.autoClear = false; renderer.clearDepth();
-      const n0 = cam.near; cam.near = weapon.vmNear || n0; cam.updateProjectionMatrix(); // clips the stock in iron ADS
+      // Own near/far for the viewmodel (tuning weapon.viewmodel_near_m): clips the stock in iron ADS, and a tight
+      // 0.045-2.5 m range at hip keeps depth precision high on the viewmodel (web-2.7 scope z-fight check).
+      const n0 = cam.near, f0 = cam.far; cam.near = weapon.vmNear || n0; cam.far = weapon.vmFar || f0; cam.updateProjectionMatrix();
       cam.layers.set(1); renderer.render(scene, cam); cam.layers.set(0);
-      cam.near = n0; cam.updateProjectionMatrix();
+      cam.near = n0; cam.far = f0; cam.updateProjectionMatrix();
       renderer.autoClear = true; scene.background = bg;
     }
   };
@@ -181,7 +232,7 @@ async function boot() {
   // ---- menu ----
   const menu = new Menu({
     root: $('menu'), settings, input, sfx, onCommand: c => command(c),
-    stats: () => { const h = house.stats(); return `Now: ${h.broken} / ${h.panels} wall + glass panels broken · lights on ${h.lightsOn} / ${h.lights} · door ${h.doorsOpen ? 'open' : 'closed'}.`; },
+    stats: () => { const d = destruction.stats(), L = buildings.reduce((a, b) => [a[0] + b.lightsOn, a[1] + b.lights.length], [0, 0]); return `Now: ${d.broken} / ${d.panels} wall + glass panels broken in ${d.buildings} buildings · lights on ${L[0]} / ${L[1]} · doors open ${buildings.reduce((n, b) => n + b.stats().doorsOpen, 0)}.`; },
     onToggle: open => {
       input.enabled = !open;
       input.mouse.fire = input.mouse.aim = false;
@@ -217,7 +268,9 @@ async function boot() {
   $('startBtn').disabled = false;
   $('buildTag').textContent = BUILD;
 
-  addEventListener('resize', () => { ratio = Math.min(ratio, Math.sqrt(MAX_PIXELS / (innerWidth * innerHeight))); applySize(); player.setAspect(innerWidth / innerHeight); });
+  const setAspect = () => { player.setAspect(innerWidth / innerHeight); for (const v of vehicles) { v.chaseCam.aspect = innerWidth / innerHeight; v.chaseCam.updateProjectionMatrix(); } };
+  setAspect();
+  addEventListener('resize', () => { ratio = Math.min(ratio, Math.sqrt(MAX_PIXELS / (innerWidth * innerHeight))); applySize(); setAspect(); });
 
   // ---- pre-warm: build every shader program now (scene, effects, third-person body, scope/suppressor), not on the first shot ----
   player.body.visible = true; targets.prewarm(true);
@@ -251,9 +304,15 @@ async function boot() {
       if (a === 'menu') { if (menu.isOpen && menu.listening) menu.cancelListen(); else if (menu.isOpen) menu.close(); else openMenu(); continue; }
       if (a === 'menuEsc') { if (menu.isOpen) { menu.listening ? menu.cancelListen() : menu.close(); } else if (!document.pointerLockElement) openMenu(); continue; }
       if (menu.isOpen) continue;
-      if (a === 'reload') { if (usable) house.toggleDoor(usable); else weapon.startReload(); }   // context: use door / reload
+      if (drivingNow()) { // vehicle group (input.mode = 'vehicle')
+        if (a === 'vExit') exitTruck();
+        else if (a === 'vReset') { truck.reset(); hud.toast('Truck reset to its parking spot'); }
+        else if (a === 'vCamera') { truck.camMode = truck.camMode === 'chase' ? 'cockpit' : 'chase'; truck.camInit = false; hud.toast(truck.camMode === 'chase' ? 'Chase camera' : 'First person (driver seat)'); }
+        continue;
+      }
+      if (a === 'reload') { if (!useThing()) weapon.startReload(); }   // context: use door / enter truck / reload
       else if (a === 'reloadForce') weapon.startReload();
-      else if (a === 'use') { if (usable) house.toggleDoor(usable); }
+      else if (a === 'use') useThing();
       else if (a === 'clearHoles') command('clearHoles');
       else if (a === 'switchWeapon') weapon.switchWeapon();             // web-2.6: Y / wheel / touch: rifle <-> pistol
       else if (a === 'weaponRifle') weapon.switchWeapon('rifle');       // key 1
@@ -263,24 +322,40 @@ async function boot() {
     if (menu.isOpen) {
       hud.setPrompt('');
       menu.update(dt, st.pad);   // gameplay is paused: no player/weapon update, no firing, no movement
-      targets.update(dt); house.update(dt);
+      targets.update(dt); for (const b of buildings) b.update(dt); destruction.update(dt);
+      sfx.engine(false); sfx.horn(false);
       hud.update(dt);
       draw();
       return;
     }
+    if (drivingNow()) {
+      truck.update(dt, st.drive, world);
+      player.driveCam = truck.updateCamera(dt, st, player.eye);
+      player.pos.copy(truck.pos); player.vel.set(0, 0, 0);
+      weapon.update(dt, IDLE, player); weapon.view.visible = false; hud.setScoped(false); // in-flight rounds finish; no firing
+      const d = st.drive || {};
+      sfx.engine(true, Math.min(1, Math.abs(truck.speed) / truck.T.max_speed), d.throttle || 0); sfx.horn(!!d.horn);
+      hud.setPrompt(`${Math.round(truck.kmh)} km/h  ·  ${vLabel('vExit')}  Exit ${truck.label}  ·  ${vLabel('vReset')}  Reset  ·  ${vLabel('vCamera')}  Camera`);
+      targets.update(dt); for (const b of buildings) b.update(dt); destruction.update(dt);
+      hud.setStance(false, 0, false);
+      hud.update(dt);
+      draw();
+      return;
+    }
+    for (const v of vehicles) if (!v.driver && (v.speed !== 0 || v.vy !== 0)) v.update(dt, null, world); // coasting to a stop after you get out
     player.update(dt, st, weapon);
     weapon.update(dt, st, player);
     touch.setLabel('weapon', (weapon.pending || weapon.active) === 'rifle' ? 'PISTOL' : 'RIFLE');
     updateUsable();
     if (player.thirdPerson) { weapon.view.visible = false; hud.setScoped(false); }
-    targets.update(dt); house.update(dt);
+    targets.update(dt); for (const b of buildings) b.update(dt); destruction.update(dt);
     hud.setStance(player.crouched, player.leanTarget, player.thirdPerson);
     hud.update(dt);
     draw();
   };
   renderer.setAnimationLoop(() => { try { frame(); } catch (e) { reportError('frame', e); } });
 
-  window.__game = { THREE, scene, renderer, player, weapon, targets, house, roadside, world, command, draw, input, hud, specs, tuning, settings, menu, start, sfx, hemi, sun, applyWorld, get usable() { return usable; }, get started() { return started; } };
+  window.__game = { THREE, scene, renderer, player, weapon, targets, house, buildings, destruction, get truck() { return truck; }, vehicles, enterTruck: v => enterTruck(v), exitTruck: () => exitTruck(), roadside, world, command, draw, input, hud, specs, tuning, settings, menu, start, sfx, hemi, sun, applyWorld, get usable() { return usable; }, get started() { return started; } };
 }
 
 boot().catch(err => {

@@ -1,0 +1,6 @@
+{
+ "format": "siege-building-list",
+ "version": "0.1",
+ "note": "web-2.7: every enterable / breakable building in the world. Each is a siege-map voxel-3d map loaded by the ONE generic Building class (js/building.js) with destruction from the shared system (js/destruction.js). Add a building = generate its map + add it here; no code. Checked by tools/verify_props.py and tools/tests/check_shared_destruction.py.",
+ "buildings": ["data/maps/range_house.json", "data/maps/gas_store.json"]
+}

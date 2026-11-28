@@ -30,8 +30,20 @@ export const ACTIONS = [
   { id: 'view',     label: '3rd-person inspect',   mode: 'tap',  def: { b: 8, g: 'press' },  key: 'V' },
   { id: 'switchWeapon', label: 'Switch weapon (rifle / pistol)', mode: 'tap', def: { b: 3, g: 'press' }, key: '1 / 2 / wheel' }, // web-2.6
   { id: 'clearHoles', label: 'Clear paper holes',  mode: 'tap',  def: { b: 13, g: 'press' }, key: 'K' },  // web-2.6: Y -> D-pad down
+  // web-2.7 VEHICLE group: active only while driving, so they may reuse on-foot buttons (clashes are per group).
+  // Steering is the left stick (or A / D), like walking. Analog actions read the trigger value when bound to LT / RT.
+  { id: 'vThrottle',  group: 'vehicle', label: 'Throttle',               mode: 'hold', def: { b: 7, g: 'press' }, key: 'W / ↑', pressOnly: true, analog: true },
+  { id: 'vBrake',     group: 'vehicle', label: 'Brake / reverse',        mode: 'hold', def: { b: 6, g: 'press' }, key: 'S / ↓', pressOnly: true, analog: true },
+  { id: 'vHandbrake', group: 'vehicle', label: 'Handbrake',              mode: 'hold', def: { b: 0, g: 'press' }, key: 'Space' },
+  { id: 'vExit',      group: 'vehicle', label: 'Exit truck',             mode: 'tap',  def: { b: 2, g: 'tap' },   key: 'F (tap)' },
+  { id: 'vReset',     group: 'vehicle', label: 'Reset truck (stuck / flipped)', mode: 'tap', def: { b: 2, g: 'hold' }, key: 'F (hold)' },
+  { id: 'vCamera',    group: 'vehicle', label: 'Camera: chase / first person', mode: 'tap', def: { b: 8, g: 'press' }, key: 'V' },
+  { id: 'vHorn',      group: 'vehicle', label: 'Horn',                   mode: 'hold', def: { b: 1, g: 'press' }, key: 'G' },
 ];
-export const CONTINUOUS = new Set(['fire', 'aim', 'sprint', 'crouch', 'leanL', 'leanR']); // have a held state (others are one-shots)
+export const GROUPS = { foot: 'On foot', vehicle: 'Vehicle (while driving)' };
+export const groupOf = a => a.group || 'foot';
+const same = (a, b) => groupOf(a) === groupOf(b);
+export const CONTINUOUS = new Set(['fire', 'aim', 'sprint', 'crouch', 'leanL', 'leanR', 'vThrottle', 'vBrake', 'vHandbrake', 'vHorn']); // have a held state (others are one-shots)
 const sameBinding = (x, y) => !!x && !!y && x.b === y.b && x.g === y.g;
 /** Do two gestures on the SAME button clash? (press clashes with everything; tap+hold can share a button) */
 export const clashes = (g1, g2) => g1 === 'press' || g2 === 'press' || g1 === g2;
@@ -76,7 +88,7 @@ export const CONTEXT_ACTIONS = ['sprint', 'crouch', 'leanL', 'leanR', 'reload', 
 export const DEFAULT_CONTEXT = { on: true, button: 10, hip: 'sprint', ads: 'leanL' }; // LS click: sprint / lean left
 
 const KEY = 'tactical-game-web-settings-v2'; // same key as web-2.0 so saved bindings/sensitivity carry over; new fields are optional
-export const INPUT_VERSION = 4;            // 3 = web-2.5 button+gesture bindings, 4 = web-2.6 Switch weapon on Y
+export const INPUT_VERSION = 5;            // 3 = web-2.5 button+gesture bindings, 4 = web-2.6 Switch weapon on Y, 5 = web-2.7 vehicle group
 
 export class Settings {
   constructor() {
@@ -116,7 +128,7 @@ export class Settings {
           // web-2.6: Y becomes Switch weapon. Clear paper holes leaves Y for D-pad down (when that is free; K still
           // works). Switch weapon takes Y if nothing else of yours is on it, else the first free of RB / D-pad left /
           // D-pad right / D-pad up / A, else stays unbound (bind it in Menu > Controls).
-          const used = (b, except) => (this.context.on && this.context.button === b) || ACTIONS.some(a => a.id !== except && this.bindings[a.id]?.b === b);
+          const used = (b, except) => (this.context.on && this.context.button === b) || ACTIONS.some(a => !a.group && a.id !== except && this.bindings[a.id]?.b === b);
           const ch = this.bindings.clearHoles;
           if (ch && ch.b === 3) this.bindings.clearHoles = used(13, 'clearHoles') ? null : { b: 13, g: 'press' };
           const free = [3, 5, 14, 15, 12, 0].find(b => !used(b, 'switchWeapon'));
@@ -144,8 +156,8 @@ export class Settings {
       const v = this.bindings[a.id];
       if (!v) continue;
       if (a.pressOnly && v.g !== 'press') v.g = 'press';
-      if ((this.context.on && v.b === this.context.button) || kept.some(k => k.b === v.b && clashes(k.g, v.g))) this.bindings[a.id] = null;
-      else kept.push(v);
+      if ((!a.group && this.context.on && v.b === this.context.button) || kept.some(k => k.grp === groupOf(a) && k.b === v.b && clashes(k.g, v.g))) this.bindings[a.id] = null;
+      else kept.push({ ...v, grp: groupOf(a) });
     }
   }
 
@@ -162,8 +174,8 @@ export class Settings {
     return withGesture && v.g !== 'press' ? `${BUTTON_NAMES[v.b]} (${v.g})` : BUTTON_NAMES[v.b];
   }
   /** First action bound to `button` (any gesture, or one that clashes with `gesture`). */
-  actionOn(button, gesture = null) { return ACTIONS.find(a => { const v = this.bindings[a.id]; return v && v.b === button && (gesture == null || clashes(v.g, gesture)); }); }
-  actionsOn(button) { return ACTIONS.filter(a => this.bindings[a.id]?.b === button); }
+  actionOn(button, gesture = null, group = 'foot') { return ACTIONS.find(a => { const v = this.bindings[a.id]; return groupOf(a) === group && v && v.b === button && (gesture == null || clashes(v.g, gesture)); }); }
+  actionsOn(button, group = 'foot') { return ACTIONS.filter(a => groupOf(a) === group && this.bindings[a.id]?.b === button); }
 
   /**
    * Bind `actionId` to `button`. If another action already uses it, the two swap
@@ -172,21 +184,21 @@ export class Settings {
    */
   bind(actionId, button, gesture) {
     if (button === MENU_BUTTON) return { rejected: true };
-    if (this.context.on && button === this.context.button) return { rejected: 'context' };
     const act = ACTIONS.find(a => a.id === actionId);
+    if (!act.group && this.context.on && button === this.context.button) return { rejected: 'context' };
     const old = this.bindings[actionId];
     const g = act.pressOnly ? 'press' : (gesture || old?.g || 'press');
     const want = { b: button, g };
     let res = {};
     // every other action whose gesture clashes on that button: the first takes this action's old binding (when that
     // fits), the rest become unbound
-    const others = ACTIONS.filter(a => a.id !== actionId && this.bindings[a.id] && this.bindings[a.id].b === button && clashes(this.bindings[a.id].g, g));
+    const others = ACTIONS.filter(a => a.id !== actionId && same(a, act) && this.bindings[a.id] && this.bindings[a.id].b === button && clashes(this.bindings[a.id].g, g));
     this.bindings[actionId] = want;
     others.forEach((o, i) => {
       let to = null;
       if (i === 0 && old && !o.pressOnly) {
         const cand = { b: old.b, g: o.pressOnly ? 'press' : this.bindings[o.id].g };
-        if (!ACTIONS.some(a => a.id !== o.id && this.bindings[a.id] && this.bindings[a.id].b === cand.b && clashes(this.bindings[a.id].g, cand.g))) to = cand;
+        if (!ACTIONS.some(a => a.id !== o.id && same(a, o) && this.bindings[a.id] && this.bindings[a.id].b === cand.b && clashes(this.bindings[a.id].g, cand.g))) to = cand;
       } else if (i === 0 && old && o.pressOnly && old.g === 'press') to = { ...old };
       this.bindings[o.id] = to;
       if (i === 0) res = { other: o, otherNow: to };
@@ -199,7 +211,7 @@ export class Settings {
   setGesture(actionId, g) {
     const v = this.bindings[actionId], act = ACTIONS.find(a => a.id === actionId);
     if (!v || act.pressOnly) return { rejected: true };
-    const cleared = ACTIONS.filter(a => a.id !== actionId && this.bindings[a.id]?.b === v.b && clashes(this.bindings[a.id].g, g));
+    const cleared = ACTIONS.filter(a => a.id !== actionId && same(a, act) && this.bindings[a.id]?.b === v.b && clashes(this.bindings[a.id].g, g));
     for (const a of cleared) this.bindings[a.id] = null;
     this.bindings[actionId] = { b: v.b, g };
     this.changed();

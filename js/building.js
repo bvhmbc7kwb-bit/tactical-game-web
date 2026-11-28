@@ -1,0 +1,347 @@
+// Generic data-driven voxel building (web-2.7; was house.js, web-2.4..2.6). EVERY building - the range house, the gas
+// station store, any future one - is this one class fed by a siege-map v0.2 "voxel-3d" map (data/maps/*.json, listed
+// in data/maps/buildings.json) + reusable prop specs (data/props/*.json). There is no per-building code.
+// Breakable walls, glass, light fixtures, damage, debris and repair live in the SHARED destruction system
+// (destruction.js); this class only builds the static parts (floors, steps, frames, props, ceiling/roof), the point
+// lights (created at load, never during play), the doors, and answers walk / collision / bullet queries.
+// Draw calls per building: panels (1 InstancedMesh per render class), static, glow, roof, door leaves, spinners.
+import * as THREE from 'three';
+import { mergeBoxes, voxelMaterial, concatGeometries } from './models.js';
+
+const D2R = Math.PI / 180;
+export const STEP_UP = 0.35; // highest ledge the player walks up without jumping
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
+
+export async function loadMap(url, version) {
+  const get = u => fetch(`${u}?v=${version}`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`${u} ${r.status}`); return r.json(); });
+  const map = await get(url);
+  if (map.format !== 'siege-map' || map.profile !== 'voxel-3d') throw new Error(`${url}: not a siege-map voxel-3d file`);
+  const files = Array.isArray(map.props_file) ? map.props_file : [map.props_file];
+  const props = Object.assign({}, ...(await Promise.all(files.map(get))).map(p => p.props)); // later files add / override specs
+  return { map, props };
+}
+
+/** All buildings listed in data/maps/buildings.json (the world's building list is data, not code). */
+export async function loadBuildings(listUrl, version) {
+  const r = await fetch(`${listUrl}?v=${version}`, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${listUrl} ${r.status}`);
+  const list = await r.json();
+  return Promise.all(list.buildings.map(u => loadMap(u, version)));
+}
+
+const bx = (lo, hi, color, extra) => ({ pos: lo.map((v, i) => (v + hi[i]) / 2), size: lo.map((v, i) => hi[i] - v), color, ...extra });
+const rnd = (seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; })(54321); // deterministic floor plank tones
+
+/** Yaw-only rotation of a prop-space box (multiples of 90 deg), returned in the parent's space. */
+function placeBox(b, pos, yawDeg) {
+  const k = ((Math.round(yawDeg / 90) % 4) + 4) % 4;
+  let xs = [], zs = [];
+  for (const [x0, z0] of [[b[0], b[2]], [b[3], b[2]], [b[0], b[5]], [b[3], b[5]]]) {
+    let x = x0, z = z0;
+    for (let i = 0; i < k; i++) { const t = x; x = z; z = -t; }
+    xs.push(x); zs.push(z);
+  }
+  return [pos[0] + Math.min(...xs), pos[1] + b[1], pos[2] + Math.min(...zs), pos[0] + Math.max(...xs), pos[1] + b[4], pos[2] + Math.max(...zs)];
+}
+function partsBox(parts) {
+  const lo = [0, 1, 2].map(i => Math.min(...parts.map(p => p.pos[i] - p.size[i] / 2)));
+  const hi = [0, 1, 2].map(i => Math.max(...parts.map(p => p.pos[i] + p.size[i] / 2)));
+  return [...lo, ...hi];
+}
+
+export class Building {
+  constructor(scene, { map, props }, destruction) {
+    this.map = map; this.props = props; this.scene = scene;
+    const root = this.root = new THREE.Group(); root.name = `map:${map.id}`;
+    root.position.fromArray(map.placement.pos); root.rotation.y = (map.placement.yaw_deg || 0) * D2R;
+    scene.add(root); root.updateMatrixWorld(true);
+    this.yaw = map.placement.yaw_deg || 0;
+    this.colliders = []; // world boxes that block walking: { b:[x0,y0,z0,x1,y1,z1], panel }
+    this.walk = [];      // world boxes you can stand on (floor, steps)
+    this.shoot = [];     // static world boxes that stop bullets (floor, roof, steps, frames, props)
+    this.placed = [...map.props];
+    this.destruction = destruction;
+    this.dest = destruction.addBuilding(this, map, b => this.toWorld(b), this.root); // breakable walls + glass (shared system)
+    this.panels = this.dest.panels;
+    for (const p of this.panels) this.colliders.push({ b: p.b, panel: p });
+    this.placed.push(...this.dest.frames); this.doorDefs = this.dest.doorDefs; // frames + door leaves stay solid
+    this.panelCount = this.panels.length;
+    this.buildStatic();
+    this.buildLights();
+    this.buildDoors();
+    const all = [...this.colliders.map(c => c.b), ...this.walk, ...this.shoot, ...this.doors.map(d => d.swept)];
+    this.aabb = new THREE.Box3(new THREE.Vector3(...[0, 1, 2].map(i => Math.min(...all.map(b => b[i])))), new THREE.Vector3(...[3, 4, 5].map(i => Math.max(...all.map(b => b[i])))));
+    this.debris = destruction.debris; // shared pool (kept as a field for older callers)
+    this._inv = new THREE.Vector3(); this._tb = new THREE.Vector3();
+  }
+
+  /** Local (house) box -> world box (placement yaw is a multiple of 90 deg). */
+  toWorld(b) { return placeBox(b, this.map.placement.pos, this.yaw); }
+
+  // ---------------------------------------------------------------- floors, steps, props, ceiling/roof
+  buildStatic() {
+    const map = this.map, M = map.materials;
+    const staticGeos = [], glowGeos = [], roofBoxes = [];
+    // wood floor: thin planks (staggered, 4 tones) over a foundation slab
+    for (const f of map.floors) {
+      const [x0, z0, x1, z1] = f.rect, mat = M[f.material], top = f.y1;
+      const [pw, pl] = mat.plank || mat.tile || [z1 - z0, x1 - x0], stagger = mat.plank ? 3 : 1; // planks staggered, tiles on a grid
+      const boxes = [bx([x0, f.y0, z0], [x1, top - 0.02, z1], M[f.sides].color)];
+      let row = 0;
+      for (let z = z0; z < z1 - 1e-4; z += pw, row++) {
+        const zz = Math.min(z1, z + pw);
+        let x = x0 - (row % stagger) * pl / stagger;
+        for (; x < x1 - 1e-4; x += pl) {
+          const xa = Math.max(x0, x), xb = Math.min(x1, x + pl);
+          if (xb - xa < 1e-3) continue;
+          const cols = mat.colors || [mat.color], ci = mat.plank ? Math.floor(rnd() * cols.length) : (row + Math.round((x - x0) / pl)) % cols.length;
+          boxes.push(bx([xa, top - 0.02, z], [xb, top, zz], cols[ci]));
+        }
+      }
+      staticGeos.push(mergeBoxes(boxes));
+      const wb = this.toWorld([x0, f.y0, z0, x1, top, z1]);
+      this.walk.push(wb); this.shoot.push(wb);
+    }
+    for (const s of map.steps || []) {
+      const b = s.box;
+      staticGeos.push(mergeBoxes([bx([b[0], b[1], b[2]], [b[3], b[4], b[5]], M[s.material].color)]));
+      const wb = this.toWorld([b[0], 0, b[2], b[3], b[4], b[5]]);
+      this.walk.push(wb); this.shoot.push(wb);
+    }
+    // props
+    this.propMeshes = {}; this.anchors = {}; this.fixtures = []; let glowVerts = 0;
+    for (const pl of this.placed) {
+      const spec = this.props[pl.prop];
+      if (!spec) throw new Error(`unknown prop ${pl.prop}`);
+      _q.setFromAxisAngle(_s.set(0, 1, 0), (pl.yaw_deg || 0) * D2R);
+      _m.compose(_p.fromArray(pl.pos), _q, _s.set(1, 1, 1));
+      const groups = {};
+      for (const part of spec.parts) { const k = part.node ? `node:${part.node}` : part.glow ? 'glow' : 'static'; (groups[k] ||= []).push(part); }
+      for (const [k, parts] of Object.entries(groups)) {
+        const g = mergeBoxes(parts);
+        if (k.startsWith('node:')) { // separately animated sub-mesh (e.g. the fan rotor)
+          const mesh = new THREE.Mesh(g, voxelMaterial()); mesh.position.fromArray(pl.pos); mesh.rotation.y = (pl.yaw_deg || 0) * D2R;
+          mesh.name = `${pl.id}:${k.slice(5)}`; this.root.add(mesh); this.propMeshes[`${pl.id}:${k.slice(5)}`] = mesh;
+          continue;
+        }
+        g.applyMatrix4(_m);
+        if (k === 'glow') { pl._glow = [glowVerts, g.attributes.position.count]; glowVerts += g.attributes.position.count; glowGeos.push(g); }
+        else staticGeos.push(g);
+      }
+      if (spec.fixture) { // breakable light fixture: its glow parts go dark and its map lights go to 0 when shot
+        const fx = spec.fixture;
+        this.fixtures.push({ id: pl.id, owner: this, fx, hp: fx.hp, max: fx.hp, broken: false, glow: pl._glow || null, lights: [],
+          box: this.toWorld(placeBox(fx.box, pl.pos, pl.yaw_deg || 0)), off: new THREE.Color().fromArray(fx.off_color || [0.1, 0.1, 0.1]),
+          debris: new THREE.Color().fromArray(fx.debris_color || [1, 0.9, 0.7]) });
+      }
+      const boxes = key => { const c = spec[key]; return c === 'none' ? [] : c === 'bbox' ? [partsBox(spec.parts)] : c; };
+      for (const b of boxes('collide')) this.colliders.push({ b: this.toWorld(placeBox(b, pl.pos, pl.yaw_deg || 0)), panel: null });
+      for (const b of boxes('bullets')) this.shoot.push(this.toWorld(placeBox(b, pl.pos, pl.yaw_deg || 0)));
+      this.anchors[pl.id] = { pl, spec };
+    }
+    // ceiling (white, seen from inside) + roof slab with overhang (seen from outside)
+    const c = map.ceiling, r = map.roof;
+    // ceiling tiles (<= 1 m, on a shared grid: no T-junctions and no giant quads)
+    for (const [x0, z0, x1, z1] of c.rects) {
+      const nx = Math.ceil((x1 - x0) - 1e-6), nz = Math.ceil((z1 - z0) - 1e-6), sx = (x1 - x0) / nx, sz = (z1 - z0) / nz;
+      for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) roofBoxes.push(bx([x0 + i * sx, c.y, z0 + k * sz], [x0 + (i + 1) * sx, c.y + c.thickness, z0 + (k + 1) * sz], M[c.material].color));
+    }
+    for (const [x0, z0, x1, z1] of r.rects) {
+      const o = r.overhang, y = c.y + c.thickness;
+      roofBoxes.push(bx([x0 - o, y, z0 - o], [x1 + o, y + r.thickness, z1 + o], M[r.material].color));
+      this.shoot.push(this.toWorld([x0 - o, c.y, z0 - o, x1 + o, y + r.thickness, z1 + o]));
+    }
+    this.staticMesh = new THREE.Mesh(concatGeometries(staticGeos), voxelMaterial()); this.staticMesh.name = `${map.id}:static`;
+    this.glowMesh = new THREE.Mesh(concatGeometries(glowGeos), new THREE.MeshBasicMaterial({ vertexColors: true })); this.glowMesh.name = `${map.id}:glow`;
+    this.glowOn = Float32Array.from(this.glowMesh.geometry.attributes.color.array); // lit colors, restored on repair
+    // the ceiling faces down, where the hemisphere light only gives its dark ground color: lift it with a little
+    // emissive (a uniform on the same Lambert/vertex-color program, so no extra shader)
+    const roofMat = voxelMaterial(true); roofMat.emissive.setRGB(...(c.emissive || [0.32, 0.31, 0.29])); this.ceilLift = roofMat.emissive.clone();
+    this.roofMesh = new THREE.Mesh(concatGeometries(roofBoxes.map(b => mergeBoxes([b]))), roofMat); this.roofMesh.name = `${map.id}:roof`;
+    this.root.add(this.staticMesh, this.glowMesh, this.roofMesh);
+    this.spinners = (map.animators || []).filter(a => a.type === 'spin').map(a => ({ mesh: this.propMeshes[`${a.prop}:${a.node}`], w: a.rpm * Math.PI / 30 })).filter(s => s.mesh);
+    this.tris = [...this.dest.meshes, this.staticMesh, this.glowMesh, this.roofMesh, ...Object.values(this.propMeshes)].reduce((n, m) => n + (m.isInstancedMesh ? 12 * m.count : m.geometry.index.count / 3), 0);
+  }
+
+  buildLights() {
+    this.lights = [];
+    for (const L of this.map.lights || []) {
+      if (L.type !== 'point') continue;
+      const a = this.anchors[L.attach], off = a.spec.anchors?.[L.anchor] || [0, 0, 0];
+      const p = placeBox([off[0], off[1], off[2], off[0], off[1], off[2]], a.pl.pos, a.pl.yaw_deg || 0);
+      const light = new THREE.PointLight(0xffffff, L.intensity, L.distance, L.decay);
+      light.color.setRGB(L.color[0], L.color[1], L.color[2]);
+      light.position.set(p[0], p[1], p[2]); light.name = L.id;
+      light.layers.enableAll(); // lit in the world pass and the viewmodel pass (same light count = same shader programs)
+      this.root.add(light); this.lights.push(light);
+      light.userData.on = L.intensity;
+      this.fixtures.find(f => f.id === L.attach)?.lights.push(light); // shooting the fixture zeroes it (never removed: no recompile)
+    }
+  }
+
+  // ---------------------------------------------------------------- doors (web-2.5)
+  buildDoors() {
+    this.doors = [];
+    for (const { w, o, sign } of this.doorDefs) {
+      const lf = o.leaf, spec = this.props[lf.prop], ax = w.axis === 'x';
+      const inset = lf.hinge_inset ?? 0.025, hingeAlong = o.center - o.width / 2 + inset;
+      const hinge = ax ? [hingeAlong, w.base_y, w.line] : [w.line, w.base_y, hingeAlong];
+      // closed: slab (prop +x) along the wall axis; it opens toward the inside (opposite of `outside`)
+      const along = ax ? [1, 0, 0] : [0, 0, 1], nin = ax ? [0, 0, -sign] : [-sign, 0, 0];
+      const dirSign = (lf.swing === 'out' ? -1 : 1) * Math.sign(along[2] * nin[0] - along[0] * nin[2]) || 1;
+      const mesh = new THREE.Mesh(mergeBoxes(spec.parts), voxelMaterial()); mesh.name = `door:${o.id}`;
+      mesh.position.fromArray(hinge); this.root.add(mesh);
+      const pb = partsBox(spec.parts), open = lf.open_deg ?? 90;
+      const d = { id: o.id, mesh, hinge, closedYaw: ax ? 0 : -90, dirSign, openDeg: open, rate: open / (lf.swing_s ?? 0.45),
+        angle: lf.start === 'open' ? open : 0, target: lf.start === 'open' ? open : 0, start: lf.start === 'open' ? open : 0,
+        len: pb[3], y0: hinge[1] + pb[1], y1: hinge[1] + pb[4], t: 0.036, range: lf.use_range_m ?? 1.9,
+        cosFacing: Math.cos((lf.use_facing_deg ?? 55) * D2R), boxes: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0]),
+        center: new THREE.Vector3(), moving: false };
+      // swept area (broad-phase / AABB): the quarter circle the leaf can cover
+      const r = d.len + 0.05, hw = this.toWorld([hinge[0] - r, d.y0, hinge[2] - r, hinge[0] + r, d.y1, hinge[2] + r]);
+      d.swept = hw;
+      this.layDoor(d);
+      for (const b of d.boxes) this.colliders.push({ b, panel: null, door: d });
+      this.doors.push(d);
+    }
+  }
+  /** Pose the leaf mesh and its 4 collision/bullet boxes for the current angle (boxes are updated in place). */
+  layDoor(d) {
+    const yaw = (d.closedYaw + d.dirSign * d.angle) * D2R;
+    d.mesh.rotation.y = yaw;
+    const cx = Math.cos(yaw), cz = -Math.sin(yaw), [hx, , hz] = d.hinge, t = d.t;
+    for (let i = 0; i < 4; i++) {
+      const a = d.len * i / 4, b = d.len * (i + 1) / 4;
+      const x0 = hx + cx * a, z0 = hz + cz * a, x1 = hx + cx * b, z1 = hz + cz * b;
+      const wb = this.toWorld([Math.min(x0, x1) - t, d.y0, Math.min(z0, z1) - t, Math.max(x0, x1) + t, d.y1, Math.max(z0, z1) + t]);
+      for (let k = 0; k < 6; k++) d.boxes[i][k] = wb[k];
+    }
+    const m = this.toWorld([hx + cx * d.len / 2, d.y0, hz + cz * d.len / 2, hx + cx * d.len / 2, d.y1, hz + cz * d.len / 2]);
+    d.center.set(m[0], d.y0 + 1.1, m[2]);
+  }
+  get anyDoorMoving() { return this.doors.some(d => d.angle !== d.target); }
+  isOpen(d) { return d.target > 0; }
+  toggleDoor(d, open = !this.isOpen(d)) { d.target = open ? d.openDeg : 0; this.onDoor?.(d, open); return open; }
+  /** The door the player can use: within range of the leaf's middle and roughly in front of the view. */
+  usableDoor(eye, fwd) {
+    let best = null, bestD = Infinity;
+    for (const d of this.doors) {
+      // distance to the leaf's middle and to the doorway (hinge side + closed middle), whichever is nearer
+      _p.copy(d.center).sub(eye); const dist = _p.length();
+      if (dist > d.range) continue;
+      _p.y *= 0.5; _p.normalize();
+      if (_p.dot(fwd) < d.cosFacing) continue;
+      if (dist < bestD) { bestD = dist; best = d; }
+    }
+    return best;
+  }
+
+  // ---------------------------------------------------------------- per frame
+  update(dt) {
+    for (const s of this.spinners) s.mesh.rotation.y += s.w * dt;
+    for (const d of this.doors) {
+      if (d.angle === d.target) continue;
+      const step = d.rate * dt, diff = d.target - d.angle;
+      d.angle = Math.abs(diff) <= step ? d.target : d.angle + Math.sign(diff) * step; // constant-speed swing (swing_s)
+      this.layDoor(d);
+    }
+  }
+
+  /** True when (x, z) is within `m` m of this building (broad phase for collision). */
+  near(x, z, m = 1) { const A = this.aabb; return x > A.min.x - m && x < A.max.x + m && z > A.min.z - m && z < A.max.z + m; }
+
+  /** Height of the floor/steps under (x, z) that something at height y can step onto (`up` = max step, 0 = ground). */
+  supportAt(x, z, y, up = STEP_UP) {
+    let s = 0;
+    for (const b of this.walk) if (x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] && b[4] <= y + up + 1e-4 && b[4] > s) s = b[4];
+    return s;
+  }
+
+  /** Every box that blocks movement right now (intact panels, furniture, frames, door leaves): calls f(box). */
+  forEachBlocker(f) { for (const c of this.colliders) if (!c.panel || this.dest.blocks(c.panel)) f(c.b); }
+
+  /** Push a standing/crouching player (circle in XZ) out of walls and furniture (horizontal only; see WorldSet.collide). */
+  pushOut(pos, radius, height) {
+    for (let it = 0; it < 2; it++) this.forEachBlocker(b => {
+      if (b[4] <= pos.y + STEP_UP || b[1] >= pos.y + height) return;
+      const cx = Math.max(b[0], Math.min(pos.x, b[3])), cz = Math.max(b[2], Math.min(pos.z, b[5]));
+      const dx = pos.x - cx, dz = pos.z - cz, d2 = dx * dx + dz * dz;
+      if (d2 >= radius * radius) return;
+      if (d2 > 1e-10) { const d = Math.sqrt(d2), k = (radius - d) / d; pos.x += dx * k; pos.z += dz * k; }
+      else { // center inside the box: leave by the shallowest side
+        const o = [[pos.x - b[0] + radius, -1, 0], [b[3] - pos.x + radius, 1, 0], [pos.z - b[2] + radius, 0, -1], [b[5] - pos.z + radius, 0, 1]].sort((p, q) => p[0] - q[0]);
+        pos.x += o[0][1] * o[0][0]; pos.z += o[0][2] * o[0][0];
+      }
+    });
+  }
+
+  /**
+   * Nearest bullet hit along `ray` within `far`: intact panels + static boxes + fixtures + door leaves (slab test,
+   * broad-phase on the building AABB). Fills out { house:true, building, panel, fixture, door, point, normal }.
+   */
+  raycast(ray, far, out) {
+    if (!this.aabb.containsPoint(ray.origin)) { const e = ray.intersectBox(this.aabb, this._tb); if (!e || ray.origin.distanceTo(e) > far) return -1; }
+    const o = ray.origin, d = ray.direction, inv = this._inv.set(1 / d.x, 1 / d.y, 1 / d.z);
+    let best = far, bestAxis = -1, bestPanel = null, bestTag = null;
+    const test = (b, panel, tag = null) => {
+      let t0 = -Infinity, t1 = Infinity, ax = -1;
+      for (let i = 0; i < 3; i++) {
+        const oi = i === 0 ? o.x : i === 1 ? o.y : o.z, ii = i === 0 ? inv.x : i === 1 ? inv.y : inv.z;
+        let a = (b[i] - oi) * ii, c = (b[i + 3] - oi) * ii;
+        if (a > c) { const t = a; a = c; c = t; }
+        if (a > t0) { t0 = a; ax = i; }
+        if (c < t1) t1 = c;
+        if (t0 > t1) return;
+      }
+      if (t0 >= 0 && t0 < best) { best = t0; bestAxis = ax; bestPanel = panel; bestTag = tag; }
+    };
+    for (const p of this.panels) if (this.dest.blocks(p)) test(p.b, p);
+    for (const b of this.shoot) test(b, null);
+    for (const f of this.fixtures) if (!f.broken) test(f.box, null, f);
+    for (const dr of this.doors) for (const b of dr.boxes) test(b, null, dr); // doors stop rounds (solid wood, not breakable)
+    if (bestAxis < 0) return -1;
+    out.house = true; out.ground = false; out.object = null; out.prop = null; out.vehicle = null; out.building = this; out.panel = bestPanel;
+    out.fixture = bestTag && bestTag.fx ? bestTag : null; out.door = bestTag && bestTag.hinge ? bestTag : null;
+    ray.at(best, out.point);
+    out.normal.set(0, 0, 0).setComponent(bestAxis, -Math.sign(bestAxis === 0 ? d.x : bestAxis === 1 ? d.y : d.z));
+    return best;
+  }
+
+  floorUnder(point) { let s = 0; for (const b of this.walk) if (point.x >= b[0] && point.x <= b[3] && point.z >= b[2] && point.z <= b[5] && b[4] <= point.y + 0.05) s = Math.max(s, b[4]); return s; }
+
+  /** Bullet impact: all damage rules are in the shared destruction system. */
+  hit(h, damage) { return this.destruction.hit(h, damage, this.floorUnder(h.point)); }
+
+  /** Rendering side of a fixture's state (called by the destruction system): glow parts lit/dark, its lights on/0
+   *  (lights are never removed or added, so the light count and every shader program stay the same). */
+  setFixtureOn(f, on) {
+    for (const l of f.lights) l.intensity = on ? l.userData.on : 0;
+    if (!f.glow) return;
+    const col = this.glowMesh.geometry.attributes.color, a = col.array, [s0, n] = f.glow;
+    for (let i = s0; i < s0 + n; i++) {
+      if (on) { a[i * 3] = this.glowOn[i * 3]; a[i * 3 + 1] = this.glowOn[i * 3 + 1]; a[i * 3 + 2] = this.glowOn[i * 3 + 2]; }
+      else { a[i * 3] = f.off.r; a[i * 3 + 1] = f.off.g; a[i * 3 + 2] = f.off.b; }
+    }
+    col.needsUpdate = true;
+  }
+  /** Scale the ceiling's emissive lift with the world light (dusk = dimmer, so the lamps matter). A uniform only. */
+  setAmbient(k) { this.roofMesh.material.emissive.copy(this.ceilLift).multiplyScalar(k); }
+  get lightsOn() { return this.lights.filter(l => l.intensity > 0).length; }
+  get brokenCount() { return this.dest.brokenCount; }
+  resetDoors() { for (const d of this.doors) { d.angle = d.target = d.start; this.layDoor(d); } }
+  /** This building only (the menu's "Reset building damage" resets every building through the destruction system). */
+  resetAll() {
+    this.dest.repair();
+    for (const f of this.fixtures) { f.broken = false; f.hp = f.max; this.setFixtureOn(f, true); }
+    this.resetDoors();
+  }
+  repair() { this.dest.repair(); }
+
+  stats() {
+    const d = this.dest.stats();
+    return { id: this.map.id, panels: d.panels, broken: d.broken, glass: d.glass, props: this.placed.length,
+      propSpecs: Object.keys(this.props).length, lights: this.lights.length, lightsOn: this.lightsOn, fixtures: this.fixtures.length,
+      fixturesBroken: this.fixtures.filter(f => f.broken).length, doors: this.doors.length, doorsOpen: this.doors.filter(x => x.target > 0).length,
+      colliders: this.colliders.length, tris: Math.round(this.tris + this.doors.reduce((n, x) => n + x.mesh.geometry.index.count / 3, 0)),
+      meshes: this.dest.meshes.length + 3 + this.doors.length + Object.keys(this.propMeshes).length };
+  }
+}

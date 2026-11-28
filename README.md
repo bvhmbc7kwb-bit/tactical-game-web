@@ -1,10 +1,29 @@
 # Web test build (throwaway sandbox)
 
-A super simple HTML / Three.js first-person test for checking **movement and gunplay feel** on the iPad (Safari, landscape, Xbox controller) before the Swift Playgrounds build exists. Approved by the developer as a one-off build; it is **not** the game and its code does not carry to Swift. What carries over is the data: models load at runtime from `data/specs.json` (a copy of `docs/models/specs.json`, v3.2) and feel numbers from `data/tuning.json`.
+A super simple HTML / Three.js first-person test for checking **movement and gunplay feel** on the iPad (Safari, landscape, Xbox controller) before the Swift Playgrounds build exists. Approved by the developer as a one-off build; it is **not** the game and its code does not carry to Swift. What carries over is the data: models load at runtime from `data/specs.json` (a copy of `docs/models/specs.json`, v3.3) and feel numbers from `data/tuning.json`.
 
 **Play:** https://bvhmbc7kwb-bit.github.io/tactical-game-web/ (public static copy of this folder; tip: Share → Add to Home Screen for full screen).
 
 ## What's in it
+
+**New in web-2.7**
+- **Drivable pickup.** Walk up to the black pickup under the canopy; the prompt says **"X Enter truck"** (F on keyboard, ENTER on touch). It is the same context button as doors.
+  - Driving is arcade: **RT** gas (analog), **LT** brake then reverse, **left stick** steer (the lock shrinks with speed), **A** handbrake (slides the rear at speed), **B** horn.
+  - **View** switches between the chase camera (the right stick looks around, then it swings back) and first person from the driver's seat.
+  - **X tap** gets out on a free spot by the driver door (or the other side, or the back). **X hold** resets a flipped or stuck truck to its parking spot; so does Menu > World > *Reset truck*.
+  - Keyboard: W/S or arrows, A/D steer, Space handbrake, G horn, V camera, **F tap** exit, **F hold** reset. Touch: the move stick drives, EXIT gets out.
+  - **Weapons are put away while driving.** RT never fires; you get your gun back when you step out.
+  - The truck collides with everything solid: the store, pillars, pumps, pump islands (0.2 m), bollards, cans, the zombie and building walls. It bounces off with a thud. It drives over curbs (0.16 m) and up the lot and store floor. All three canopy lanes (3.38 / 3.76 / 3.38 m vs the 2.28 m truck with mirrors) are clear end to end. Rounds hit it (metal chips) and on foot you collide with it.
+- **Enterable gas station.** The store is now a real voxel building (10 × 8 m, painted block walls, red fascia band, tiled floor):
+  - a working door (same door system as the house: X tap to open / close, it blocks rounds);
+  - two big shop windows and two side windows (glass breaks with one round);
+  - a counter with a register, two shelf aisles, a 3-door drinks cooler, and a ceiling light (one point light created at load; shooting the fixture turns it off).
+  - Every wall panel breaks. **Blow a hole the width of the truck (≥ 2.3 m, up to 2 m high) and you can drive into the store.** Frames, door posts and the furniture still block. The truck itself does not break walls.
+- **One shared destruction system** (`js/destruction.js`) for every building. The house and the store are both plain data (`data/maps/buildings.json`) loaded by one generic `js/building.js`. *Reset building damage* resets every building: walls, glass, lights and doors.
+  - A deploy check fails on building-specific destruction code (`tools/tests/check_shared_destruction.py`).
+  - How to add a building: `docs/TECH_NOTES.md` in the private repo.
+- **Scope / weapon z-fighting fixed** (specs v3.3). The scope eyepiece and ocular lens, the suppressor end cap and index mark, and several rifle parts no longer share faces. The viewmodel near plane is 4.5 cm at the hip with a 2.5 m far plane, so the depth buffer has precision to spare. `tools/verify_models.py` now fails on coplanar faces in any weapon model or mounted kit.
+- **Controls: new Vehicle section** in Menu > Controls (remap, press / tap / hold, same as on foot). Vehicle buttons are only live while driving, so they can reuse on-foot buttons without a clash. Saves migrate to input version 5: your on-foot bindings are kept and the vehicle defaults are added.
 
 **New in web-2.6**
 - **Roadside area** behind the firing line (turn around from the spawn), built from the reference images. Every item is a data-driven voxel prop in `data/props/world_props.json`, placed by `data/maps/roadside.json`, generated and validated by `tools/gen_world_props.py`:
@@ -157,6 +176,21 @@ Default Xbox bindings (every one except Menu can be remapped in the in-game menu
 | Clear paper holes | **D-pad ↓** (was Y before web-2.6) | press | K | menu row |
 | (free) | A, RB, D-pad ↑ ← → | | | |
 
+**Vehicle (only while driving; Menu > Controls > Vehicle, web-2.7):**
+
+| Action | Xbox controller (default) | Gesture | Keyboard | Touch |
+|---|---|---|---|---|
+| Enter truck (on foot, at the driver door) | **X tap** (context / use) | tap | F | ENTER |
+| Gas (analog) | **RT** | press (fixed) | W / ↑ | stick up |
+| Brake / reverse (analog) | **LT** | press | S / ↓ | stick down |
+| Steer | Left stick (fixed) | | A / D, ← → | stick left / right |
+| Handbrake | **A** | press | Space | |
+| Exit truck | **X tap** | tap | F tap | EXIT |
+| Reset truck (flipped / stuck) | **X hold** | hold | F hold | Menu > World |
+| Camera: chase ↔ first person | **View** | press | V | 3RD |
+| Look around (chase camera) | Right stick (fixed) | | mouse | right side drag |
+| Horn | **B** | press | G | |
+
 **Gestures (web-2.5):** each binding is a button plus a gesture: PRESS (instant), TAP (released before the hold threshold) or HOLD (held past it). One button can carry a TAP action and a HOLD action (default: X). Continuous actions (fire, aim, sprint, crouch, lean) use PRESS; their Hold/Toggle mode is separate. In the menu: **Y** on a row (or tap the gesture chip) cycles the gesture; the threshold slider is at the top of the Controls tab. Menu tabs: **LB / RB**.
 
 **Scope and suppressor have no button bindings.** Switch them in the menu (Attachments section: 2x scope, Suppressor); the HUD chips only show their state. Hold/Toggle: in the menu, press ◀ ▶ on a row (controller) or tap its HOLD/TOGGLE chip; it applies to controller, keyboard and mouse. Leaning one way replaces the other. Touch buttons are always on-screen toggles.
@@ -189,7 +223,9 @@ Transitions:
 
 Safari only exposes a controller after a button press, so the start screen says "press any button".
 
-## Stability notes (web-2.1, kept through web-2.5)
+## Stability notes (web-2.1, kept through web-2.7)
+
+- web-2.7: still **11 shader programs** at load and flat during play, including driving, both cameras and breaking the store. The store, truck and interior reuse the shared voxel / glow / glass materials, and the store light exists from load (4 point lights total). Store panels are instanced like the house (one InstancedMesh per render class per building, one shared 256-piece debris pool). Geometries are 41 at load and flat during play.
 
 - web-2.5: still 11 shader programs at load, flat during play. Breaking lights sets intensity 0 (the light count never changes, so no recompiles) and rewrites a few glow vertex colors. The door is one extra mesh whose 4 collision/bullet boxes are updated in place; volume sliders only set GainNode values; the time-of-day slider only sets uniforms. The house is 8 draw calls.
 
@@ -210,7 +246,9 @@ index.html  style.css  manifest.webmanifest  icon-*.png
 vendor/three.module.min.js   three.js r170 (MIT, vendored - no CDN needed)
 data/specs.json              copy of docs/models/specs.json (v3.2, adds Voxel_Pistol) - do not edit here
 data/tuning.json             movement / weapon / pistol / weapon_switch / camera / ballistics / Texas star / paper target numbers
+data/maps/buildings.json     every enterable / breakable building (web-2.7): one generic loader, one shared destruction system
 data/maps/range_house.json   range house map (siege-map v0.2, profile voxel-3d; see maps/schema/SCHEMA-v0.2-voxel3d.md in the private repo)
+data/maps/gas_store.json     gas station store (voxel-3d building, web-2.7) + data/props/store_props.json (counter, shelves, cooler, light)
 data/props/props.json        reusable voxel prop specs for maps (bed, couch, fan, lamp, frames, ...)
 data/maps/roadside.json      roadside layout (profile props-layout): road tiles, gas station, pickup, zombie (web-2.6)
 data/props/world_props.json  roadside voxel props + their collide / walk / bullet boxes and the canopy clearance block (web-2.6)
@@ -220,10 +258,12 @@ js/input.js    gamepad (standard mapping) + keyboard/mouse merge
 js/touch.js    touch stick, look drag, buttons
 js/player.js   movement, crouch, lean, look, recoil, 3rd-person camera, house collision / step-up
 js/weapon.js   rifle + pistol viewmodels, weapon switch, firing (spawns projectiles), sight zeros, mag/reload, spread, flash, attachments
-js/roadside.js roadside props: merged meshes, collision / step-up, bullet raycast, impacts; WorldSet = house + roadside
+js/roadside.js roadside props: merged meshes, collision / step-up, bullet raycast, impacts; WorldSet = buildings + roadside + vehicles
 js/ballistics.js  projectile pool, integrator, swept hit tests, tracers, zero solver
 js/targets.js  plates, dummies, crates, Texas star physics, paper targets + hole decals, distance markers
-js/house.js    map loader: breakable wall panels, props, lights, fan, breakable fixtures, doors, collision, bullet raycast, debris
+js/building.js generic building from a voxel-3d map: props, lights, fan, fixtures (render side), doors, floors, collision, bullet raycast (web-2.7; was house.js)
+js/destruction.js  SHARED destruction for every building: wall panel cut, hp, breaking, glass, fixtures, debris pool, reset-all (web-2.7)
+js/vehicle.js  drivable pickup: arcade driving, oriented-box collision, ground contacts, chase / cockpit camera (web-2.7)
 js/bindings.js  actions, default bindings (button + gesture), saved settings + migration
 js/menu.js      tabbed menu: remap + gestures, hold/toggle, attachments, sliders, world, audio, help; controller navigation
 js/report.js    rate-limited error reporting

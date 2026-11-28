@@ -1,6 +1,6 @@
 {
  "schema": "tactical-game voxel model specs",
- "spec_version": 3.2,
+ "spec_version": 3.3,
  "date": "2026-11-28",
  "conventions": {
   "units": "meters",
@@ -1897,12 +1897,12 @@
     {
      "name": "stock",
      "pos": [
-      -0.24,
+      -0.239,
       0.14,
-      0
+      0.0
      ],
      "size": [
-      0.16,
+      0.158,
       0.1,
       0.065
      ],
@@ -2306,12 +2306,12 @@
     {
      "name": "charging_handle",
      "pos": [
-      -0.0475,
+      -0.047,
       0.179,
       0.0
      ],
      "size": [
-      0.015,
+      0.016,
       0.014,
       0.06
      ],
@@ -3110,14 +3110,14 @@
     {
      "name": "magwell_flare",
      "pos": [
-      0.08,
-      0.0675,
+      0.0805,
+      0.068,
       0.0
      ],
      "size": [
-      0.07,
-      0.015,
-      0.052
+      0.069,
+      0.014,
+      0.062
      ],
      "color": [
       0.25,
@@ -3130,14 +3130,14 @@
     {
      "name": "trigger_guard",
      "pos": [
-      0.0375,
+      0.0365,
       0.049,
       0.0
      ],
      "size": [
-      0.025,
+      0.023,
       0.006,
-      0.016
+      0.015
      ],
      "color": [
       0.14,
@@ -3154,12 +3154,12 @@
      "name": "trigger_guard_front",
      "pos": [
       0.0475,
-      0.053,
+      0.0525,
       0.0
      ],
      "size": [
       0.005,
-      0.014,
+      0.015,
       0.016
      ],
      "color": [
@@ -3863,7 +3863,14 @@
    ],
    "version": 3.1,
    "v31_notes": "v3.1: rail_top socket moved to x 0.09 (the scope's mount is now centered under the scope); support socket y 0.105 so the smaller support hand still wraps the handguard.",
-   "v3_notes": "Overall length unchanged (0.85 m). Iron sights sit on the first and last top-rail teeth and clear the scope. Magazine details are in node 'magazine'."
+   "v3_notes": "Overall length unchanged (0.85 m). Iron sights sit on the first and last top-rail teeth and clear the scope. Magazine details are in node 'magazine'.",
+   "v33_notes": {
+    "stock": "rear end buried 2 mm inside the buttpad (shared x -0.32)",
+    "charging_handle": "front buried 1 mm into the upper receiver (shared x -0.04 with the buffer tube end)",
+    "magwell_flare": "was fully inside the receiver except its bottom face, coplanar at y 0.06: now a lip 1 mm proud each side, bottom 1 mm up, clear of the magazine",
+    "trigger_guard": "end buried in the guard front, 0.5 mm narrower (shared 4 faces)",
+    "trigger_guard_front": "bottom 1 mm below the guard"
+   }
   },
   "Voxel_Silencer": {
    "origin": "center of the mount's back face (x = 0)",
@@ -4070,12 +4077,12 @@
      "name": "index_mark",
      "pos": [
       0.025,
-      0.02875,
+      0.0285,
       0.0
      ],
      "size": [
       0.01,
-      0.0025,
+      0.003,
       0.006
      ],
      "color": [
@@ -4092,7 +4099,7 @@
     {
      "name": "end_cap_ring",
      "pos": [
-      0.184,
+      0.185,
       0.0,
       0.0
      ],
@@ -4162,7 +4169,11 @@
     "rotation": "identity"
    },
    "version": 3.1,
-   "v31_notes": "v3.1: outer diameter 0.055 m (was 0.10 m), rings 0.059 m, tip 0.046 m, bore 0.014 m; length 0.22 m and the flush mount on muzzle_tip are unchanged."
+   "v31_notes": "v3.1: outer diameter 0.055 m (was 0.10 m), rings 0.059 m, tip 0.046 m, bore 0.014 m; length 0.22 m and the flush mount on muzzle_tip are unchanged.",
+   "v33_notes": {
+    "end_cap_ring": "starts 1 mm onto the tip (shared the tip rear face at x 0.18)",
+    "index_mark": "bottom buried 0.5 mm in the mount base (shared the wrench flat bottom at y 0.0275)"
+   }
   },
   "Voxel_2xScope": {
    "origin": "center of the rail mount's bottom face (y = 0)",
@@ -4269,7 +4280,7 @@
     {
      "name": "eyepiece_ring",
      "pos": [
-      -0.0875,
+      -0.0865,
       0.08,
       0.0
      ],
@@ -4294,7 +4305,7 @@
       0.0
      ],
      "size": [
-      0.001,
+      0.002,
       0.044,
       0.044
      ],
@@ -4606,7 +4617,11 @@
    },
    "version": 3.1,
    "v31_notes": "v3.1: the rail mount (origin) is centered under the scope: the optic runs -0.0905..0.0905 m around it, the mount rings sit at +/-0.03 m. The rifle's rail_top socket moved +0.05 m, so in rifle space the optic, eye relief and ADS line are exactly where v3 had them.",
-   "v3_notes": "Optical axis stays at y = 0.08 above the mount base (ADS eye height unchanged). v2 top_accent is replaced by olive ring caps."
+   "v3_notes": "Optical axis stays at y = 0.08 above the mount base (ADS eye height unchanged). v2 top_accent is replaced by olive ring caps.",
+   "v33_notes": {
+    "eyepiece_ring": "rear face 1 mm forward of the eyepiece face (was coplanar at x -0.09)",
+    "ocular_lens": "lens 1 mm proud of the eyepiece (was 0.5 mm)"
+   }
   },
   "Voxel_Pistol": {
    "origin": "grip center (firing hand)",
@@ -6295,5 +6310,6 @@
    "file": "specs.v2.json"
   }
  },
- "v32_notes": "v3.2 (web-2.6) adds Voxel_Pistol; every v3.1 model is unchanged."
+ "v32_notes": "v3.2 (web-2.6) adds Voxel_Pistol; every v3.1 model is unchanged.",
+ "v33_notes": "web-2.7: no coplanar overlapping faces between parts of any weapon or attachment model, alone or mounted (tools/verify_models.py now fails the deploy on any). Fixed: 2x scope rear housing (eyepiece / ring / lens), suppressor end cap + index mark, rifle buttpad/stock, charging handle, magwell flare, trigger guard. Sizes, sockets and attach points unchanged."
 }

@@ -29,7 +29,7 @@ export class Menu {
   }
 
   build() {
-    const rows = ACTIONS.map(a => `
+    const row = a => `
       <div class="row bind" data-nav data-action="${a.id}" tabindex="-1">
         <span class="lbl">${a.label}${a.note ? `<small><br>${a.note}</small>` : ''}</span>
         <span class="alt">${a.key}</span>
@@ -37,7 +37,9 @@ export class Menu {
         ${a.pressOnly ? '<b class="gest fixed">PRESS</b>' : '<b class="gest" data-gest title="Gesture: press / tap / hold (Y or tap)">PRESS</b>'}
         <b class="btn" data-binding></b>
         <button class="clr" data-clear title="Clear binding" aria-label="Clear ${a.label} binding">✕</button>
-      </div>`).join('');
+      </div>`;
+    const rows = ACTIONS.filter(a => !a.group).map(row).join('');
+    const vrows = ACTIONS.filter(a => a.group === 'vehicle').map(row).join(''); // web-2.7
     const sliderRow = sl => `
       <div class="row slider" data-nav data-key="${sl.key}" tabindex="-1">
         <span class="lbl">${sl.label}</span>
@@ -64,6 +66,9 @@ export class Menu {
             ${rows}
             <div class="row fixed"><span class="lbl">Menu</span><span class="alt">H / Esc</span><b class="btn">Menu</b><span class="lock">fixed</span></div>
             <div class="row fixed"><span class="lbl">Move / Look</span><span class="alt">WASD / mouse</span><b class="btn">L / R stick</b><span class="lock">fixed</span></div>
+            <h3 data-vehicle-section>Vehicle <small>(only while driving, so these may reuse on-foot buttons · get in with the context / use button: X tap or F)</small></h3>
+            ${vrows}
+            <div class="row fixed"><span class="lbl">Steer / Look around</span><span class="alt">A D / mouse</span><b class="btn">L / R stick</b><span class="lock">fixed</span></div>
           </section><section>
             <h3>Tap vs hold</h3>
             ${sl('controls')}
@@ -93,11 +98,12 @@ export class Menu {
           <p class="small"><b>Ballistics:</b> every round is a real projectile (880 m/s, gravity, light drag). Irons and scope are zeroed at <b>50 m</b>: up close the round lands below the dot by the sight height (irons ~6 cm, scope ~10 cm at 7 m), dead on at 50 m, ~4 cm high at 100 m. White lines + signs mark the distances; the Texas star (20 m) spins as plates fall. <b>Pistol:</b> 375 m/s, semi-auto, 17 rounds, irons zeroed at <b>25 m</b>. Paper targets keep every hole (<span data-holekey></span> clears them); moving a target keeps its holes.</p>`)}
         ${page('world', `
           <h3>Building</h3>
-          ${cmdRow('resetBuilding', 'Reset building damage <small>(walls, glass, lights, doors closed)</small>')}
+          ${cmdRow('resetBuilding', 'Reset building damage <small>(every building: walls, glass, lights, doors closed)</small>')}
+          ${cmdRow('resetTruck', 'Reset truck <small>(back to its parking spot: stuck / flipped)</small>')}
           <p class="small" data-wstats></p>
           <h3>Light</h3>
           ${sl('world')}
-          <p class="small">The range starts at <b>dusk</b> so the house lamps matter. Every wall panel and window breaks; the lamp, the sconce and the fan light break with one round and their light goes out (the fan keeps turning). Door frames and the front door don't break; the door stops rounds. Walk up to the door and tap <b>X</b> (or F) to open / close it.</p>`)}
+          <p class="small">The range starts at <b>dusk</b> so the house lamps matter. Every wall panel and window breaks; the lamp, the sconce and the fan light break with one round and their light goes out (the fan keeps turning). Door frames and the front door don't break; the door stops rounds. Walk up to the door and tap <b>X</b> (or F) to open / close it. The gas station store has the same door, an interior (counter, shelves, cooler, a ceiling light) and breakable block walls and windows - blow a truck-sized hole and you can drive through it. Walk up to the black pickup and tap <b>X</b> (or F) to drive it.</p>`)}
         ${page('audio', `
           <h3>Volume <small>(0 = mute · saved on this device)</small></h3>
           ${sl('audio')}
@@ -323,7 +329,7 @@ export class Menu {
       else if (c === 'resetAudio') { this.settings.resetAudio(); this.say('Volumes back to defaults.'); }
       else {
         this.onCommand?.(c);
-        this.say({ clearHoles: 'All paper holes cleared.', resetBuilding: 'Building reset: every wall panel and window rebuilt, lights back on, doors closed.', repairHouse: 'Every broken house panel is rebuilt.' }[c] || '');
+        this.say({ clearHoles: 'All paper holes cleared.', resetBuilding: 'Buildings reset: every wall panel and window rebuilt, lights back on, doors closed.', resetTruck: 'Truck back at its parking spot.', repairHouse: 'Every broken house panel is rebuilt.' }[c] || '');
         this.refresh();
       }
       this.sfx.ui();
